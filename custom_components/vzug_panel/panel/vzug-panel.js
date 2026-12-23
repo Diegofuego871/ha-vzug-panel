@@ -1,9 +1,11 @@
 // Panel: Kopf, Kacheln und die Verbindung zum Server. Der Server schickt bei jeder Änderung den ganzen Stand.
 const V = new URL(import.meta.url).search;
-const [{ translate, STRINGS }, { STYLES }, { h, button, iconButton, toast }, { createTile }, { openSettings }, { openRoutines }] = await Promise.all(
+const [{ translate, STRINGS }, { STYLES }, { h, icon, button, iconButton, toast }, { createTile }, { openSettings }, { openRoutines }] = await Promise.all(
   ["strings", "styles", "ui", "tiles", "settings-dialog", "routines"].map((name) => import(`./${name}.js${V}`)));
 
 const RETRY = 5000;
+// Hinzufügen geschieht im Dialog von Home Assistant: Zugangsdaten kommen so nie ins Panel
+const ADD_URL = "/config/integrations/dashboard/add?domain=vzug_panel";
 
 class VZugPanel extends HTMLElement {
   constructor() {
@@ -13,11 +15,12 @@ class VZugPanel extends HTMLElement {
     this._listeners = new Set();
     this._menu = iconButton("menu", "", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })), { extra: "vz-menu", hidden: true });
     this._routines = iconButton("flow", "", () => openRoutines(this._ctx), { extra: "vz-routines", hidden: true });
+    this._add = h("a", { class: "vz-ib vz-add", href: ADD_URL, target: "_top", hidden: true }, icon("plus"));
     this._title = h("h1");
     this._content = h("main", { class: "vz-content" });
     const style = document.createElement("style");
     style.textContent = STYLES;
-    this.shadowRoot.append(style, h("header", { class: "vz-head" }, this._menu, this._title, this._routines), this._content);
+    this.shadowRoot.append(style, h("header", { class: "vz-head" }, this._menu, this._title, h("span", { class: "vz-headacts" }, this._add, this._routines)), this._content);
     const t = (key, values) => translate(this._language, key, values);
     this._ctx = {
       t,
@@ -97,7 +100,7 @@ class VZugPanel extends HTMLElement {
     if (!hass) return;
     const { t } = this._ctx;
     this._title.textContent = t("title");
-    for (const [el, key] of [[this._menu, "menu"], [this._routines, "routines"]]) {
+    for (const [el, key] of [[this._menu, "menu"], [this._add, "connect"], [this._routines, "routines"]]) {
       el.setAttribute("aria-label", t(key));
       el.title = t(key);
     }
@@ -128,13 +131,10 @@ class VZugPanel extends HTMLElement {
 
   _draw() {
     const { t } = this._ctx;
-    this._routines.hidden = !!this._error || !this._data?.devices.length;
+    this._add.hidden = this._routines.hidden = !!this._error || !this._data?.devices.length;
     if (this._error) return void this._empty("errorTitle", this._ctx.errorText(this._error), button(t("retry"), { primary: true, onclick: () => this._subscribe() }));
     if (!this._data) return;
-    // Führt in Home Assistant zum Hinzufügen eines V-ZUG-Geräts; die Zugangsdaten bleiben so allein bei jener Integration
-    const connect = () => h("a", { class: "vz-btn vz-primary", href: "/config/integrations/dashboard/add?domain=vzug", target: "_top" }, t("connect"));
-    if (!this._data.source) return void this._empty("noSourceTitle", t("noSourceText"), connect());
-    if (!this._data.devices.length) return void this._empty("noDevicesTitle", t("noDevicesText"), connect());
+    if (!this._data.devices.length) return void this._empty("noDevicesTitle", t("noDevicesText"), h("a", { class: "vz-btn vz-primary", href: ADD_URL, target: "_top" }, t("connect")));
     this._patch();
     for (const listener of this._listeners) listener();
   }

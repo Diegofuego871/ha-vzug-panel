@@ -17,18 +17,18 @@ import re
 from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.debounce import Debouncer
-from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import ABORT_MINUTES, MAX_AGE_MINUTES, STANDBY_HOLD, STORE_CYCLES
+from .coordinator import Readings
 from .devices import Machine, async_machines
 
 _LOGGER = logging.getLogger(__name__)
 
-NO_DATA = (None, "", "unknown", "unavailable")
 # Texte der Maschine. Nur Deutsch ist belegt (Testdaten und Berichte zu hass-vzug); in anderen Sprachen bleibt der Standby als Rückfall
 FINISHED = re.compile(r"^Programm\s+(?P<program>.+?)\s+beendet\b", re.IGNORECASE)
 CREASE_END = re.compile(r"Knitterschutz endet", re.IGNORECASE)
@@ -49,7 +49,7 @@ def usage(text: str) -> dict[str, str | None]:
 def new_cycle() -> dict[str, Any]:
     return {
         "phase": IDLE, "program": None, "start": None, "end": None, "finished": None, "note": None, "noted": False, "rearmed": True, "acked": False,
-        "energy": None, "water": None, "last_program": None, "last_finished": None, "soon": [], "remind": None, "push_at": None, "live": None,
+        "energy": None, "water": None, "last_program": None, "last_finished": None, "soon": [], "seen": [], "remind": None, "push_at": None, "live": None,
     }
 
 
@@ -66,7 +66,6 @@ class Tracker:
         self._store: Store[dict[str, Any]] = Store(hass, 1, STORE_CYCLES)
         self._on_change = on_change
         self._listeners: list[Listener] = []
-        self._unsub_states: CALLBACK_TYPE | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
         self._holds: dict[str, CALLBACK_TYPE] = {}
         # Geräte, von denen seit dem Start schon Daten kamen: der erste Stand nach einem Neustart ist kein "gestartet"
@@ -83,7 +82,6 @@ class Tracker:
                 self.cycles[key] = {**new_cycle(), **{k: v for k, v in value.items() if k in new_cycle()}}
         self.async_rebuild()
         self._unsubs = [
-            self.hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, self._registry_changed),
             self.hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, self._registry_changed),
             async_track_time_interval(self.hass, self._minute, timedelta(minutes=1)),
         ]
@@ -93,9 +91,6 @@ class Tracker:
         for unsub in (*self._unsubs, *self._holds.values()):
             unsub()
         self._unsubs, self._holds = [], {}
-        if self._unsub_states:
-            self._unsub_states()
-            self._unsub_states = None
         # Sofort schreiben: ein verzögerter Termin legte die Datei nach dem Entfernen wieder an
         await self._store.async_save(self.cycles)
 
@@ -113,16 +108,6 @@ class Tracker:
                 unsub()
         for key in self.machines:
             self.cycles.setdefault(key, new_cycle())
-        if self._unsub_states:
-            self._unsub_states()
-        owners = {entity: key for key, machine in self.machines.items() for entity in machine.entities.values()}
-
-        @callback
-        def changed(event: Event) -> None:
-            if (key := owners.get(event.data["entity_id"])) is not None:
-                self.async_evaluate(key)
-
-        self._unsub_states = async_track_state_change_event(self.hass, list(owners), changed) if owners else None
         for key in self.machines:
             self.async_evaluate(key)
         self.async_save()
@@ -135,15 +120,12 @@ class Tracker:
 
     # ----- Lesen -----
 
-    def _value(self, machine: Machine, key: str) -> str | None:
-        state = self.hass.states.get(machine.entities.get(key, ""))
-        return None if state is None or state.state in NO_DATA else state.state
-
     def reachable(self, key: str) -> bool:
-        return self._value(self.machines[key], "program") is not None
+        return self.machines[key].readings is not None
 
     def status(self, key: str) -> str | None:
-        return self._value(self.machines[key], "status")
+        readings = self.machines[key].readings
+        return readings.status if readings else None
 
     # ----- Beurteilen -----
 
@@ -160,17 +142,16 @@ class Tracker:
         self._on_change()
 
     def _evaluate(self, key: str, machine: Machine, cycle: dict[str, Any]) -> None:
-        now = dt_util.utcnow()
-        self._read_note(key, machine, cycle, now)
-        program = self._value(machine, "program")
-        if program is None:
+        now, readings = dt_util.utcnow(), machine.readings
+        if readings is None:
             return  # nicht erreichbar oder am Wandschalter aus: keine Aussage
+        self._read_note(key, machine, cycle, readings, now)
+        program, end = readings.program, readings.end
         first = key not in self._seen
         self._seen.add(key)
-        end = parse(self._value(machine, "end"))
         standby = program == "standby"
         named = None if program in ("standby", "active") else program
-        creasing = any(word in (self._value(machine, "status") or "").casefold() for word in CREASE)
+        creasing = any(word in (readings.status or "").casefold() for word in CREASE)
 
         if not standby and (unsub := self._holds.pop(key, None)):
             unsub()
@@ -185,9 +166,8 @@ class Tracker:
         if cycle["phase"] == CREASING:
             cycle["phase"] = DONE
             self.async_save()
-        # Nur die Restzeit belegt einen Lauf. Den Zustand des Programms (neuere Geräte) fragt hass-vzug bloss alle 5 Minuten ab: "active" kann nach dem
-        # Ende noch dastehen, "idle" nach dem Start. Er dient einzig dazu, einen vorgewählten Start nicht für einen Lauf zu halten
-        running = not standby and end is not None and self._value(machine, "state") not in ("timed", "selected")
+        # Nur die Restzeit belegt einen Lauf. Der Zustand des Programms (neuere Geräte) dient einzig dazu, einen vorgewählten Start nicht für einen zu halten
+        running = not standby and end is not None and readings.state not in ("timed", "selected")
         if not running and not cycle["rearmed"]:
             cycle["rearmed"] = True
             self.async_save()
@@ -213,22 +193,22 @@ class Tracker:
             self.async_save()
             self._emit("resume" if first else "start", key)
 
-    def _read_note(self, key: str, machine: Machine, cycle: dict[str, Any], now: datetime) -> None:
-        state = self.hass.states.get(machine.entities.get("note", ""))
-        if state is None or state.state in NO_DATA or (stamp := parse(state.attributes.get("timestamp"))) is None:
+    def _read_note(self, key: str, machine: Machine, cycle: dict[str, Any], readings: Readings, now: datetime) -> None:
+        text, stamp = readings.note, readings.note_at
+        if not text or stamp is None:
             return
         previous = parse(cycle["note"])
         if previous is not None and stamp <= previous:
             return
         cycle["note"] = stamp.isoformat()
-        found = FINISHED.search(state.state)
+        found = FINISHED.search(text)
         if found:
-            cycle.update(usage(state.state), last_program=found["program"], last_finished=stamp.isoformat())
+            cycle.update(usage(text), last_program=found["program"], last_finished=stamp.isoformat())
         self.async_save()
         # Die erste je gesehene Meldung ist nur der Ausgangspunkt
         started = parse(cycle["start"]) if cycle["phase"] == RUNNING else None
         fresh = now - stamp <= timedelta(minutes=MAX_AGE_MINUTES) and (previous is not None or (started is not None and stamp >= started))
-        if CREASE_END.search(state.state):
+        if CREASE_END.search(text):
             if fresh:
                 self._emit("crease", key)
             return
@@ -272,7 +252,7 @@ class Tracker:
     def _finish(self, key: str, machine: Machine, cycle: dict[str, Any], now: datetime, *, noted: bool = False, tell: bool = True) -> None:
         if unsub := self._holds.pop(key, None):
             unsub()
-        cycle.update(phase=DONE, finished=now.isoformat(), noted=noted, acked=False, remind=None, push_at=None, soon=[], rearmed=False)
+        cycle.update(phase=DONE, finished=now.isoformat(), noted=noted, acked=False, remind=None, push_at=None, soon=[], seen=[], rearmed=False)
         self.async_save()
         self._emit("done" if tell else "ended", key)
 

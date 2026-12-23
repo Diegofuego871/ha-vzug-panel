@@ -126,9 +126,9 @@ async def test_wall_switch_after_the_end(hass: HomeAssistant, washer: Appliance,
     assert washer.events == ["start", "aborted"] and washer.cycle["phase"] == "idle"
 
 
-async def test_restart(hass: HomeAssistant, washer: Appliance, freezer, entry) -> None:
+async def test_restart(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     async def reload() -> None:
-        assert await hass.config_entries.async_reload(entry.entry_id)
+        assert await hass.config_entries.async_reload(washer.entry.entry_id)
         await hass.async_block_till_done()
         hass.data[DATA_MANAGER].tracker.async_listen(lambda event, m, c: event != "tick" and washer.events.append(event))
 
@@ -171,7 +171,8 @@ async def test_removed_device_is_forgotten(hass: HomeAssistant, washer: Applianc
 
 async def test_one_broken_machine_does_not_stop_the_others(hass: HomeAssistant, washer: Appliance, freezer, monkeypatch) -> None:
     other = Appliance(hass, "Tumbler", "AdoraDry V6000")
-    await advance(hass, freezer, 5)
+    await other.setup()
+    await advance(hass, freezer, 10)
     tracker = hass.data[DATA_MANAGER].tracker
     real = tracker._evaluate
 
@@ -188,8 +189,6 @@ async def test_one_broken_machine_does_not_stop_the_others(hass: HomeAssistant, 
 
 
 async def test_state_active_after_the_note_is_no_new_run(hass: HomeAssistant, washer: Appliance, freezer) -> None:
-    washer.add_state()
-    await advance(hass, freezer, 5)
     await washer.set(state="active")
     await washer.run(1)
     await advance(hass, freezer, 60)
@@ -202,8 +201,6 @@ async def test_state_active_after_the_note_is_no_new_run(hass: HomeAssistant, wa
 
 
 async def test_delayed_start_is_no_run_yet(hass: HomeAssistant, washer: Appliance, freezer) -> None:
-    washer.add_state()
-    await advance(hass, freezer, 5)
     await washer.set(state="timed")
     await washer.run(300)
     assert washer.events == []
@@ -212,18 +209,13 @@ async def test_delayed_start_is_no_run_yet(hass: HomeAssistant, washer: Applianc
 
 
 async def test_stale_idle_does_not_hide_a_run(hass: HomeAssistant, washer: Appliance, freezer) -> None:
-    """hass-vzug behält den alten Zustand, wenn dessen Abfrage scheitert."""
-    washer.add_state()
-    await advance(hass, freezer, 5)
     await washer.set(state="idle")
     await washer.run(60)
     assert washer.events == ["start"]
 
 
 async def test_door_opened_right_after_the_end(hass: HomeAssistant, washer: Appliance, freezer) -> None:
-    """hass-vzug fragt den Zustand nur alle 5 Minuten ab: "active" kann nach dem Ende noch dastehen."""
-    washer.add_state()
-    await advance(hass, freezer, 5)
+    """Nach dem Ende kann "active" noch dastehen."""
     await washer.set(state="active")
     await washer.run(1)
     await advance(hass, freezer, 60)

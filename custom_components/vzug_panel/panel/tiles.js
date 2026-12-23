@@ -47,7 +47,6 @@ export function view(ctx, device, options) {
   } else if (device.last_finished) {
     out.program = [t("last", { program: device.last_program || "" }), timeText(ctx, device.last_finished)].join(" · ");
   }
-  if (!device.tracked) out.state = t("notTracked");
   return out;
 }
 

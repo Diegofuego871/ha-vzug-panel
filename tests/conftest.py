@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import httpx2
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.vzug_panel import api
 from custom_components.vzug_panel.const import DOMAIN
+
+from .common import NETWORK, respond
 
 
 @pytest.fixture(autouse=True)
@@ -31,27 +36,42 @@ def no_deprecated_home_assistant_use(caplog: pytest.LogCaptureFixture):
     assert not hits, hits[0]
 
 
-@pytest.fixture
-def pending_entry(hass: HomeAssistant) -> MockConfigEntry:
-    item = MockConfigEntry(domain=DOMAIN, title="V-ZUG Panel")
-    item.add_to_hass(hass)
-    return item
+@pytest.fixture(autouse=True)
+def home_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Der echte Client spricht mit nachgestellten Geräten; Pausen zwischen Versuchen entfallen."""
+    NETWORK.clear()
+
+    def create(self: api.Client) -> httpx2.AsyncClient:
+        return httpx2.AsyncClient(auth=self._auth, transport=httpx2.MockTransport(respond))
+
+    monkeypatch.setattr(api.Client, "_create", create)
+    monkeypatch.setattr(api, "RETRY_DELAY", 0)
+
+
+@pytest.fixture(autouse=True)
+async def unload(request: pytest.FixtureRequest):
+    """Am Ende wie beim Beenden entladen: so fiele auch ein Zeitgeber auf, der das Entladen überlebt."""
+    hass = request.getfixturevalue("hass") if "hass" in request.fixturenames else None
+    yield
+    for item in hass.config_entries.async_entries(DOMAIN) if hass else ():
+        if item.state is ConfigEntryState.LOADED:
+            assert await hass.config_entries.async_unload(item.entry_id)
 
 
 @pytest.fixture
-def setup(hass: HomeAssistant, pending_entry: MockConfigEntry):
-    """Erst einrichten, wenn der Test seine Geräte angelegt hat."""
+def setup(hass: HomeAssistant):
+    """Erst einrichten, wenn der Test seine Geräte angelegt hat. Ohne Gerät bleibt ein Eintrag wie aus 0.2: nur das Panel."""
 
     async def run() -> MockConfigEntry:
-        assert await hass.config_entries.async_setup(pending_entry.entry_id)
+        if not hass.config_entries.async_entries(DOMAIN):
+            MockConfigEntry(domain=DOMAIN, title="V-ZUG Panel").add_to_hass(hass)
+        assert await async_setup_component(hass, DOMAIN, {})
         await hass.async_block_till_done()
-        return pending_entry
+        return hass.config_entries.async_entries(DOMAIN)[0]
 
     return run
 
 
 @pytest.fixture
-async def entry(hass: HomeAssistant, setup, pending_entry: MockConfigEntry) -> MockConfigEntry:
-    if pending_entry.state is ConfigEntryState.NOT_LOADED:
-        await setup()
-    return pending_entry
+async def entry(hass: HomeAssistant, setup) -> MockConfigEntry:
+    return await setup()

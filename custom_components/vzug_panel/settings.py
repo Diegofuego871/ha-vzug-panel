@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import voluptuous as vol
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 
@@ -51,6 +51,9 @@ IDENT = _match(r"[0-9a-f]{32}")
 NOTIFIES = vol.All([NOTIFY], vol.Length(max=20))
 PLAYERS = vol.All([vol.All(cv.entity_id, cv.entity_domain("media_player"))], vol.Length(max=20))
 ENTITY = vol.All(str, cv.entity_id)
+# Türkontakt, Bewegungsmelder und Ähnliches: jemand war da, also nicht mehr erinnern
+VISIT_DOMAINS = ("binary_sensor", "cover")
+VISITS = vol.All([vol.All(str, cv.entity_id, cv.entity_domain(list(VISIT_DOMAINS)))], vol.Length(max=20))
 
 DEVICE = vol.Schema(
     {
@@ -63,6 +66,7 @@ DEVICE = vol.Schema(
         vol.Optional("recipients", default=list): NOTIFIES,
         vol.Optional("remind", default=False): bool,
         vol.Optional("remind_minutes", default=30): vol.All(int, vol.Range(5, 240)),
+        vol.Optional("remind_unless", default=list): VISITS,
         vol.Optional("quiet", default=False): bool,
         vol.Optional("quiet_from", default="22:00"): CLOCK,
         vol.Optional("quiet_to", default="07:00"): CLOCK,
@@ -102,6 +106,7 @@ STEPS = {
             vol.Optional("message", default=""): TEXT,
             vol.Optional("minutes", default=30): vol.All(int, vol.Range(5, 240)),
             vol.Optional("times", default=3): vol.All(int, vol.Range(1, 10)),
+            vol.Optional("unless", default=list): VISITS,
         }
     ),
 }
@@ -148,6 +153,7 @@ class Settings:
         self.devices: dict[str, dict[str, Any]] = {}
         self.routines: list[dict[str, Any]] = []
         self.rev = 0
+        self.on_change: CALLBACK_TYPE = lambda: None
 
     async def async_load(self) -> None:
         """Jeden Eintrag einzeln prüfen: ein beschädigter fällt weg, der Rest bleibt."""
@@ -171,10 +177,20 @@ class Settings:
         # Erst schreiben, dann übernehmen: scheitert das Schreiben, gilt weiter der alte Stand
         await self._store.async_save({"rev": rev, "devices": devices, "routines": routines})
         self.devices, self.routines, self.rev = devices, routines, rev
+        self.on_change()
 
     async def async_save_device(self, device_id: str, options: dict[str, Any]) -> None:
         async with self._lock:
             await self._save({**self.devices, device_id: options}, self.routines, self.rev)
+
+    async def async_take_over(self, old: str, new: str) -> None:
+        """Einstellungen und Routinen eines Geräts unter neuer Kennung weiterführen, falls es dort noch keine gibt."""
+        async with self._lock:
+            routines = [{**item, "device_id": new} if item["device_id"] == old else item for item in self.routines]
+            if new in self.devices or (old not in self.devices and routines == self.routines):
+                return
+            devices = {(new if key == old else key): value for key, value in self.devices.items()}
+            await self._save(devices, routines, self.rev + 1)
 
     async def async_save_routine(self, routine: dict[str, Any], rev: int) -> None:
         async with self._lock:

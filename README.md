@@ -8,7 +8,7 @@
 
 # V-ZUG Panel
 
-A sidebar panel for V-ZUG appliances in Home Assistant. It builds on the integration [siku2/hass-vzug](https://github.com/siku2/hass-vzug), which talks to the appliances.
+A sidebar panel for V-ZUG appliances in Home Assistant. It talks directly to the appliances in your home network, without a cloud and without another integration.
 
 > **Early development.** This version has only been checked in a simulator and with simulated appliances, not yet on real ones.
 
@@ -20,34 +20,42 @@ A sidebar panel for V-ZUG appliances in Home Assistant. It builds on the integra
 - **Settings:** per appliance through the gear icon, with a preview
 - **Push message:** when the appliance is finished, with reminder, quiet time and the buttons "Unloaded" and "Remind me later"
 - **Live Activity:** remaining time on the lock screen of iPhone and Android, independent of the push message, off by default
-- **Routines:** when an appliance is finished, is almost finished, starts or crease protection ends: push message, tone on media players, action, wait, remind
+- **Routines:** when an appliance is finished, is almost finished, starts or crease protection ends: push message, tone on media players, action, wait, remind. If you like, only when conditions are met
+- **Remind only if nobody was there:** door contacts and motion sensors end the reminder
+- **Sensors:** status, programme, end of programme, last message, energy and water
 
 ![Routine as a flow from top to bottom](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
 
 ## Requirements
 
 - Home Assistant 2026.12.1 or newer
-- The integration [siku2/hass-vzug](https://github.com/siku2/hass-vzug), set up with at least one appliance
+- A V-ZUG appliance with V-ZUG-Home in the same home network
 
 ## Installation
 
 1. In HACS, add `https://github.com/Diegofuego871/ha-vzug-panel` as a custom repository of type "Integration".
 2. Install "V-ZUG Panel" and restart Home Assistant.
-3. Under Settings > Devices & services, add "V-ZUG Panel".
+3. Under Settings > Devices & services, add "V-ZUG Panel", see below.
 
 ## Connecting appliances
 
-V-ZUG Panel does not connect appliances itself. The integration "V-ZUG" (siku2/hass-vzug) does; whatever is set up there appears in the panel on its own.
+1. Bring the appliance onto your home network and switch on V-ZUG-Home in its user settings.
+2. Under Settings > Devices & services, add "V-ZUG Panel", or tap "+" in the panel. Discovered appliances appear in a list.
+3. If none appears, enter the IP address by hand. The search does not find an appliance in a different network (VLAN).
+4. If the appliance is protected by a password, Home Assistant asks for it.
 
-1. Bring the appliance onto your home network: switch on V-ZUG-Home in its user settings.
-2. Install siku2/hass-vzug through HACS and restart Home Assistant.
-3. Under Settings > Devices & services, confirm the discovered appliance. If none appears: add "V-ZUG" and choose the automatic search or enter the IP address manually.
-4. If the appliance is protected by a password, the integration "V-ZUG" asks for it.
+Repeat this for each appliance. A new address can be set with "Reconfigure" in the menu of the entry.
 
-A new appliance without Wi-Fi can also be added over Bluetooth. This needs a Bluetooth adapter on the Home Assistant machine and a 2.4 GHz Wi-Fi.
+### Moving from version 0.2
+
+1. First add each appliance in V-ZUG Panel while siku2/hass-vzug is still set up. This takes over settings, routines, name and area.
+2. Then remove siku2/hass-vzug. Both at once disturb each other, because the appliances do not tolerate parallel requests.
+
+The entities of hass-vzug disappear with it. Automations and cards that use them have to be changed to the new sensors. V-ZUG Panel does not offer the settings of the appliance itself (such as the child lock) or updates of its software yet; if you need them, wait before removing it.
 
 ## Limits
 
+- **Setting up Wi-Fi:** The appliance must already be on your home network. Adding it over Bluetooth is not available here.
 - **Delay:** The appliances are polled. "Finished" arrives about 30 to 60 seconds late, a run started by hand is noticed up to 5 minutes later.
 - **Language of the appliance:** Its message that a programme is finished is only recognised in German. In other languages a run counts as finished once the appliance has been in standby for two minutes.
 - **Restart:** A running routine is not continued after a restart of Home Assistant.
@@ -56,11 +64,11 @@ A new appliance without Wi-Fi can also be added over Bluetooth. This needs a Blu
 ## Security
 
 - The panel and all its commands are for administrators only.
-- User name and password of an appliance stay in the V-ZUG integration. V-ZUG Panel does not read them.
+- You enter user name and password of an appliance in the dialog of Home Assistant. They are only in its configuration, never in the panel or the log.
 - Only the source code of the panel is reachable without login, because browsers load modules without a token. It contains no user data.
 - The media player fetches tones through a signed address that expires shortly after the tone ends.
 - A button in a push message only works if it comes from the phone of a recipient.
-- The V-ZUG integration addresses discovered appliances over unencrypted HTTP. Do not expose them to the internet and set a password on the appliance if it offers one.
+- V-ZUG Panel addresses discovered appliances over unencrypted HTTP. Do not expose them to the internet and set a password on the appliance if it offers one.
 
 ## Not affiliated
 
@@ -69,3 +77,5 @@ This is a private project, not affiliated with or endorsed by V-ZUG AG. The name
 ## License
 
 [MIT](LICENSE). Icons: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). The tones are self-made.
+
+The knowledge about the interface of the appliances and parts of the code for it come from [siku2/hass-vzug](https://github.com/siku2/hass-vzug), Copyright (c) 2023 Simon Berger, [MIT](custom_components/vzug_panel/LICENSE-hass-vzug.txt).

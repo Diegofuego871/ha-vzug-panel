@@ -12,7 +12,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.vzug_panel.const import DATA_MANAGER
 from custom_components.vzug_panel.notifier import in_window
-from custom_components.vzug_panel.settings import DEVICE
+from custom_components.vzug_panel.settings import DEVICE, ROUTINE
 
 from .common import Appliance, advance, record
 
@@ -191,3 +191,31 @@ async def test_live_ends_with_abort(hass: HomeAssistant, washer: Appliance, free
     await washer.standby()
     await advance(hass, freezer, 180)
     assert washer.sent[-1]["message"] == "clear_notification"
+
+
+@pytest.mark.parametrize(("old", "new", "count"), [("off", "on", 0), ("unavailable", "on", 3), ("on", "off", 3)])
+async def test_no_reminder_after_a_visit(hass: HomeAssistant, washer: Appliance, freezer, old: str, new: str, count: int) -> None:
+    """Tür geöffnet oder Bewegung nach dem Ende: jemand war da. Die Rückkehr eines Melders nach einem Ausfall zählt nicht."""
+    door = "binary_sensor.waschkueche"
+    await options(hass, washer, push=True, recipients=[PHONE], remind=True, remind_minutes=30, remind_unless=[door])
+    hass.states.async_set(door, "off")
+    hass.states.async_set(door, "on")  # vor dem Ende: zählt nicht
+    hass.states.async_set(door, old)
+    await finish(hass, washer, freezer)
+    hass.states.async_set(door, new)
+    await advance(hass, freezer, 3 * 3600)
+    assert len(shown(washer)[1:]) == count
+
+
+async def test_routine_decides_for_its_phone(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Ist die Bedingung der Routine nicht erfüllt, kommt auch die allgemeine Meldung nicht."""
+    settings = hass.data[DATA_MANAGER].settings
+    others = record(hass, "notify", "mobile_app_anna")
+    await options(hass, washer, push=True, recipients=[PHONE, "notify.mobile_app_anna"])
+    routine = {"name": "x", "device_id": washer.id, "event": "done", "conditions": [{"type": "state", "entity_id": "input_boolean.melden", "state": "on"}], "steps": [{"type": "push", "targets": [PHONE]}]}
+    await settings.async_save_routine(ROUTINE(routine), 0)
+    await finish(hass, washer, freezer)
+    assert shown(washer) == [] and [call["message"] for call in others][-1].startswith("Die Wäsche ist fertig.")
+    hass.states.async_set("input_boolean.melden", "on")
+    await finish(hass, washer, freezer)
+    assert len(shown(washer)) == 1

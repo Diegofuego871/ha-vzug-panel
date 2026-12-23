@@ -30,9 +30,17 @@ class Routines:
         self.speakers = Speakers(hass)
         self._runs: dict[str, asyncio.Task[None]] = {}
         notifier.routine_targets = self.targets
+        notifier.decided_by_routine = self.decided
 
     def targets(self, device_id: str) -> set[str]:
         return {t for r in self.settings.routines if r["device_id"] == device_id for s in r["steps"] if s["type"] in ("push", "remind") for t in s["targets"]}
+
+    def decided(self, device_id: str, step_type: str) -> set[str]:
+        """Empfänger, für die eine eingeschaltete Fertig-Routine entscheidet: ihre Bedingungen sollen gelten, also schweigt die allgemeine Meldung."""
+        return {
+            t for r in self.settings.routines if r["device_id"] == device_id and r["enabled"] and r["event"] == "done"
+            for s in r["steps"] if s["type"] == step_type for t in s["targets"]
+        }
 
     @callback
     def async_start(self) -> None:
@@ -120,5 +128,7 @@ class Routines:
                 # Ausgeräumt oder schon der nächste Lauf: nicht mehr erinnern
                 if cycle is None or cycle["phase"] not in (CREASING, DONE) or cycle["finished"] != finished:
                     break
+                if set(step["unless"]) & set(cycle["seen"]):
+                    break  # jemand war seither da
                 await async_send(self.hass, step["targets"], self.notifier.push_payload(machine, step["message"] or text(self.hass, "remind")))
         return True

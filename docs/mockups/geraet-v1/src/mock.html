@@ -1,0 +1,72 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{--primary-background-color:#f4f6f9;--card-background-color:#fff;--primary-text-color:#1f2328;--secondary-text-color:#6b7280;--divider-color:rgba(15,23,42,.09);color-scheme:light}
+:root.dark{--primary-background-color:#111;--card-background-color:#1c1c1c;--primary-text-color:#e6e6e6;--secondary-text-color:#9ba1a8;--divider-color:rgba(255,255,255,.08);color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--primary-background-color)}vz-mock{display:block;height:100%}</style></head><body><script type="module">
+// Nur gezeichnet, mit den echten Bausteinen des Panels: ?v=ordnen-a|ordnen-b|geraet-a|geraet-b, &dark
+const P="/custom_components/vzug_panel/panel/";
+const q=new URLSearchParams(location.search),v=q.get("v"),phone=innerWidth<600;
+if(q.has("dark"))document.documentElement.classList.add("dark");
+const [{ICONS},{STYLES},{translate},ui,{createTile}]=await Promise.all(["icons","styles","strings","ui","tiles"].map(n=>import(`${P}${n}.js`)));
+Object.assign(ICONS,await (await fetch("/icons.json")).json());
+const {h,icon,button,iconButton,badge,toggle,chips,openDialog}=ui;
+customElements.define("vz-mock",class extends HTMLElement{});
+const host=document.body.appendChild(document.createElement("vz-mock")),root=host.attachShadow({mode:"open"});
+const css=document.createElement("style");
+css.textContent=STYLES+`
+.m-frame{border:1.5px solid var(--divider-color);border-radius:22px;padding:14px;margin-bottom:18px}
+.m-frame.edit{border:2px dashed color-mix(in srgb,#0d9488 55%,transparent)}
+.m-fh{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 4px 10px}
+.m-fh h2{font-size:17px;font-weight:600;flex:1}.m-fh .vz-input{flex:1;min-width:0;max-width:280px}
+.m-tile{position:relative}.m-tile.lift{transform:rotate(-1.6deg) translate(${phone?"10px,-46px":"-46px,-34px"});z-index:3;filter:drop-shadow(0 18px 28px rgba(0,0,0,.35))}
+.m-hole{border:2px dashed #0d9488;border-radius:20px;background:color-mix(in srgb,#0d9488 10%,transparent);min-height:150px;display:grid;place-items:center;color:#0d9488;font-weight:600}
+.m-grip{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--primary-text-color) 8%,var(--card-background-color));cursor:grab}
+.m-tile.edit .vz-ib{visibility:hidden}
+.m-list{display:grid;gap:0}.m-set{display:flex;align-items:center;gap:14px;min-height:60px;padding:6px 0;border-bottom:1px solid var(--divider-color)}
+.m-set:last-child{border-bottom:0}.m-set>b{flex:1;font-weight:500;min-width:0}.m-set .val{color:var(--secondary-text-color);text-align:right}
+.m-set select{font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:12px;min-height:44px;padding:0 12px;max-width:${phone?"170px":"230px"}}
+.m-range{display:flex;align-items:center;gap:10px}.m-range input{width:${phone?"96px":"150px"};accent-color:#0d9488}
+.m-h{font-size:13px;font-weight:600;color:var(--secondary-text-color);margin:22px 0 4px}.m-h:first-child{margin-top:0}
+.m-cols{display:grid;grid-template-columns:${phone?"1fr":"1fr 1fr"};gap:${phone?"0":"0 44px"}}
+.m-cards{display:grid;grid-template-columns:repeat(${phone?2:3},1fr);gap:12px}.m-card{border:1px solid var(--divider-color);border-radius:18px;padding:14px;display:grid;gap:10px;align-content:start}
+.m-card b{font-weight:500;line-height:1.3}.m-card .big{font-size:22px;font-weight:600}.m-card .vz-badge{margin:0}.m-top{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.m-card select{width:100%;font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:12px;min-height:44px;padding:0 10px}.m-card input{width:100%;accent-color:#0d9488}
+`;
+const t=(k,x)=>translate("de-CH",k,x);
+const ctx={t,number:x=>x,format:()=>({locale:{tag:"de-CH"},timeZone:"Europe/Zurich"})};
+const at=m=>new Date(Date.now()+m*6e4).toISOString();
+const O={animation:false,show_end:true,show_usage:true,color:"#0d9488"};
+const M=[{name:"Waschmaschine",area:"Waschküche",kind:"wash",reachable:true,phase:"running",program:"40 °C Buntwäsche",start:at(-75),end:at(41.5),energy:"0.5",water:"46",options:O},
+{name:"Tumbler",area:"Waschküche",kind:"dry",reachable:true,phase:"done",program:"Normal trocken",finished:at(-12),energy:"0.4",options:{...O,color:"#d97706"}},
+{name:"Geschirrspüler",area:"Küche",kind:"dish",reachable:true,phase:"idle",last_program:"Automatik",last_finished:at(-800),energy:"0.8",water:"14",options:O}];
+const tile=(m,{edit,lift,tune}={})=>{const c=createTile(ctx,{onSettings(){},onAcknowledge(){}});c.update(m);
+ if(tune)c.el.querySelector(".vz-tl").insertBefore(iconButton("tune","Gerät",()=>{}),c.el.querySelector(".vz-tl .vz-ib"));
+ const b=h("div",{class:`m-tile${edit?" edit":""}${lift?" lift":""}`},c.el);if(edit)b.append(h("span",{class:"m-grip"},icon("drag",24)));return b};
+const head=(...a)=>h("header",{class:"vz-head"},h("h1",{},"V-ZUG"),h("span",{class:"vz-headacts"},...a));
+const grid=(...a)=>h("div",{class:"vz-grid"},...a);
+const main=(...a)=>h("main",{class:"vz-content"},...a);
+const hole=()=>h("div",{class:"m-hole"},"Hier ablegen");
+const frame=(name,edit,...a)=>h("section",{class:`m-frame${edit?" edit":""}`},h("div",{class:"m-fh"},edit&&icon("drag",22),edit?h("input",{class:"vz-input",value:name,"aria-label":"Name des Rahmens"}):h("h2",{},name),edit&&iconButton("trash","Rahmen löschen",()=>{},{danger:true})),grid(...a));
+root.append(css);
+const acts=[iconButton("plus","Gerät hinzufügen",()=>{}),iconButton("flow","Routinen",()=>{})];
+if(v==="ordnen-a")root.append(head(button("Rahmen",{iconName:"plus"}),button("Fertig",{iconName:"check",primary:true})),main(frame("Waschküche",true,tile(M[0],{edit:1}),hole()),frame("Küche",true,tile(M[2],{edit:1}),tile(M[1],{edit:1,lift:1}))));
+if(v==="ordnen-a0")root.append(head(iconButton("order","Ordnen",()=>{}),...acts),main(frame("Waschküche",false,tile(M[0]),tile(M[1])),frame("Küche",false,tile(M[2]))));
+if(v==="ordnen-b"){const g=m=>{const x=tile(m);x.querySelector(".vz-tl").prepend(h("span",{class:"vz-grip"},icon("drag",22)));return x};
+ root.append(head(...acts),main(frame("Waschküche",false,g(M[0]),g(M[1])),frame("Küche",false,g(M[2])),h("div",{class:"m-hole",style:"min-height:84px;opacity:.75"},"Gerät hierher ziehen: neuer Rahmen")));}
+const S=[["Kindersicherung","lock",false],["Tastenton","tone",true],["Trommelbeleuchtung","bulb",true],["Hintergrundbild","image",true],["EcoManagement","leaf",true],["ReversierenPlus","sync",false],["Trockengrad","dry",[3,1,5]],["Helligkeit","bright",[2,1,4]],["Blickwinkel","eye","von unten auf Display"]];
+const U=[["Energie gesamt","312 kWh"],["Durchschnitt pro Charge","0,7 kWh"],["Letztes Programm","0,4 kWh"]];
+const D=[["Fehler","Keine"],["V-ZUG-Home","Bedienen und anzeigen"],["V-ZUG-Cloud","Verbunden"],["Software","1.2.3, aktuell"]];
+const ctl=([n,,x])=>typeof x==="boolean"?toggle(n,x,()=>{}):Array.isArray(x)?h("span",{class:"m-range"},h("input",{type:"range",min:x[1],max:x[2],value:x[0],"aria-label":n}),h("span",{},String(x[0]))):h("select",{"aria-label":n},h("option",{},x));
+const set=s=>h("div",{class:"m-set"},badge(s[1]),h("b",{},s[0]),ctl(s));
+const val=([n,x])=>h("div",{class:"m-set"},h("b",{},n),h("span",{class:"val"},x));
+if(v.startsWith("geraet")){
+ root.append(head(...acts),main(grid(...M.map(m=>tile(m,{tune:1})))));
+ const card=s=>h("div",{class:"m-card"},h("div",{class:"m-top"},badge(s[1]),typeof s[2]==="boolean"&&ctl(s)),h("b",{},s[0]),typeof s[2]!=="boolean"&&ctl(s));
+ const body=v==="geraet-a"
+  ?h("div",{class:"m-cols"},h("div",{},h("div",{class:"m-h"},"Einstellungen am Gerät"),h("div",{class:"m-list"},S.map(set))),
+    h("div",{},h("div",{class:"m-h",style:phone?"margin-top:22px":""},"Verbrauch"),h("div",{class:"m-list"},U.map(val),h("div",{class:"m-set"},h("b",{},"Zähler im Gerät"),button("Löschen",{iconName:"trash"}))),h("div",{class:"m-h"},"Gerät"),h("div",{class:"m-list"},D.map(val),h("div",{class:"m-set"},h("b",{},"Aktualisierung"),button("Suchen",{iconName:"search"})))))
+  :h("div",{},h("div",{class:"m-h"},"Verbrauch"),h("div",{class:"m-cards"},U.map(([n,x])=>h("div",{class:"m-card"},h("span",{class:"big"},x),h("span",{class:"vz-sub"},n)))),h("div",{class:"m-h"},"Einstellungen am Gerät"),h("div",{class:"m-cards"},S.map(card)),h("div",{class:"m-h"},"Gerät"),h("div",{class:"m-list"},D.map(val)));
+ openDialog(root,t,{title:"Tumbler: Gerät",body,footer:[button("Neu lesen",{iconName:"sync",extra:"vz-left"}),button("Schliessen",{iconName:"close"})]});
+ root.activeElement?.blur();
+}
+document.body.dataset.ready="1";
+</script></body></html>

@@ -72,6 +72,7 @@ class Notifier:
         self._unsubs: list[CALLBACK_TYPE] = []
         # Zusätzliche Empfänger, die eine Routine gerade anschreibt: ihre Knöpfe gelten auch
         self.routine_targets: Callable[[str], set[str]] = lambda device_id: set()
+        self.decided_by_routine: Callable[[str, str], set[str]] = lambda device_id, step_type: set()
         # Reihenfolge der Meldungen je Kennung: ein Beenden darf den Start nie überholen
         self._locks: dict[str, asyncio.Lock] = {}
 
@@ -128,8 +129,10 @@ class Notifier:
             return text(self.hass, "soon", minutes=max(1, round((end - dt_util.utcnow()).total_seconds() / 60)))
         return text(self.hass, event if event in ("crease", "start") else f"done_{self.kind(machine)}")
 
-    def _push(self, machine: Machine, options: dict[str, Any], message: str) -> None:
-        self._background(self.push_tag(machine.id), options["recipients"], self.push_payload(machine, message))
+    def _push(self, machine: Machine, options: dict[str, Any], message: str, step_type: str = "push") -> None:
+        decided = self.decided_by_routine(machine.id, step_type)
+        if targets := [target for target in options["recipients"] if target not in decided]:
+            self._background(self.push_tag(machine.id), targets, self.push_payload(machine, message))
 
     def _quiet_until(self, options: dict[str, Any]) -> datetime | None:
         now = dt_util.now()
@@ -169,13 +172,15 @@ class Notifier:
                 self._push(machine, options, self.done_message(machine, cycle))
             remind = cycle["remind"]
             if remind and (at := parse(remind["at"])) and now >= at:
-                if until := self._quiet_until(options):
+                if set(options["remind_unless"]) & set(cycle["seen"]):
+                    cycle["remind"] = None  # jemand war seither da
+                elif until := self._quiet_until(options):
                     remind["at"] = until.isoformat()
                 else:
                     count = remind["count"] + 1
                     again = options["remind"] and count < REMIND_MAX
                     cycle["remind"] = {"at": (now + timedelta(minutes=options["remind_minutes"])).isoformat(), "count": count} if again else None
-                    self._push(machine, options, text(self.hass, "remind"))
+                    self._push(machine, options, text(self.hass, "remind"), "remind")
                 self.tracker.async_save()
 
     # ----- Live-Aktivität -----
@@ -283,6 +288,7 @@ class Notifier:
             options = self.settings.device(key)
             count = (cycle["remind"] or {}).get("count", 0)
             cycle["remind"] = {"at": (dt_util.utcnow() + timedelta(minutes=options["remind_minutes"])).isoformat(), "count": count}
+            cycle["seen"] = []  # ausdrücklich gewünscht: ein früherer Besuch zählt nicht mehr
             self.tracker.async_save()
 
     @callback

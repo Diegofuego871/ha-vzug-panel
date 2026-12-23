@@ -2,10 +2,21 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
-## [0.2.1] - 2026-12-23
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- V-ZUG Panel now talks to the appliances itself. The integration siku2/hass-vzug is no longer needed.
+- Add appliances in Home Assistant: search in the home network, address by hand, sign-in with user name and password, later sign in again or change the address.
+- Sensors per appliance: status, programme, end of programme, last message, energy and water.
+- Reminders can stop as soon as someone was there: choose door contacts or motion sensors, in "Messages" and in the step "Remind" of a routine.
+- Button at the top of the panel to add an appliance.
 
 ### Changed
 
+- The routines of an appliance are now directly in its settings, in place of the former tab "Finished", which only contained explanations.
+- If a routine sends the finished message or the reminder to a phone, the routine alone decides for this phone. The message then only comes if its conditions are met.
+- Settings, routines, name and area are taken over from 0.2 as long as siku2/hass-vzug is still set up when the appliance is added.
 - New icon and logo: the V-ZUG shield in the turquoise gradient of the panel, on a transparent background for light and dark. The README shows it at the top.
 
 ### Fixed
@@ -28,6 +39,6 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration (siku2/hass-vzug).
 
-[0.2.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.1
+[0.3.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.1.0

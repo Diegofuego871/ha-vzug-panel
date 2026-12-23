@@ -1,0 +1,194 @@
+"""Client, Abfrage und Einrichtung: Eigenheiten der Geräte, Rhythmus, Übernahme aus 0.2, Sensoren."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+import httpx2
+import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.components.frontend import DATA_PANELS
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar, device_registry as dr
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import MockConfigEntry
+
+from custom_components.vzug_panel.api import ApiError, Client, NotSupported
+from custom_components.vzug_panel.const import DATA_MANAGER, DOMAIN, PANEL_URL_PATH
+from custom_components.vzug_panel.coordinator import remaining
+from custom_components.vzug_panel.settings import DEVICE, ROUTINE
+
+from .common import Appliance, advance
+
+
+# ----- Client -----
+
+
+@pytest.mark.parametrize(
+    ("answer", "error"),
+    [
+        (httpx2.Response(200, json={"error": {"code": 404}}), NotSupported),
+        (httpx2.Response(404), NotSupported),
+        (httpx2.Response(503), ApiError),
+        (httpx2.Response(200, text="<html>"), ApiError),
+        (httpx2.Response(200, json=[1]), ApiError),
+        (httpx2.Response(302, headers={"Location": "http://192.0.2.254/"}), ApiError),
+    ],
+)
+async def test_errors_never_name_the_address(hass: HomeAssistant, answer: httpx2.Response, error: type[Exception]) -> None:
+    device = Appliance(hass, add=False)
+    device.answers["ai getDeviceStatus"] = answer
+    client = Client(f"http://{device.host}")
+    with pytest.raises(error) as caught:
+        await client.status()
+    device.reachable = False
+    with pytest.raises(ApiError) as gone:
+        await client.status()
+    assert device.host not in f"{caught.value}{gone.value}" and str(gone.value) == "getDeviceStatus: ConnectError"
+
+
+async def test_cut_off_messages(hass: HomeAssistant) -> None:
+    device = Appliance(hass, add=False)
+    device.answers["ai getLastPUSHNotifications"] = httpx2.Response(200, text='[{"date":"2026-01-01T10:00:00Z","message":"A"}\n,{"date":"2025-05-21T10:24:55Z","message"]')
+    assert [item["message"] for item in await Client(f"http://{device.host}").notifications()] == ["A"]
+
+
+async def test_older_appliance_without_device_info(hass: HomeAssistant) -> None:
+    device = Appliance(hass, "", "Adora SLQ")
+    device.answers["hh getDeviceInfo"] = httpx2.Response(200, json={"error": {"code": 404}})
+    device.answers["ai getModelDescription"] = httpx2.Response(200, text="Adora SLQ")
+    await device.setup()
+    assert dr.async_get(hass).async_get(device.id).name == "Adora SLQ"
+
+
+def test_remaining() -> None:
+    times = {"1h23": timedelta(minutes=83), "0h05": timedelta(minutes=5), "0h00": None, "": None, "12:30": None}
+    assert {end: remaining({"ProgramEnd": {"End": end}}) for end in times} == times
+    assert remaining({}) is None and remaining({"ProgramEnd": None}) is None
+
+
+# ----- Abfrage -----
+
+
+async def test_sleeping_appliance_is_left_alone(hass: HomeAssistant, freezer) -> None:
+    device = Appliance(hass)
+    await device.setup()
+    await device.standby()
+    device.calls.clear()
+    await advance(hass, freezer, 240)
+    assert set(device.calls) == {"ai getLastPUSHNotifications"}
+    await advance(hass, freezer, 120)
+    assert device.calls.count("ai getDeviceStatus") == 1
+    # Eine neue Meldung: jetzt sofort ganz nachsehen
+    device.calls.clear()
+    for text in ("Erste", "Zweite"):
+        device.notes.insert(0, {"date": dt_util.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "message": text})
+        await advance(hass, freezer, 60)
+    assert "ai getDeviceStatus" in device.calls
+
+
+async def test_a_short_dropout_is_bridged(hass: HomeAssistant, freezer) -> None:
+    device = Appliance(hass)
+    await device.setup()
+    machine = hass.data[DATA_MANAGER].tracker.machines[device.id]
+    device.reachable = False
+    await device.poll(2)
+    assert machine.readings is not None
+    await device.poll()
+    assert machine.readings is None
+    device.reachable = True
+    await device.poll()
+    assert machine.readings is not None
+
+
+async def test_unknown_program_command_is_not_asked_again(hass: HomeAssistant, freezer) -> None:
+    device = Appliance(hass)
+    await device.setup()
+    await device.run()
+    await device.poll(3)
+    assert device.calls.count("hh getProgram") == 1
+
+
+async def test_end_does_not_jitter(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-12-23T08:00:00+00:00")
+    device = Appliance(hass)
+    await device.setup()
+    await device.run(60)
+    end = device.cycle["end"]
+    freezer.tick(95)
+    await device.poll()
+    assert device.cycle["end"] == end
+    await device.set(program_end=device.end + timedelta(minutes=5))
+    assert device.cycle["end"] != end
+
+
+async def test_zeros_do_not_reset_the_counter(hass: HomeAssistant) -> None:
+    device = Appliance(hass)
+    await device.setup()
+    device.eco = {"water": {"total": 0}, "energy": {"total": 0}}
+    await device.poll()
+    assert hass.states.get("sensor.waschmaschine_energy").state == "96.3"
+
+
+# ----- Einrichtung -----
+
+
+async def test_sensors(hass: HomeAssistant, freezer) -> None:
+    device = Appliance(hass)
+    device.eco = {}
+    await device.setup()
+    assert hass.states.get("sensor.waschmaschine_status").state == "idle" and hass.states.get("sensor.waschmaschine_energy") is None
+    device.eco = {"energy": {"total": 4.4}}
+    await device.run(30)
+    assert hass.states.get("sensor.waschmaschine_status").state == "running" and hass.states.get("sensor.waschmaschine_programme").state == "40°C Buntwäsche"
+    assert hass.states.get("sensor.waschmaschine_energy").state == "4.4" and hass.states.get("sensor.waschmaschine_water") is None
+    device.reachable = False
+    await device.poll(3)
+    assert hass.states.get("sensor.waschmaschine_status").state == "unavailable"
+
+
+async def test_panel_without_reachable_appliance(hass: HomeAssistant) -> None:
+    device = Appliance(hass)
+    device.reachable = False
+    await hass.config_entries.async_setup(device.entry.entry_id)
+    await hass.async_block_till_done()
+    assert device.entry.state is ConfigEntryState.SETUP_RETRY and PANEL_URL_PATH in hass.data[DATA_PANELS]
+    await hass.config_entries.async_remove(device.entry.entry_id)
+    assert PANEL_URL_PATH not in hass.data[DATA_PANELS] and DATA_MANAGER not in hass.data
+
+
+async def test_two_appliances_share_one_panel(hass: HomeAssistant, setup, freezer) -> None:
+    washer, dryer = Appliance(hass), Appliance(hass, "Tumbler", "AdoraDry V6000")
+    await setup()
+    manager = hass.data[DATA_MANAGER]
+    assert len(manager.tracker.machines) == 2
+    await hass.config_entries.async_remove(washer.entry.entry_id)
+    await advance(hass, freezer, 5)
+    assert hass.data[DATA_MANAGER] is manager and list(manager.tracker.machines) == [dryer.id]
+    await hass.config_entries.async_remove(dryer.entry.entry_id)
+    assert DATA_MANAGER not in hass.data
+
+
+async def test_take_over_from_0_2(hass: HomeAssistant, hass_storage) -> None:
+    """Einstellungen, Routinen, Name und Raum desselben Geräts bleiben; der alte Eintrag ohne Gerät verschwindet."""
+    old_entry = MockConfigEntry(domain=DOMAIN, title="V-ZUG Panel")
+    source = MockConfigEntry(domain="vzug", title="Adora")
+    for item in (old_entry, source):
+        item.add_to_hass(hass)
+    washer = Appliance(hass, add=False)
+    registry = dr.async_get(hass)
+    old = registry.async_get_or_create(config_entry_id=source.entry_id, identifiers={("vzug", "1")}, connections={(dr.CONNECTION_NETWORK_MAC, washer.mac)}, name="Adora")
+    area = ar.async_get(hass).async_create("Waschküche").id
+    registry.async_update_device(old.id, name_by_user="Wäsche", area_id=area)
+    assert await hass.config_entries.async_setup(old_entry.entry_id)
+    settings = hass.data[DATA_MANAGER].settings
+    await settings.async_save_device(old.id, DEVICE({"color": "#2563eb"}))
+    await settings.async_save_routine(ROUTINE({"name": "x", "device_id": old.id, "event": "done", "steps": [{"type": "wait", "minutes": 5}]}), 0)
+
+    washer.entry.add_to_hass(hass)
+    await washer.setup()
+    device = registry.async_get(washer.id)
+    assert washer.id != old.id and (device.name_by_user, device.area_id) == ("Wäsche", area)
+    assert settings.device(washer.id)["color"] == "#2563eb" and settings.routines[0]["device_id"] == washer.id
+    assert hass.config_entries.async_entries(DOMAIN) == [washer.entry] and hass.data[DATA_MANAGER].settings is settings
+    assert "vzug_panel.settings" in hass_storage and PANEL_URL_PATH in hass.data[DATA_PANELS]

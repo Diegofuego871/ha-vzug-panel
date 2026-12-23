@@ -1,6 +1,6 @@
 // Routinen: Liste und Editor als Ablauf von oben nach unten (Entscheid "Routinen A").
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, iconButton, badge, toggle, chips, picker, stepper, field, section, openDialog, confirm, toast }, { phoneItems }] = await Promise.all([import(`./ui.js${V}`), import(`./settings-dialog.js${V}`)]);
+const { h, icon, button, iconButton, badge, toggle, chips, picker, stepper, field, section, openDialog, confirm, toast, phoneItems, visitPicker } = await import(`./ui.js${V}`);
 
 const EVENTS = { done: "check", soon: "timer", crease: "hanger", start: "play" };
 const STEPS = { push: ["bell", "#2563eb"], sound: ["speaker", "#9333ea"], action: ["bulb", "#0d9488"], wait: ["timer", "#64748b"], remind: ["repeat", "#d97706"] };
@@ -11,35 +11,43 @@ const newStep = (type, choices) => ({
   sound: { type, players: [], sound: choices.sounds[0], volume: 35, repeat: 1 },
   action: { type, entity_id: "", service: "" },
   wait: { type, minutes: 30 },
-  remind: { type, targets: [], message: "", minutes: 30, times: 3 },
+  remind: { type, targets: [], message: "", minutes: 30, times: 3, unless: [] },
 })[type];
 const newCondition = (type) => ({ time: { type, from: "07:00", to: "22:00" }, home: { type }, state: { type, entity_id: "", state: "" } })[type];
 
-export function openRoutines(ctx) {
+// Liste der Routinen, mit deviceId nur die eines Geräts. Führt sich selbst nach, bis stop aufgerufen wird.
+export function routineList(ctx, deviceId) {
   const { t, root } = ctx;
   const list = h("div", { class: "vz-flow" });
   const save = (el, routine, rev) => ctx.busy(el, () => ctx.call("save_routine", { routine, rev }));
+  const edit = (routine) => openEditor(ctx, routine, deviceId);
   const draw = () => {
-    const { routines, devices } = ctx.data();
+    const { devices } = ctx.data();
+    const routines = ctx.data().routines.filter((r) => !deviceId || r.device_id === deviceId);
     list.replaceChildren(...(routines.length ? routines.map((r) => {
       const device = devices.find((d) => d.id === r.device_id);
-      return h("div", { class: "vz-step", "data-id": r.id }, badge(device?.kind || "alert"),
+      const what = !device ? t("deviceGone") : deviceId ? `${t("when")} ${t(`event_${r.event}`)}` : `${device.name} ${t(`event_${r.event}`)}`;
+      return h("div", { class: "vz-step", "data-id": r.id }, badge(deviceId ? EVENTS[r.event] : device?.kind || "alert"),
         toggle(t("enabledOf", { name: r.name }), r.enabled, (enabled) => save(null, { ...r, enabled }, ctx.data().rev).then((ok) => ok || draw())),
-        h("div", { class: "vz-tx" }, h("b", {}, r.name), h("span", { class: "vz-sub" }, device ? `${device.name} ${t(`event_${r.event}`)}${device.options.paused ? ` · ${t("paused")}` : ""}` : t("deviceGone"))),
+        h("div", { class: "vz-tx" }, h("b", {}, r.name), h("span", { class: "vz-sub" }, `${what}${device?.options.paused ? ` · ${t("paused")}` : ""}`)),
         h("div", { class: "vz-acts" }, iconButton("pen", t("editOf", { name: r.name }), () => edit(r)), iconButton("trash", t("deleteOf", { name: r.name }), async () => {
           const { rev } = ctx.data();
           if (await confirm(root, t, { title: t("deleteTitle"), text: t("deleteText", { name: r.name }), ok: t("delete") })) await ctx.busy(null, () => ctx.call("delete_routine", { routine_id: r.id, rev }));
         }, { danger: true })));
     }) : [h("div", { class: "vz-empty" }, h("h2", {}, t("noRoutinesTitle")), h("p", {}, t("noRoutinesText")))]));
   };
-  const edit = (routine) => openEditor(ctx, routine);
   draw();
-  const stop = ctx.onData(draw);
-  const dialog = openDialog(root, t, { title: t("routines"), body: list, onClose: stop, footer: [button(t("newRoutine"), { iconName: "plus", primary: true, onclick: () => edit() })] });
-  return dialog;
+  return { el: list, add: () => edit(), stop: ctx.onData(draw) };
 }
 
-async function openEditor(ctx, routine) {
+export function openRoutines(ctx) {
+  const { t, root } = ctx;
+  const list = routineList(ctx);
+  return openDialog(root, t, { title: t("routines"), body: list.el, onClose: list.stop, footer: [button(t("newRoutine"), { iconName: "plus", primary: true, onclick: list.add })] });
+}
+
+// Aus den Einstellungen eines Geräts geöffnet, steht es fest und wird nicht zur Wahl gestellt
+async function openEditor(ctx, routine, deviceId) {
   const { t, root } = ctx;
   let choices;
   try {
@@ -48,7 +56,7 @@ async function openEditor(ctx, routine) {
     return toast(root, ctx.errorText(err), true);
   }
   const { devices } = ctx.data();
-  const draft = routine ? structuredClone(routine) : { name: "", enabled: true, device_id: devices.length === 1 ? devices[0].id : "", event: "done", minutes: 10, conditions: [], steps: [] };
+  const draft = routine ? structuredClone(routine) : { name: "", enabled: true, device_id: deviceId || (devices.length === 1 ? devices[0].id : ""), event: "done", minutes: 10, conditions: [], steps: [] };
   const original = JSON.stringify(draft);
   let { rev } = ctx.data();
   // Was gerade offen ist: ein Schritt, eine Bedingung oder eine Auswahl hinter einem Plus
@@ -67,7 +75,7 @@ async function openEditor(ctx, routine) {
     sound: (s) => s.players.length && `${s.players.map(nameOf).join(", ")} · ${t(`sound_${s.sound}`)} · ${s.volume} %${s.repeat > 1 ? ` · ${s.repeat}×` : ""}`,
     action: (s) => s.entity_id && s.service && `${nameOf(s.entity_id)}: ${t(`service_${s.service}`)}`,
     wait: (s) => t("inMinutes", { count: s.minutes }),
-    remind: (s) => s.targets.length && t("remindSummary", { names: phoneNames(s.targets), count: s.minutes, times: s.times }),
+    remind: (s) => s.targets.length && t(s.unless.length ? "remindSummaryUnless" : "remindSummary", { names: phoneNames(s.targets), count: s.minutes, times: s.times, visits: s.unless.map(nameOf).join(", ") }),
     time: (c) => t("fromTo", { from: c.from, to: c.to }),
     home: () => t("cond_home"),
     state: (c) => c.entity_id && c.state && `${nameOf(c.entity_id)} = ${c.state}`,
@@ -98,7 +106,7 @@ async function openEditor(ctx, routine) {
       return [section(t("target"), picker(t, { label: t("target"), items, value: s.entity_id, onChange: (v) => { s.entity_id = v; drawServices(); changed(); } })), services];
     },
     wait: (s, changed) => [count(s, "minutes", "duration", 1, 240, 5, t("minutes"), changed)],
-    remind: (s, changed) => [targets(s, changed), message(s, changed), count(s, "minutes", "every", 5, 240, 5, t("minutes"), changed), count(s, "times", "atMost", 1, 10, 1, "×", changed)],
+    remind: (s, changed) => [targets(s, changed), message(s, changed), count(s, "minutes", "every", 5, 240, 5, t("minutes"), changed), count(s, "times", "atMost", 1, 10, 1, "×", changed), visitPicker(t, choices.visits, s.unless, (v) => { s.unless = v; changed(); })],
     time: (c, changed) => [h("div", { class: "vz-times" }, ["from", "to"].map((key, i) => [i ? h("span", {}, "–") : null, h("input", {
       type: "time", class: "vz-input", value: c[key], "aria-label": t(key), onchange: (e) => { if (e.target.value) c[key] = e.target.value.slice(0, 5); else e.target.value = c[key]; changed(); },
     })]))],
@@ -206,7 +214,7 @@ async function openEditor(ctx, routine) {
   const head = h("div", {}, field(t("name"), h("input", { class: "vz-input", maxlength: 60, value: draft.name, placeholder: t("namePlaceholder"), oninput: (e) => { draft.name = e.target.value; } })),
     h("div", { class: "vz-lab" }, t("when")),
     h("div", { class: "vz-step vz-openstep" }, h("div", { class: "vz-form" },
-      picker(t, { label: t("machine"), items: devices.map((d) => ({ id: d.id, name: d.name, iconName: d.kind })), value: draft.device_id, onChange: (v) => { draft.device_id = v; } }),
+      !deviceId && picker(t, { label: t("machine"), items: devices.map((d) => ({ id: d.id, name: d.name, iconName: d.kind })), value: draft.device_id, onChange: (v) => { draft.device_id = v; } }),
       chips({ label: t("when"), value: draft.event, items: Object.entries(EVENTS).map(([id, iconName]) => ({ id, iconName, label: t(`event_${id}`) })), onChange: (v) => { draft.event = v; minutes.hidden = v !== "soon"; } }), minutes)));
   minutes.hidden = draft.event !== "soon";
 

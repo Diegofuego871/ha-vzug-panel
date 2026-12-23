@@ -2,10 +2,21 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
-## [0.2.1] - 2026-12-23
+## [0.3.0] - 2026-12-23
+
+### Hinzugefügt
+
+- V-ZUG Panel spricht jetzt selbst mit den Geräten. Die Integration siku2/hass-vzug ist nicht mehr nötig.
+- Geräte in Home Assistant hinzufügen: Suche im Heimnetz, Adresse von Hand, Anmeldung mit Benutzername und Passwort, später neu anmelden oder die Adresse ändern.
+- Sensoren je Gerät: Status, Programm, Programmende, letzte Meldung, Energie und Wasser.
+- Erinnerungen können enden, sobald jemand da war: Türkontakte oder Bewegungsmelder wählen, unter "Meldungen" und im Schritt "Erinnern" einer Routine.
+- Knopf oben im Panel, um ein Gerät hinzuzufügen.
 
 ### Geändert
 
+- Die Routinen eines Geräts stehen jetzt direkt in seinen Einstellungen, anstelle des früheren Reiters "Fertig", der nur Erklärungen enthielt.
+- Schickt eine Routine die Fertig-Meldung oder die Erinnerung an ein Telefon, entscheidet für dieses Telefon allein die Routine. Die Meldung kommt dann nur, wenn ihre Bedingungen erfüllt sind.
+- Einstellungen, Routinen, Name und Raum werden aus 0.2 übernommen, solange siku2/hass-vzug beim Hinzufügen des Geräts noch eingerichtet ist.
 - Neues Icon und Logo: das V-ZUG-Schild im türkisen Verlauf des Panels, auf transparentem Grund für hell und dunkel. Das README zeigt es zuoberst.
 
 ### Behoben
@@ -28,6 +39,6 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG (siku2/hass-vzug).
 
-[0.2.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.1
+[0.3.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.1.0

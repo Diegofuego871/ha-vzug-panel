@@ -1,9 +1,115 @@
 {
   "config": {
+    "flow_title": "{name}",
+    "abort": {
+      "already_configured": "This appliance is already set up.",
+      "already_in_progress": "This appliance is already being set up.",
+      "cannot_connect": "The appliance does not answer.",
+      "no_device": "This entry from version 0.2 has no appliance. It disappears once the first appliance has been added.",
+      "reauth_successful": "Signed in again.",
+      "reconfigure_successful": "The address has been changed.",
+      "wrong_device": "A different appliance answers at this address."
+    },
+    "error": {
+      "auth_failed": "The appliance does not accept the user name or password.",
+      "cannot_connect": "No V-ZUG appliance answers at this address. Is it switched on and connected to the home network?",
+      "invalid_host": "This is not a valid address."
+    },
     "step": {
       "user": {
-        "title": "Set up V-ZUG Panel",
-        "description": "Adds the V-ZUG panel to the sidebar. It shows the appliances of the V-ZUG integration (siku2/hass-vzug), which must be set up separately."
+        "title": "Add a V-ZUG appliance",
+        "description": "These appliances answered in the home network.",
+        "data": {
+          "device": "Appliance"
+        }
+      },
+      "manual": {
+        "title": "Address of the appliance",
+        "description": "The search found no further appliance, or you want to enter the address yourself. V-ZUG-Home must be switched on in the user settings of the appliance.",
+        "data": {
+          "host": "Address"
+        },
+        "data_description": {
+          "host": "IP address or host name of the appliance in your home network, for example 192.168.1.50."
+        }
+      },
+      "auth": {
+        "title": "Sign in to the appliance",
+        "description": "This appliance is protected with a password.",
+        "data": {
+          "username": "User name",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The user name set on the appliance.",
+          "password": "The password set on the appliance. It stays in Home Assistant."
+        }
+      },
+      "confirm": {
+        "title": "V-ZUG appliance found",
+        "description": "Add {name}?"
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "{name} no longer accepts the stored user name and password.",
+        "data": {
+          "username": "User name",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The user name set on the appliance.",
+          "password": "The password set on the appliance. It stays in Home Assistant."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the address",
+        "description": "The new address of {name}. It must be the same appliance.",
+        "data": {
+          "host": "Address"
+        },
+        "data_description": {
+          "host": "IP address or host name of the appliance in your home network, for example 192.168.1.50."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Off",
+          "running": "Running",
+          "crease": "Crease protection",
+          "done": "Finished"
+        }
+      },
+      "program": {
+        "name": "Programme"
+      },
+      "end": {
+        "name": "End of programme"
+      },
+      "message": {
+        "name": "Last message"
+      },
+      "energy": {
+        "name": "Energy"
+      },
+      "water": {
+        "name": "Water"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "The appliance does not accept the stored user name or password."
+    }
+  },
+  "selector": {
+    "device": {
+      "options": {
+        "manual": "Enter the address manually"
       }
     }
   }

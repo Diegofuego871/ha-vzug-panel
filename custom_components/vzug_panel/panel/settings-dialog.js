@@ -1,14 +1,9 @@
 // Einstellungen einer Maschine: links Vorschau, rechts vier Reiter (Entscheid "Einstellungen A").
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, badge, toggleRow, chips, picker, stepper, section, tabs, openDialog, confirm, toast }, { createTile, timeText }] = await Promise.all([import(`./ui.js${V}`), import(`./tiles.js${V}`)]);
+const [{ h, icon, button, toggleRow, chips, picker, stepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker }, { createTile }, { routineList }] = await Promise.all(["ui", "tiles", "routines"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 const KINDS = ["wash", "dry", "dish", "other"];
-
-export const phoneItems = (services) => services.map((id) => {
-  const name = id.replace(/^notify\.(mobile_app_)?/, "").replaceAll("_", " ");
-  return { id, name: name.charAt(0).toUpperCase() + name.slice(1), iconName: id.startsWith("notify.mobile_app_") ? "phone" : "bell" };
-});
 
 export async function openSettings(ctx, deviceId) {
   const { t, root } = ctx;
@@ -49,16 +44,20 @@ export async function openSettings(ctx, deviceId) {
       })))),
       section(t("kind"), chips({ label: t("kind"), value: draft.kind, onChange: set("kind"), items: [{ id: "auto", label: t("kindAuto", { kind: t(`kind_${device().guess}`) }) }, ...KINDS.map((id) => ({ id, label: t(`kind_${id}`), iconName: id }))] })),
     ],
-    done: () => {
-      const last = device().last_finished;
-      return [h("p", { class: "vz-sub vz-lead" }, t("doneLead")), ...[["bell", "ruleNote", last ? t("lastSeen", { time: timeText(ctx, last) }) : t("neverSeen")], ["hanger", "ruleCrease"], ["power", "ruleStandby"]].map(([name, key, note], i) =>
-        h("div", { class: "vz-row" }, badge(name), h("div", { class: "vz-tx" }, h("b", {}, `${i + 1}. ${t(key)}`), h("span", { class: "vz-sub" }, t(`${key}Text`)), note && h("span", { class: "vz-sub" }, note)))),
-        h("p", { class: "vz-sub vz-lead" }, t("doneRoutines"))];
+    // Routinen speichern sofort und unabhängig vom Entwurf
+    routines: () => {
+      const list = routineList(ctx, deviceId);
+      leave = list.stop;
+      return [h("p", { class: "vz-sub vz-lead" }, t("routinesLead")), list.el, h("div", { class: "vz-actions" }, button(t("newRoutine"), { iconName: "plus", onclick: list.add }))];
     },
     push: () => {
       const test = button(t("testPush"), { iconName: "play", onclick: () => ctx.busy(test, async () => { await ctx.call("test_push", { device_id: deviceId, options: draft }); toast(root, t("testSent")); }) });
-      const targets = h("div", {}, section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: draft.recipients, onChange: set("recipients") })), h("div", { class: "vz-actions" }, test),
-        row("remind", "repeat", stepper(t, { label: t("remindTitle"), value: draft.remind_minutes, min: 5, max: 240, step: 5, unit: t("minutes"), onChange: set("remind_minutes") }), "#d97706"),
+      // Für diese Telefone entscheidet eine Routine (gleiche Regel wie in routines.py)
+      const decided = [...new Set(ctx.data().routines.filter((r) => r.device_id === deviceId && r.enabled && r.event === "done").flatMap((r) => r.steps.filter((s) => s.type === "push").flatMap((s) => s.targets)))];
+      const targets = h("div", {}, section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: draft.recipients, onChange: set("recipients") })), decided.length ? h("p", { class: "vz-sub vz-lead" }, t("routineDecides", { names: decided.map((id) => phones.find((p) => p.id === id)?.name || id).join(", ") })) : null,
+        h("div", { class: "vz-actions" }, test),
+        row("remind", "repeat", h("div", {}, stepper(t, { label: t("remindTitle"), value: draft.remind_minutes, min: 5, max: 240, step: 5, unit: t("minutes"), onChange: set("remind_minutes") }),
+          visitPicker(t, choices.visits, draft.remind_unless, set("remind_unless"))), "#d97706"),
         row("quiet", "moon", h("div", { class: "vz-times" }, time("quiet_from"), h("span", {}, "–"), time("quiet_to")), "#6366f1"));
       return [row("push", "bell", targets, "#2563eb")];
     },
@@ -70,7 +69,8 @@ export async function openSettings(ctx, deviceId) {
   };
 
   const pane = h("div", { class: "vz-pane" });
-  const show = (id) => { pane.replaceChildren(...panes[id]()); dialog && (dialog.content.scrollTop = 0); };
+  let leave = () => {};
+  const show = (id) => { leave(); leave = () => {}; pane.replaceChildren(...panes[id]()); dialog && (dialog.content.scrollTop = 0); };
   let dialog;
   show("look");
   const pause = button("", { iconName: "pause", extra: "vz-left", onclick: () => { draft.paused = !draft.paused; paintPause(); paint(); } });
@@ -98,10 +98,10 @@ export async function openSettings(ctx, deviceId) {
   dialog = openDialog(root, t, {
     title: device().name,
     body: h("div", { class: "vz-two" }, h("div", { class: "vz-prev" }, preview.el, h("p", { class: "vz-sub" }, t("preview"))),
-      h("div", { class: "vz-tx" }, tabs([["look", "palette"], ["done", "check"], ["push", "bell"], ["live", "cell"]].map(([id, iconName]) => ({ id, iconName, label: t(`tab_${id}`) })), "look", show), pane)),
+      h("div", { class: "vz-tx" }, tabs([["look", "palette"], ["routines", "flow"], ["push", "bell"], ["live", "cell"]].map(([id, iconName]) => ({ id, iconName, label: t(`tab_${id}`) })), "look", show), pane)),
     footer: [pause, button(t("cancel"), { iconName: "close", onclick: () => dialog.ask() }), save],
     canClose: async () => JSON.stringify(draft) === original || confirm(root, t, { title: t("discardTitle"), text: t("discardText"), ok: t("discard") }),
-    onClose: () => clearInterval(clock),
+    onClose: () => { clearInterval(clock); leave(); },
   });
   paintPause();
   paint();

@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from .const import DATA_MANAGER, DOMAIN
 from .manager import Manager
 from .notifier import async_send, notify_targets
-from .settings import ACTIONS, DEVICE, ROUTINE, STEP, Conflict
+from .settings import ACTIONS, DEVICE, ROUTINE, STEP, VISIT_DOMAINS, Conflict
 from .sounds import SOUNDS
 from .texts import text
 
@@ -56,6 +56,18 @@ def ws_subscribe(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
     send(manager.snapshot())
 
 
+# Melder ohne Art stehen auch zur Wahl; ausgeschlossen ist, was sicher keinen Besuch anzeigt (Batterie, Verbindung, Problem …)
+VISIT_CLASSES = (None, "door", "garage_door", "garage", "gate", "motion", "moving", "occupancy", "opening", "presence", "vibration", "window")
+
+
+def _visits(hass: HomeAssistant, domain: str) -> list[dict[str, str]]:
+    return [
+        {"id": s.entity_id, "name": s.name, "kind": "motion" if s.attributes.get("device_class") in ("motion", "moving", "occupancy", "presence", "vibration") else "door"}
+        for s in hass.states.async_all(domain)
+        if domain == "cover" or s.attributes.get("device_class") in VISIT_CLASSES
+    ]
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/choices"})
 @websocket_api.require_admin
 @callback
@@ -72,6 +84,7 @@ def ws_choices(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
             "players": names("media_player"),
             "actions": {domain: {"services": list(services), "entities": names(domain)} for domain, services in ACTIONS.items()},
             "sounds": list(SOUNDS),
+            "visits": sorted((item for domain in VISIT_DOMAINS for item in _visits(hass, domain)), key=lambda item: item["name"].casefold()),
         },
     )
 

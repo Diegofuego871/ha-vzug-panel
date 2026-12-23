@@ -6,13 +6,15 @@ from collections.abc import Callable
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from .const import DATA_PANELS_OPEN
-from .devices import as_dict, source_ready
+from .const import DATA_PANELS_OPEN, SIGNAL_CHANGED
+from .devices import as_dict
 from .notifier import Notifier
 from .routines import Routines
 from .settings import Settings
 from .tracker import Tracker
+from .visits import Visits
 
 _CYCLE_KEYS = ("phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished")
 
@@ -24,6 +26,7 @@ class Manager:
         self.tracker = Tracker(hass, self.async_changed)
         self.notifier = Notifier(hass, self.tracker, self.settings)
         self.routines = Routines(hass, self.tracker, self.settings, self.notifier)
+        self.visits = Visits(hass, self.tracker, self.settings)
         # Überlebt ein Neuladen der Integration: offene Panels bleiben sonst still auf dem alten Stand stehen
         self._panels: set[Callable[[dict[str, Any]], None]] = hass.data.setdefault(DATA_PANELS_OPEN, set())
         self._scheduled = False
@@ -33,11 +36,13 @@ class Manager:
         # Zuerst zuhören, dann verfolgen: der erste Stand nach einem Neustart kann schon ein Ende sein
         self.notifier.async_start()
         self.routines.async_start()
+        self.visits.async_start()
         await self.tracker.async_start()
         self.async_changed()
 
     async def async_stop(self) -> None:
         self.notifier.async_stop()
+        self.visits.async_stop()
         await self.routines.async_stop()
         await self.tracker.async_stop()
 
@@ -49,6 +54,7 @@ class Manager:
     @callback
     def async_changed(self) -> None:
         """Mehrere Änderungen im selben Durchlauf ergeben eine Nachricht."""
+        async_dispatcher_send(self.hass, SIGNAL_CHANGED)
         if self._panels and not self._scheduled:
             self._scheduled = True
             self.hass.loop.call_soon(self._publish)
@@ -71,11 +77,10 @@ class Manager:
                     **as_dict(machine),
                     "kind": self.notifier.kind(machine),
                     "guess": machine.kind,
-                    "tracked": "program" in machine.entities,
                     "reachable": self.tracker.reachable(key),
                     "status": self.tracker.status(key),
                     **{name: cycle[name] for name in _CYCLE_KEYS},
                     "options": self.settings.device(key),
                 }
             )
-        return {"source": source_ready(self.hass), "devices": devices, "routines": self.settings.routines, "rev": self.settings.rev}
+        return {"devices": devices, "routines": self.settings.routines, "rev": self.settings.rev}

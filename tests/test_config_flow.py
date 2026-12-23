@@ -1,21 +1,122 @@
-"""Einrichtung: bestätigen genügt, ein zweites Mal geht nicht."""
+"""Gerät hinzufügen: Suche, Adresse, Anmeldung, Fund im Netz, Neuanmeldung, neue Adresse."""
 
 from __future__ import annotations
 
-from homeassistant.config_entries import SOURCE_USER
+from typing import Any
+
+import pytest
+from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
+from custom_components.vzug_panel.api import parse_url
 from custom_components.vzug_panel.const import DOMAIN
 
-
-async def test_user_flow(hass: HomeAssistant) -> None:
-    form = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    assert form["type"] is FlowResultType.FORM and form["step_id"] == "user"
-    done = await hass.config_entries.flow.async_configure(form["flow_id"], {})
-    assert done["type"] is FlowResultType.CREATE_ENTRY and done["title"] == "V-ZUG Panel"
+from .common import Appliance
 
 
-async def test_only_once(hass: HomeAssistant, entry) -> None:
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    assert result["type"] is FlowResultType.ABORT and result["reason"] == "single_instance_allowed"
+@pytest.fixture
+def found(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    hosts: list[str] = []
+
+    async def discover(hass: HomeAssistant) -> list[str]:
+        return hosts
+
+    monkeypatch.setattr("custom_components.vzug_panel.config_flow.async_discover", discover)
+    return hosts
+
+
+async def start(hass: HomeAssistant) -> dict[str, Any]:
+    return await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+
+
+async def fill(hass: HomeAssistant, form: dict[str, Any], **values: str) -> dict[str, Any]:
+    result = await hass.config_entries.flow.async_configure(form["flow_id"], values)
+    await hass.async_block_till_done()
+    return result
+
+
+def login(device: Appliance) -> dict[str, str]:
+    return {"username": f"{device.password}-name", "password": device.password or ""}
+
+
+async def test_search_and_choose(hass: HomeAssistant, found: list[str]) -> None:
+    known, new, locked = Appliance(hass, "Alt"), Appliance(hass, "Tumbler", "AdoraDry", add=False), Appliance(hass, "Geheim", add=False, password="wort")
+    found += [known.host, new.host, locked.host]
+    form = await start(hass)
+    options = form["data_schema"].schema["device"].config["options"]
+    # Eingerichtete Geräte fehlen; ein geschütztes zeigt nur seine Adresse
+    assert [item["label"] for item in options] == [f"Tumbler ({new.host})", locked.host, "manual"]
+    done = await fill(hass, form, device=new.host)
+    assert done["type"] is FlowResultType.CREATE_ENTRY and done["title"] == "Tumbler" and done["data"] == {"base_url": f"http://{new.host}"}
+
+
+async def test_nothing_found_asks_for_the_address(hass: HomeAssistant, found: list[str]) -> None:
+    device = Appliance(hass, add=False)
+    form = await start(hass)
+    assert form["step_id"] == "manual"
+    for host, error in (("kein host", {"host": "invalid_host"}), ("192.0.2.254", {"base": "cannot_connect"})):
+        form = await fill(hass, form, host=host)
+        assert form["errors"] == error
+    assert (await fill(hass, form, host=f" {device.host} "))["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_password(hass: HomeAssistant, found: list[str]) -> None:
+    device = Appliance(hass, add=False, password="wort")
+    form = await fill(hass, await start(hass), host=device.host)
+    assert form["step_id"] == "auth"
+    form = await fill(hass, form, username="falsch", password="falsch")
+    assert form["errors"] == {"base": "auth_failed"}
+    done = await fill(hass, form, **login(device))
+    assert done["type"] is FlowResultType.CREATE_ENTRY and done["data"] == {"base_url": f"http://{device.host}", **login(device)}
+
+
+async def test_known_appliance_only_gets_its_new_address(hass: HomeAssistant, found: list[str]) -> None:
+    device = Appliance(hass)
+    hass.config_entries.async_update_entry(device.entry, data={"base_url": "http://192.0.2.254"})
+    result = await fill(hass, await start(hass), host=device.host)
+    assert result["reason"] == "already_configured" and device.entry.data["base_url"] == f"http://{device.host}"
+
+
+async def dhcp(hass: HomeAssistant, device: Appliance) -> dict[str, Any]:
+    info = DhcpServiceInfo(ip=device.host, hostname="vzug", macaddress=device.mac.replace(":", ""))
+    return await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_DHCP}, data=info)
+
+
+async def test_found_by_home_assistant(hass: HomeAssistant) -> None:
+    device, locked, gone = Appliance(hass, add=False), Appliance(hass, add=False, password="wort"), Appliance(hass, add=False)
+    form = await dhcp(hass, device)
+    assert form["step_id"] == "confirm" and form["description_placeholders"] == {"name": "Waschmaschine"}
+    assert (await fill(hass, form))["type"] is FlowResultType.CREATE_ENTRY
+    assert (await dhcp(hass, locked))["step_id"] == "auth"
+    gone.reachable = False
+    assert (await dhcp(hass, gone))["reason"] == "cannot_connect"
+    assert (await dhcp(hass, device))["reason"] == "already_configured"
+
+
+async def test_password_changed_later(hass: HomeAssistant) -> None:
+    device = Appliance(hass)
+    await device.setup()
+    device.password = "neu"
+    await device.poll()
+    (flow,) = hass.config_entries.flow.async_progress()
+    assert flow["context"]["source"] == "reauth" and flow["step_id"] == "reauth_confirm"
+    assert (await fill(hass, flow, username="falsch", password="falsch"))["errors"] == {"base": "auth_failed"}
+    assert (await fill(hass, flow, **login(device)))["reason"] == "reauth_successful"
+    assert device.appliance.last_update_success
+
+
+async def test_new_address(hass: HomeAssistant) -> None:
+    device, other = Appliance(hass), Appliance(hass, "Tumbler", add=False)
+    await device.setup()
+    result = await fill(hass, await device.entry.start_reconfigure_flow(hass), host=other.host)
+    assert result["reason"] == "wrong_device" and device.entry.data["base_url"] == f"http://{device.host}"
+    result = await fill(hass, await device.entry.start_reconfigure_flow(hass), host=f"http://{device.host}/")
+    assert result["reason"] == "reconfigure_successful" and device.entry.data["base_url"] == f"http://{device.host}"
+
+
+def test_parse_url() -> None:
+    good = {"192.0.2.1": "http://192.0.2.1", "https://geraet.local/ui?x=1": "https://geraet.local", "http://192.0.2.1:8080": "http://192.0.2.1:8080"}
+    assert {text: str(parse_url(text)) for text in good} == good
+    assert [parse_url(text) for text in ("", "a b", "ftp://x", "file:///etc/passwd", "http://name:wort@192.0.2.1", "http://x:99999")] == [None] * 6

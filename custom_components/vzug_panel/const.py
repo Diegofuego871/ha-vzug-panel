@@ -4,8 +4,10 @@ from __future__ import annotations
 
 DOMAIN = "vzug_panel"
 
-# Domain der Integration, deren Geräte das Panel zeigt (siku2/hass-vzug)
-SOURCE_DOMAIN = "vzug"
+CONF_BASE_URL = "base_url"
+
+# Von siku2/hass-vzug stammten die Geräte bis 0.2; daraus werden die Einstellungen übernommen
+OLD_DOMAIN = "vzug"
 
 PANEL_DIR = "panel"
 PANEL_ELEMENT = "vzug-panel"
@@ -15,11 +17,14 @@ PANEL_STATIC_URL_PATH = "/vzug_panel_files"
 PANEL_TITLE = "V-ZUG"
 PANEL_URL_PATH = "vzug-panel"
 # Cache-Buster: erhöhen, sobald sich eine Datei unter panel/ ändert
-PANEL_VERSION = "3"
+PANEL_VERSION = "4"
 
 DATA_STATIC = f"{DOMAIN}_static"
+DATA_LOCK = f"{DOMAIN}_lock"
 DATA_MANAGER = f"{DOMAIN}_manager"
 DATA_PANELS_OPEN = f"{DOMAIN}_panels_open"
+
+SIGNAL_CHANGED = f"{DOMAIN}_changed"
 
 STORE_SETTINGS = f"{DOMAIN}.settings"
 STORE_CYCLES = f"{DOMAIN}.cycles"

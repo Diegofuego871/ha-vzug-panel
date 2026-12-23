@@ -29,6 +29,7 @@ b { font-weight: 600; }
 .vz-tx > b, .vz-tx > .vz-sub { display: block; }
 .vz-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 0 20px; }
 .vz-head h1 { flex: 1; font-size: 22px; font-weight: 600; }
+.vz-headacts { display: flex; gap: 8px; }
 .vz-menu { margin-left: -8px; background: none !important; }
 .vz-content { flex: 1; min-height: 0; overflow: auto; padding: 4px 20px calc(24px + var(--safe-area-inset-bottom, 0px)); }
 .vz-ib { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--vz-soft); color: var(--vz-muted); transition: transform .12s; }
@@ -104,6 +105,7 @@ b { font-weight: 600; }
 .vz-pane > * + * { border-top: 1px solid var(--vz-line); }
 .vz-extra { padding: 0 0 12px 4px; }
 .vz-extra .vz-block { border-top: 1px solid var(--vz-line); margin-top: 12px; }
+.vz-why { margin-bottom: 8px; line-height: 1.45; }
 .vz-lead { padding: 12px 0; line-height: 1.5; }
 .vz-badge { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--z, var(--vz-accent)) 15%, var(--vz-card)); color: color-mix(in srgb, var(--z, var(--vz-accent)) 80%, var(--vz-text)); }
 .vz-tg { position: relative; flex: none; width: 46px; height: 28px; padding: 3px; border: 0; border-radius: 20px; background: color-mix(in srgb, var(--vz-text) 38%, var(--vz-card)); transition: background .2s; }

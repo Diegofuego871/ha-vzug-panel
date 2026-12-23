@@ -22,8 +22,26 @@ for (const mobile of [false, true]) {
   check(`${where}: Farbe wirkt sofort in der Vorschau`, (await dlg.locator(".vz-tile .vz-arc").evaluate((el) => getComputedStyle(el).stroke)) === "rgb(219, 39, 119)");
   await dlg.locator('[data-id="other"]').click();
   await layout("anzeige");
-  await dlg.locator('[data-tab="done"]').click();
-  await layout("fertig");
+  await dlg.locator('[data-tab="routines"]').click();
+  check(`${where}: Reiter zeigt nur Routinen dieses Geräts`, (await dlg.locator(".vz-empty h2").textContent()) === "Noch keine Routinen");
+  await dlg.getByText("Neue Routine").click();
+  const edit = p.frame.locator(".vz-dlg").nth(1);
+  await edit.locator('[placeholder="z. B. Wäsche fertig"]').fill("Geschirr");
+  check(`${where}: das Gerät steht schon fest`, !(await edit.locator('[data-id="d1"]').count()));
+  await edit.locator('[data-key="plus0"]').click();
+  await edit.locator('[data-type="push"]').click();
+  await edit.locator('[data-id="notify.mobile_app_ben"]').click();
+  await edit.locator('[data-key="plus1"]').click();
+  await edit.locator('[data-type="remind"]').click();
+  await edit.locator('[data-step="1"] [data-id="notify.mobile_app_ben"]').click();
+  await edit.locator('[data-id="binary_sensor.waschkueche"]').click();
+  await layout("routine-besuch");
+  await edit.getByText("Speichern").click();
+  await edit.waitFor({ state: "detached" });
+  const routine = (await calls(p.page, "save_routine"))[0].routine;
+  check(`${where}: Routine für dieses Gerät mit Türkontakt`, routine.device_id === "d3" && routine.steps[1].unless.join() === "binary_sensor.waschkueche", JSON.stringify(routine));
+  await dlg.getByText("Geschirr", { exact: true }).waitFor();
+  await layout("routinen");
   await dlg.locator('[data-tab="push"]').click();
   await dlg.locator('[data-key="push"]').click();
   await dlg.locator('[data-tab="look"]').click();
@@ -39,7 +57,9 @@ for (const mobile of [false, true]) {
     return [...el.getRootNode().querySelectorAll(".vz-df button")].some((b) => { const r = b.getBoundingClientRect(); return r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top; });
   });
   check(`${where}: Hinweis verdeckt keinen Knopf`, !covered);
+  check(`${where}: Hinweis, dass eine Routine entscheidet`, (await dlg.getByText("entscheidet eine Routine").textContent()).startsWith("Für Ben"));
   await dlg.locator('[data-key="remind"]').click();
+  await dlg.locator('[data-id="binary_sensor.flur"]').click();
   await dlg.locator('[aria-label="Erinnern: mehr"]').click();
   await dlg.locator('[data-key="quiet"]').click();
   await dlg.locator('[aria-label="Ruhe von"]').fill("21:30");
@@ -64,7 +84,7 @@ for (const mobile of [false, true]) {
   await dlg.getByText("Speichern").click();
   await dlg.waitFor({ state: "detached" });
   const { options } = (await calls(p.page, "save_device")).at(-1);
-  const want = { kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", push: true, recipients: ["notify.mobile_app_ben"], remind: true, remind_minutes: 35, quiet: true, quiet_from: "21:30", quiet_to: "07:00", live: true, live_recipients: ["notify.mobile_app_anna"], live_style: "time", live_keep: "ack", paused: false };
+  const want = { kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", push: true, recipients: ["notify.mobile_app_ben"], remind: true, remind_minutes: 35, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", live: true, live_recipients: ["notify.mobile_app_anna"], live_style: "time", live_keep: "ack", paused: false };
   check(`${where}: alles gespeichert`, JSON.stringify(options) === JSON.stringify(want), JSON.stringify(options));
 
   await gear(1);

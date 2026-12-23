@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import pytest
@@ -72,8 +73,6 @@ async def test_failing_step_does_not_stop_the_rest(hass: HomeAssistant, washer: 
 
 
 async def test_dead_target_has_a_limit(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
-    import asyncio
-
     async def hang(call) -> None:
         await asyncio.sleep(1)
 
@@ -144,3 +143,23 @@ async def test_remind_until_unloaded(hass: HomeAssistant, washer: Appliance, fre
         await finish(hass, washer, freezer)
         await hass.async_block_till_done(wait_background_tasks=True)
     assert [call["message"] for call in washer.sent].count("Wartet noch aufs Ausräumen.") == 2
+
+
+async def test_routine_reminder_ends_with_a_visit(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    motion = "binary_sensor.bewegung"
+    hass.states.async_set(motion, "off")
+    count = 0
+
+    async def sleep(seconds: float) -> None:
+        nonlocal count
+        count += 1
+        if count == 2:
+            hass.states.async_set(motion, "on")
+            await asyncio.sleep(0)
+
+    await routine(hass, washer, [{"type": "remind", "targets": ["notify.ben"], "minutes": 5, "times": 10, "unless": [motion]}])
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("custom_components.vzug_panel.routines._sleep", sleep)
+        await finish(hass, washer, freezer)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert [call["message"] for call in washer.sent].count("Wartet noch aufs Ausräumen.") == 1

@@ -107,8 +107,17 @@ export function stepper(t, { label, value, min, max, step = 1, unit, onChange, k
     iconButton("minus", `${label}: ${t("less")}`, () => set(value - step)), input, h("span", { class: "vz-sub" }, unit), iconButton("plus", `${label}: ${t("more")}`, () => set(value + step)));
 }
 
+export const phoneItems = (services) => services.map((id) => {
+  const name = id.replace(/^notify\.(mobile_app_)?/, "").replaceAll("_", " ");
+  return { id, name: name.charAt(0).toUpperCase() + name.slice(1), iconName: id.startsWith("notify.mobile_app_") ? "phone" : "bell" };
+});
+
 export const field = (label, control) => h("label", { class: "vz-field" }, h("span", { class: "vz-ch" }, label), control);
 export const section = (title, ...content) => h("div", { class: "vz-section" }, h("div", { class: "vz-ch" }, title), ...content);
+
+// Türkontakte und Bewegungsmelder, nach denen eine Erinnerung entfällt
+export const visitPicker = (t, items, value, onChange) => section(t("unless"), h("p", { class: "vz-sub vz-why" }, t("unlessText")),
+  picker(t, { label: t("unless"), multi: true, items: items.map((i) => ({ ...i, iconName: i.kind })), value, onChange }));
 
 // Reiter mit gleitender Marke
 export function tabs(items, value, onChange) {

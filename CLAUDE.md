@@ -1,6 +1,6 @@
 # V-ZUG Panel: Regeln für die Arbeit an diesem Repository
 
-Home-Assistant-Integration `vzug_panel`: eigenes Panel, Meldungen und Routinen für V-ZUG-Geräte, aufgebaut auf `siku2/hass-vzug`.
+Home-Assistant-Integration `vzug_panel`: eigenes Panel, Meldungen und Routinen für V-ZUG-Geräte, mit eigener Verbindung zu den Geräten. Protokollwissen aus `siku2/hass-vzug` (MIT, `LICENSE-hass-vzug.txt`).
 Zuerst lesen: [docs/CONCEPT.md](docs/CONCEPT.md) (Aufbau, Sicherheit, offene Entscheide), [docs/LEARNINGS.md](docs/LEARNINGS.md), [docs/HANDOVER.md](docs/HANDOVER.md) (Stand).
 
 ## Sprache
@@ -12,7 +12,7 @@ Zuerst lesen: [docs/CONCEPT.md](docs/CONCEPT.md) (Aufbau, Sicherheit, offene Ent
 
 - Jeder WebSocket-Befehl trägt `require_admin` und steht in `COMMANDS` in `tests/test_security.py`.
 - Keine neue Adresse ohne Anmeldung ohne Entscheid des Nutzers. Hochgeladene Töne nur mit Anmeldung oder signierter, kurz gültiger Adresse.
-- Benutzername, Passwort, Adresse, Seriennummer und MAC der Geräte nie lesen, ausgeben oder ins Log schreiben.
+- Benutzername, Passwort und Adresse der Geräte stehen nur im Konfigurationseintrag und dienen nur der Verbindung. Die MAC dient nur als Kennung in der Registry. Nichts davon, auch keine Seriennummer, ans Panel, in Zustände, Fehlertexte oder ins Log.
 - Namen aus Home Assistant nie als HTML einsetzen. Fehler ans Panel als Schlüssel, nicht als Ausnahmetext.
 - Beispielwerte in Tests und Mockups sind erfunden.
 

@@ -9,8 +9,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar, device_registry as dr
 
 from custom_components.vzug_panel.const import DATA_MANAGER
+from custom_components.vzug_panel.settings import DEVICE
 
-from .common import Appliance, record
+from .common import Appliance, advance, record
 
 
 async def ask(client, command: str, **values: Any) -> dict[str, Any]:
@@ -21,19 +22,22 @@ async def ask(client, command: str, **values: Any) -> dict[str, Any]:
             return answer
 
 
-async def test_subscribe(hass: HomeAssistant, setup, hass_ws_client) -> None:
+async def test_subscribe(hass: HomeAssistant, setup, hass_ws_client, freezer) -> None:
     dryer = Appliance(hass, "Gerät 2", "AdoraDry V6000")
     washer = Appliance(hass)
     registry = dr.async_get(hass)
-    registry.async_update_device(dryer.id, name_by_user="Tumbler", area_id=ar.async_get(hass).async_create("Waschküche").id)
     await setup()
+    registry.async_update_device(dryer.id, name_by_user="Tumbler", area_id=ar.async_get(hass).async_create("Waschküche").id)
+    dryer.reachable = False
+    await dryer.poll(3)
+    await advance(hass, freezer, 10)
     client = await hass_ws_client(hass)
     assert (await ask(client, "subscribe"))["success"]
     data = (await client.receive_json())["event"]
-    assert data["source"] is True and data["routines"] == [] and data["rev"] == 0
+    assert data["routines"] == [] and data["rev"] == 0
     assert [(d["name"], d["kind"], d["area"], d["phase"], d["reachable"]) for d in data["devices"]] == [
         ("Tumbler", "dry", "Waschküche", "idle", False),
-        ("Waschmaschine", "wash", None, "idle", False),
+        ("Waschmaschine", "wash", None, "idle", True),
     ]
     await washer.run(30)
     data = (await client.receive_json())["event"]
@@ -42,10 +46,10 @@ async def test_subscribe(hass: HomeAssistant, setup, hass_ws_client) -> None:
     assert data["devices"][1]["program"] == "40°C Buntwäsche" and data["devices"][1]["end"]
 
 
-async def test_source_missing(hass: HomeAssistant, entry, hass_ws_client) -> None:
+async def test_no_appliance_yet(hass: HomeAssistant, entry, hass_ws_client) -> None:
     client = await hass_ws_client(hass)
     await ask(client, "subscribe")
-    assert (await client.receive_json())["event"] == {"source": False, "devices": [], "routines": [], "rev": 0}
+    assert (await client.receive_json())["event"] == {"devices": [], "routines": [], "rev": 0}
 
 
 async def test_not_loaded(hass: HomeAssistant, entry, hass_ws_client) -> None:
@@ -57,12 +61,16 @@ async def test_not_loaded(hass: HomeAssistant, entry, hass_ws_client) -> None:
 async def test_choices(hass: HomeAssistant, entry, hass_ws_client) -> None:
     record(hass, "notify", "mobile_app_ben")
     hass.states.async_set("media_player.kueche", "idle", {"friendly_name": "Küche"})
+    for name, title, kind in (("tuer", "Tür", "door"), ("flur", "Flur", "motion"), ("akku", "Akku", "battery")):
+        hass.states.async_set(f"binary_sensor.{name}", "off", {"friendly_name": title, "device_class": kind})
     result = (await ask(await hass_ws_client(hass), "choices"))["result"]
     assert "notify.mobile_app_ben" in result["notify"] and not {"notify.notify", "notify.send_message", "notify.persistent_notification"} & set(result["notify"])
+    # Batterie oder Verbindung zeigen keinen Besuch an
+    assert result["visits"] == [{"id": "binary_sensor.flur", "name": "Flur", "kind": "motion"}, {"id": "binary_sensor.tuer", "name": "Tür", "kind": "door"}]
     assert result["players"] == [{"id": "media_player.kueche", "name": "Küche"}] and result["sounds"]
 
 
-async def test_save_and_reload(hass: HomeAssistant, setup, pending_entry, hass_ws_client) -> None:
+async def test_save_and_reload(hass: HomeAssistant, setup, hass_ws_client) -> None:
     washer = Appliance(hass)
     await setup()
     client = await hass_ws_client(hass)
@@ -71,7 +79,7 @@ async def test_save_and_reload(hass: HomeAssistant, setup, pending_entry, hass_w
     assert (await ask(client, "save_routine", rev=0, routine=routine))["success"]
     # Ein zweites offenes Panel kennt den neuen Stand noch nicht: nichts still überschreiben
     assert (await ask(client, "save_routine", rev=0, routine=routine))["error"]["code"] == "conflict"
-    assert await hass.config_entries.async_reload(pending_entry.entry_id)
+    assert await hass.config_entries.async_reload(washer.entry.entry_id)
     settings = hass.data[DATA_MANAGER].settings
     assert settings.device(washer.id)["color"] == "#2563eb" and settings.routines[0]["name"] == "Fertig" and settings.rev == 1
     assert (await ask(client, "delete_routine", rev=1, routine_id=settings.routines[0]["id"]))["success"]
@@ -89,6 +97,7 @@ async def test_save_and_reload(hass: HomeAssistant, setup, pending_entry, hass_w
         {"type": "action", "entity_id": "light.x", "service": "delete"},
         {"type": "action", "entity_id": "lock.x", "service": "unlock"},
         {"type": "wait", "minutes": 100000},
+        {"type": "remind", "targets": ["notify.x"], "unless": ["light.x"]},
     ],
 )
 async def test_invalid_steps(hass: HomeAssistant, setup, hass_ws_client, step: dict) -> None:
@@ -128,21 +137,21 @@ async def test_damaged_store_keeps_the_rest(hass: HomeAssistant, setup, hass_sto
     assert [r["name"] for r in settings.routines] == ["gut"] and settings.devices == {} and settings.rev == 4
 
 
-async def test_remove_deletes_the_stores(hass: HomeAssistant, setup, pending_entry, hass_storage) -> None:
+async def test_remove_deletes_the_stores(hass: HomeAssistant, setup, hass_storage) -> None:
     washer = Appliance(hass)
     await setup()
     await washer.run(5)
-    await hass.data[DATA_MANAGER].settings.async_save_device(washer.id, {})
-    await hass.config_entries.async_remove(pending_entry.entry_id)
+    await hass.data[DATA_MANAGER].settings.async_save_device(washer.id, DEVICE({}))
+    await hass.config_entries.async_remove(washer.entry.entry_id)
     await hass.async_block_till_done()
     assert not [key for key in hass_storage if key.startswith("vzug_panel")]
 
 
-async def test_open_panel_survives_a_reload(hass: HomeAssistant, setup, pending_entry, hass_ws_client) -> None:
+async def test_open_panel_survives_a_reload(hass: HomeAssistant, setup, hass_ws_client) -> None:
+    washer = Appliance(hass)
     await setup()
     client = await hass_ws_client(hass)
     await ask(client, "subscribe")
     await client.receive_json()
-    Appliance(hass)
-    assert await hass.config_entries.async_reload(pending_entry.entry_id)
+    assert await hass.config_entries.async_reload(washer.entry.entry_id)
     assert len((await client.receive_json())["event"]["devices"]) == 1

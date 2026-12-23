@@ -24,6 +24,8 @@ for (const mobile of [false, true]) {
   const bg = await tile(0).evaluate((el) => getComputedStyle(el).backgroundColor);
   check(`${where}: Farben von Home Assistant`, bg === (mobile ? "rgb(28, 28, 28)" : "rgb(255, 255, 255)"), bg);
   check(`${where}: Menüknopf nur schmal`, (await p.frame.locator(".vz-menu").isVisible()) === mobile);
+  const add = p.frame.locator(".vz-add");
+  check(`${where}: Gerät hinzufügen`, (await add.isVisible()) && (await add.getAttribute("href")).endsWith("?domain=vzug_panel") && (await add.getAttribute("aria-label")) === "Gerät hinzufügen");
   check(`${where}: nichts ragt hinaus`, !(await overflow(p.frame)), await overflow(p.frame));
   check(`${where}: Knöpfe gross genug`, !(await tooSmall(p.frame)), await tooSmall(p.frame));
   if (mobile) {
@@ -47,11 +49,11 @@ for (const mobile of [false, true]) {
   await p.ctx.close();
 }
 
-for (const [data, lang, title] of [["nosource", "de-CH", "Integration V-ZUG nicht eingerichtet"], ["nodevices", "en", "No appliances found"], ["nodevices", "fr", "No appliances found"]]) {
+for (const [data, lang, title] of [["nodevices", "de-CH", "Noch kein Gerät"], ["nodevices", "en", "No appliance yet"], ["nodevices", "fr", "No appliance yet"]]) {
   const p = await open(browser, { data, lang });
   check(`${data} (${lang})`, (await p.frame.locator(".vz-empty h2").textContent()) === title);
   const link = p.frame.locator(".vz-empty a");
-  check(`${data} (${lang}): führt zum Verbinden`, (await link.getAttribute("href")) === "/config/integrations/dashboard/add?domain=vzug" && (await link.getAttribute("target")) === "_top");
+  check(`${data} (${lang}): führt zum Verbinden`, (await link.getAttribute("href")) === "/config/integrations/dashboard/add?domain=vzug_panel" && (await link.getAttribute("target")) === "_top");
   check(`${data} (${lang}): keine Routinen ohne Geräte`, !(await p.frame.locator(".vz-routines").isVisible()));
   await p.ctx.close();
 }

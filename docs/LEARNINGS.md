@@ -28,6 +28,11 @@ Quellen: Code und Dokumente von Alarmageddon, Device Panel und UniFi Dynamic. Da
 - Entwürfe nie still verwerfen. Während einer Geste oder Eingabe nichts neu aufbauen.
 - Runde Knöpfe 44 px, Schalter links vom Text, ein Bestätigungsdialog für jedes Löschen.
 
+## Home Assistant 2026.12
+
+- Ein Gerät gehört genau einem Konfigurationseintrag. Zwei Integrationen teilen sich kein Gerät mehr, auch nicht bei gleicher MAC: beim Umstieg selbst übernehmen.
+- `httpx2` schreibt jede Adresse auf Stufe INFO ins Log. Home Assistant stellt es beim Start auf WARNING.
+
 ## Tests
 
 - `habluetooth` muss zur Version in `package_constraints.txt` passen, sonst bricht jeder Test ab.

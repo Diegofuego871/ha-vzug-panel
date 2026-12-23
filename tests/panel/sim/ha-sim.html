@@ -17,32 +17,32 @@
 <iframe id="panel-frame"></iframe>
 <script>
   // Nachbau des eigenen Panels (embed_iframe, handle_safe_area) mit erfundenen Daten.
-  // ?lang=de|en, ?theme=dark, ?narrow=1, ?case=devices|nosource|nodevices|error, ?routines=0
+  // ?lang=de|en, ?theme=dark, ?narrow=1, ?case=devices|nodevices|error, ?routines=0
   const params = new URLSearchParams(location.search);
   if (params.get("theme") === "dark") document.documentElement.classList.add("dark");
   window.__case = params.get("case") || "devices";
   window.__menu = 0;
   const at = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
-  const OPTIONS = { kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", push: false, recipients: [], remind: false, remind_minutes: 30, quiet: false,
+  const OPTIONS = { kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", push: false, recipients: [], remind: false, remind_minutes: 30, remind_unless: [], quiet: false,
     quiet_from: "22:00", quiet_to: "07:00", live: false, live_recipients: [], live_style: "bar", live_keep: "10", paused: false };
-  const base = { area: "Waschküche", sw_version: null, tracked: true, reachable: true, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null };
+  const base = { area: "Waschküche", sw_version: null, reachable: true, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null };
   const devices = [
     { ...base, id: "d1", name: "Waschmaschine <b>EG</b>", model: "AdoraWash V6000", kind: "wash", guess: "wash", phase: "running", program: "40 °C Buntwäsche", start: at(-75), end: at(41.5), energy: "0.5", water: "46", last_finished: at(-1500), options: { ...OPTIONS } },
     { ...base, id: "d2", name: "Tumbler", model: "AdoraDry V6000", kind: "dry", guess: "dry", phase: "crease", status: "Auflockern", program: "Normal trocken", finished: at(-12), energy: "0.4", options: { ...OPTIONS, color: "#d97706", push: true, recipients: ["notify.mobile_app_ben", "notify.weg"] } },
     { ...base, id: "d3", name: "Geschirrspüler", model: "AdoraDish V6000", kind: "dish", guess: "dish", area: "Küche", status: "Bitte Glanzmittel nachfüllen", energy: "0.8", water: "14", last_program: "Automatik", last_finished: at(-800), options: { ...OPTIONS } },
   ];
   const EXAMPLE = { id: "a".repeat(32), name: "Wäsche fertig", enabled: true, device_id: "d1", event: "done", minutes: 10, conditions: [{ type: "time", from: "07:00", to: "22:00" }, { type: "home" }],
-    steps: [{ type: "push", targets: ["notify.mobile_app_ben"], message: "" }, { type: "sound", players: ["media_player.kueche"], sound: "bell", volume: 35, repeat: 1 }, { type: "wait", minutes: 30 }, { type: "remind", targets: ["notify.mobile_app_ben"], message: "", minutes: 30, times: 3 }] };
+    steps: [{ type: "push", targets: ["notify.mobile_app_ben"], message: "" }, { type: "sound", players: ["media_player.kueche"], sound: "bell", volume: 35, repeat: 1 }, { type: "wait", minutes: 30 }, { type: "remind", targets: ["notify.mobile_app_ben"], message: "", minutes: 30, times: 3, unless: [] }] };
   // Zustand des nachgestellten Servers; Tests ändern ihn und rufen __publish
   const server = (window.__server = { devices, routines: params.get("routines") === "0" ? [] : [EXAMPLE], rev: 1, calls: [], subscribers: new Set(), fail: {} });
   window.__publish = () => {
     const none = window.__case !== "devices";
-    for (const send of server.subscribers) send(structuredClone({ source: window.__case !== "nosource", devices: none ? [] : server.devices, routines: server.routines, rev: server.rev }));
+    for (const send of server.subscribers) send(structuredClone({ devices: none ? [] : server.devices, routines: server.routines, rev: server.rev }));
   };
   const entity = (domain, names) => names.map((name) => ({ id: `${domain}.${name.toLowerCase().replaceAll(" ", "_")}`, name }));
   const TURN = ["turn_on", "turn_off", "toggle"];
   const answers = {
-    choices: () => ({ notify: ["notify.familie", "notify.mobile_app_anna", "notify.mobile_app_ben"], players: entity("media_player", ["Bad", "Kueche"]), sounds: ["bell", "chime", "marimba", "pip"],
+    choices: () => ({ notify: ["notify.familie", "notify.mobile_app_anna", "notify.mobile_app_ben"], players: entity("media_player", ["Bad", "Kueche"]), visits: [{ id: "binary_sensor.flur", name: "Bewegung Flur", kind: "motion" }, { id: "binary_sensor.waschkueche", name: "Tür Waschküche", kind: "door" }], sounds: ["bell", "chime", "marimba", "pip"],
       actions: { light: { services: TURN, entities: entity("light", ["Bad", "Esstisch", "Flur", "Garten", "Keller", "Kueche", "Lese", "Stube", "Treppe", "Waschkueche"]) }, scene: { services: ["turn_on"], entities: entity("scene", ["Abend"]) } } }),
     save_device: (m) => { server.devices.find((d) => d.id === m.device_id).options = m.options; },
     save_routine: (m) => {
