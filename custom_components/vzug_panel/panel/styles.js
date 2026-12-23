@@ -207,13 +207,14 @@ section + .vz-frame { margin-top: 18px; }
 .vz-swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--s); }
 .vz-input { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); font-size: 16px; }
 .vz-field { display: block; padding: 10px 0 4px; }
-.vz-field input[type="range"] { width: 100%; height: 44px; margin: 0; accent-color: var(--vz-accent); }
 .vz-times { display: flex; align-items: center; gap: 10px; }
 .vz-times .vz-input { flex: 0 1 152px; min-width: 0; }
 .vz-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
-.vz-stepper { display: flex; align-items: center; gap: 8px; }
-.vz-stepper input { width: 64px; height: 44px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); text-align: center; font-size: 16px; appearance: textfield; }
-.vz-stepper input::-webkit-inner-spin-button { display: none; }
+.vz-stepper, .vz-tone, .vz-volume { display: flex; align-items: center; gap: 8px; }
+.vz-volume { gap: 12px; }
+.vz-volume input[type="range"] { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--vz-accent); }
+.vz-stepper input, .vz-volume input[type="number"] { flex: none; width: 64px; height: 44px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); text-align: center; font-size: 16px; appearance: textfield; }
+.vz-stepper input::-webkit-inner-spin-button, .vz-volume input::-webkit-inner-spin-button { display: none; }
 .vz-search { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding-left: 14px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 22px; color: var(--vz-muted); }
 .vz-search:focus-within { outline: 2px solid var(--vz-accent); outline-offset: 1px; }
 .vz-search input { flex: 1; min-width: 0; height: 42px; border: 0; outline: 0; background: none; color: var(--vz-text); font-size: 16px; }

@@ -15,6 +15,64 @@ const newStep = (type, choices) => ({
 })[type];
 const newCondition = (type) => ({ time: { type, from: "07:00", to: "22:00" }, home: { type }, state: { type, entity_id: "", state: "" } })[type];
 
+// Einen Ton auf diesem Gerät anhören, nicht auf dem Medienplayer. Er kommt mit der Anmeldung von Home Assistant und wird vorausgeladen: das iPhone
+// spielt nur, was direkt beim Tippen startet.
+function tonePlayer({ t, root, hass }) {
+  const loaded = new Map();
+  let playing = null;
+  let closed = false;
+  let el = null;
+  const load = async (id) => {
+    const answer = await hass().fetchWithAuth(`/api/vzug_panel/sound/1/${id}.wav`);
+    if (!answer.ok) throw new Error(String(answer.status));
+    const blob = await answer.blob();
+    if (closed || loaded.has(id)) return;
+    const audio = new Audio(URL.createObjectURL(blob));
+    audio.addEventListener("ended", () => { if (playing === audio) stop(); });
+    loaded.set(id, audio);
+  };
+  const paint = () => {
+    if (!el) return;
+    el.replaceChildren(icon(playing ? "stop" : "play"));
+    el.title = t(playing ? "listenStop" : "listen");
+    el.setAttribute("aria-label", el.title);
+  };
+  const stop = () => {
+    playing?.pause();
+    if (playing) playing.currentTime = 0;
+    playing = null;
+    paint();
+  };
+  const play = async (id) => {
+    if (playing) return stop();
+    let audio;
+    try {
+      if (!loaded.has(id)) await load(id);
+      if (closed || playing) return;
+      audio = loaded.get(id);
+      playing = audio;
+      paint();
+      await audio.play();
+    } catch (err) {
+      // Angehalten, bevor der Ton begann, ist kein Fehler
+      if (closed || (audio && playing !== audio)) return;
+      stop();
+      toast(root, t("err_listen"), true);
+    }
+  };
+  return {
+    stop,
+    button: (current) => {
+      const own = iconButton("play", t("listen"), () => play(current()));
+      el = own;
+      return own;
+    },
+    // Misslingt das Vorausladen, versucht es der Knopf nochmals und meldet den Fehler
+    prepare: (id) => { stop(); if (!loaded.has(id)) load(id).catch(() => {}); },
+    close: () => { stop(); closed = true; for (const audio of loaded.values()) URL.revokeObjectURL(audio.src); },
+  };
+}
+
 // Liste der Routinen, mit deviceId nur die eines Geräts. Führt sich selbst nach, bis stop aufgerufen wird.
 export function routineList(ctx, deviceId) {
   const { t, root } = ctx;
@@ -95,14 +153,25 @@ async function openEditor(ctx, routine, deviceId) {
     const hours = s.hours || { from: "07:00", to: "21:00" };
     return toggleRow({ iconName: "clock", color: "#6366f1", title: t("hoursTitle"), text: t(s.type === "remind" ? "hoursRemind" : "hoursText"), value: !!s.hours, key: "hours", extra: times(hours, changed), onChange: (on) => { s.hours = on ? hours : null; changed(); } });
   };
+  const tone = tonePlayer(ctx);
+  const volume = (s, changed) => {
+    const set = (value, from) => {
+      s.volume = Math.min(100, Math.max(1, Math.round(Number(value)) || 1));
+      for (const input of [slider, number]) if (input !== from) input.value = s.volume;
+      changed();
+    };
+    const slider = h("input", { type: "range", min: 1, max: 100, value: s.volume, "aria-label": t("volume"), oninput: () => set(slider.value, slider) });
+    const number = h("input", { type: "number", inputmode: "numeric", min: 1, max: 100, value: s.volume, "aria-label": t("volumePercent"), oninput: () => { if (number.value) set(number.value, number); }, onchange: () => set(number.value || s.volume) });
+    return section(t("volume"), h("div", { class: "vz-volume" }, slider, number, h("span", { class: "vz-sub" }, "%")));
+  };
   const forms = {
     push: (s, changed) => [targets(s, changed), message(s, changed)],
-    sound: (s, changed) => [
+    sound: (s, changed) => (tone.prepare(s.sound), [
       section(t("players"), picker(t, { label: t("players"), multi: true, items: choices.players.map((p) => ({ ...p, iconName: "speaker" })), value: s.players, onChange: (v) => { s.players = v; changed(); } })),
-      section(t("sound"), chips({ label: t("sound"), value: s.sound, items: choices.sounds.map((id) => ({ id, label: t(`sound_${id}`) })), onChange: (v) => { s.sound = v; changed(); } })),
-      field(t("volume"), h("input", { type: "range", min: 1, max: 100, value: s.volume, oninput: (e) => { s.volume = Number(e.target.value); changed(); } })),
+      section(t("sound"), h("div", { class: "vz-tone" }, chips({ label: t("sound"), value: s.sound, items: choices.sounds.map((id) => ({ id, label: t(`sound_${id}`) })), onChange: (v) => { s.sound = v; tone.prepare(v); changed(); } }), tone.button(() => s.sound))),
+      volume(s, changed),
       count(s, "repeat", "repeat", 1, 5, 1, "×", changed),
-    ],
+    ]),
     action: (s, changed) => {
       const items = Object.entries(choices.actions).flatMap(([domain, group]) => group.entities.map((e) => ({ ...e, name: `${e.name} · ${t(`domain_${domain}`)}` })));
       const services = h("div");
@@ -226,6 +295,7 @@ async function openEditor(ctx, routine, deviceId) {
   minutes.hidden = draft.event !== "soon";
 
   function draw(focus) {
+    tone.stop();
     flow.replaceChildren(head, h("div", { class: "vz-lab" }, t("onlyIf")), ...conditionPart(), h("div", { class: "vz-lab" }, t("then")), plus(0), ...draft.steps.flatMap((s, i) => [stepCard(s, i), plus(i + 1)]), h("p", { class: "vz-sub vz-end" }, t("end")));
     if (focus) flow.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
     flow.querySelector(".vz-pick, .vz-step[data-step] .vz-form")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -262,7 +332,7 @@ async function openEditor(ctx, routine, deviceId) {
   }) });
   draw();
   const dialog = openDialog(root, t, {
-    title: routine ? routine.name : t("newRoutine"), body: flow,
+    title: routine ? routine.name : t("newRoutine"), body: flow, onClose: tone.close,
     footer: [test, button(t("cancel"), { iconName: "close", onclick: () => dialog.ask() }), save],
     canClose: async () => JSON.stringify(draft) === original || confirm(root, t, { title: t("discardTitle"), text: t("discardText"), ok: t("discard") }),
   });

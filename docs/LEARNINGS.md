@@ -11,6 +11,7 @@ Quellen: Code und Dokumente von Alarmageddon, Device Panel und UniFi Dynamic. Da
 - `async_delay_save` verschiebt seine Frist bei jedem Aufruf: Merker verwenden, sonst wird bei häufigen Änderungen nie gespeichert.
 - Routinen in einem `Store`, nicht in den Optionen: sonst lädt jede Änderung die Integration neu und bricht laufende Abläufe ab.
 - Gleichzeitiges Speichern mit Revisionsnummer erkennen, sonst gewinnt still der letzte.
+- Anhören im Browser: mit `hass.fetchWithAuth` holen und vorausladen, dann direkt im Klick `play()`. Das iPhone sperrt Töne, die erst nach einem Laden starten. Dessen Lautstärke lässt sich im Browser nicht stellen, darum gilt dort die des Geräts.
 - Lautstärke im `finally` zurückstellen. Enden zwei Maschinen zugleich, braucht jeder Lautsprecher eine Warteschlange. Der Zustand in Home Assistant hinkt nach: ein zweiter Ton direkt danach merkt sich sonst die Lautstärke des ersten. Ausgeschaltete nennen ihre Lautstärke oft nicht.
 
 ## Prüfung bei HACS

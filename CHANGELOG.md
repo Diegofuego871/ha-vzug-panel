@@ -8,6 +8,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Live Activity: notify groups can be chosen as recipients. If someone in a group swipes the activity away, the whole group gets no more updates for this run, because Home Assistant does not say who belongs to a group.
 - Reminder: the number of repetitions can be chosen, from 1 to 10. As before, it is three by default.
+- Routines: the chosen tone can be listened to on the computer or phone you are using. It plays there at that device's own volume.
+- Routines: next to the slider, the volume can be entered as a number.
 
 ### Changed
 

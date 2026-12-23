@@ -8,6 +8,8 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Live-Aktivität: Als Empfänger lassen sich Notify-Gruppen wählen. Wischt jemand aus einer Gruppe die Aktivität weg, bekommt die ganze Gruppe für diesen Lauf keine Aktualisierungen mehr, denn Home Assistant sagt nicht, wer zu einer Gruppe gehört.
 - Erinnern: Die Anzahl der Wiederholungen ist wählbar, 1 bis 10. Ab Werk sind es wie bisher drei.
+- Routinen: Der gewählte Ton lässt sich auf dem Computer oder Telefon anhören, das man gerade benutzt. Er spielt dort in der Lautstärke dieses Geräts.
+- Routinen: Neben dem Regler lässt sich die Lautstärke als Zahl eingeben.
 
 ### Geändert
 

@@ -23,7 +23,7 @@ A sidebar panel for V-ZUG appliances in Home Assistant. It talks directly to the
 - **Push message:** when the appliance is finished, with reminder, quiet time and the buttons "Unloaded" and "Remind me later", in the colour and with the symbol of the appliance. If you like, with the remaining time of other appliances
 - **Live Activity:** remaining time on the lock screen of iPhone and Android, independent of the push message, off by default, with a test of 30 seconds
 - **Routines:** when an appliance is finished, is almost finished, starts or crease protection ends: push message, tone on media players, action, wait, remind. If you like, only when conditions are met, and each step only at certain times
-- **Tones:** bell, chime, marimba and pip are included. A tone plays at the volume chosen in the routine; afterwards the media player returns to its previous volume by itself
+- **Tones:** bell, chime, marimba and pip are included and can be listened to in the browser or the app. A tone plays at the volume chosen in the routine; afterwards the media player returns to its previous volume by itself
 - **Remind only if nobody was there:** door contacts and motion sensors end the reminder
 - **Everything as entities:** each setting, value and action is an entity of Home Assistant. Automations, dashboards and other integrations can use them
 

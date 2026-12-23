@@ -104,6 +104,10 @@
       const next = { turn_on: "on", turn_off: "off", set_value: String(data.value), select_option: data.option }[service];
       if (next) window.__state(target.entity_id, next);
     },
+    async fetchWithAuth(path) {
+      server.calls.push({ type: "vzug_panel/fetch", path });
+      return server.fail.fetch ? new Response("", { status: 401 }) : fetch(path);
+    },
     async callWS(msg) {
       const name = msg.type.replace("vzug_panel/", "");
       server.calls.push(structuredClone(msg));

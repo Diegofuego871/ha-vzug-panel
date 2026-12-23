@@ -23,7 +23,7 @@ Ein Seitenpanel für V-ZUG-Geräte in Home Assistant. Es spricht direkt mit den 
 - **Pushmeldung:** wenn die Maschine fertig ist, mit Erinnerung, Ruhezeit und den Knöpfen "Ausgeräumt" und "Später erinnern", in der Farbe und mit dem Symbol des Geräts. Auf Wunsch mit der Restlaufzeit anderer Geräte
 - **Live-Aktivität:** Restzeit auf dem Sperrbildschirm von iPhone und Android, unabhängig von der Pushmeldung, ab Werk aus, mit einem Test von 30 Sekunden
 - **Routinen:** Wenn eine Maschine fertig ist, bald fertig ist, startet oder der Knitterschutz endet: Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Auf Wunsch nur, wenn Bedingungen erfüllt sind, und jeder Schritt nur zu bestimmten Zeiten
-- **Töne:** Glocke, Klangspiel, Marimba und Pieps sind dabei. Ein Ton spielt in der Lautstärke, die in der Routine steht; danach stellt sich der Medienplayer von selbst auf die vorherige zurück
+- **Töne:** Glocke, Klangspiel, Marimba und Pieps sind dabei und lassen sich im Browser oder in der App anhören. Ein Ton spielt in der Lautstärke, die in der Routine steht; danach stellt sich der Medienplayer von selbst auf die vorherige zurück
 - **Erinnern nur, wenn niemand da war:** Türkontakte und Bewegungsmelder beenden die Erinnerung
 - **Alles als Entitäten:** Jede Einstellung, jeder Wert und jede Aktion ist eine Entität von Home Assistant. Automationen, Dashboards und andere Integrationen können sie nutzen
 

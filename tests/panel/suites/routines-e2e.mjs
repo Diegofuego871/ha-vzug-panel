@@ -45,6 +45,53 @@ for (const mobile of devices) {
   await edit.locator('[data-step="2"] input[type=time]').last().fill("20:30", { timeout: 3000 });
   await layout("zeiten");
   check(`${where}: Zeit steht in der Zusammenfassung`, (await edit.locator('[data-step="2"] > .vz-tx .vz-sub').textContent()) === "media_player.kueche · Glocke · 35 % · 07:00 bis 20:30", await edit.locator('[data-step="2"] > .vz-tx .vz-sub').textContent());
+
+  // Auf diesem Gerät anhören: vorausgeladen, sofort beim Tippen, nicht über den Medienplayer
+  const tone = edit.locator('[data-step="2"] .vz-tone > button');
+  const audio = () => tone.evaluate((el) => el.ownerDocument.defaultView.__audio);
+  await tone.evaluate((el) => {
+    const win = el.ownerDocument.defaultView;
+    const { play, pause } = win.HTMLMediaElement.prototype;
+    win.__audio = [];
+    win.HTMLMediaElement.prototype.play = function () { win.__audio.push(this.src.slice(0, 5)); return play.call(this); };
+    win.HTMLMediaElement.prototype.pause = function () { win.__audio.push("pause"); return pause.call(this); };
+  });
+  const fetched = async () => (await calls(p.page, "fetch")).map((c) => c.path.split("/").pop()).join();
+  check(`${where}: Ton vorausgeladen`, (await fetched()) === "bell.wav", await fetched());
+  check(`${where}: Knopf spielt beim Tippen`, await tone.evaluate((el) => { el.click(); return el.ownerDocument.defaultView.__audio.join() === "blob:" && el.title === "Anhalten"; }));
+  await tone.click();
+  check(`${where}: nochmals tippen hält an`, (await audio()).join() === "blob:,pause" && (await tone.getAttribute("aria-label")) === "Auf diesem Gerät anhören", (await audio()).join());
+  await tone.click();
+  await edit.locator('[data-step="2"] [aria-label="Auf diesem Gerät anhören"]').waitFor({ timeout: 6000 });
+  check(`${where}: nach dem Ende wieder bereit`, true);
+  await tone.click();
+  await edit.locator('[data-step="2"] [data-id="pip"]').click();
+  check(`${where}: anderer Ton hält an und lädt`, (await tone.getAttribute("title")) === "Auf diesem Gerät anhören" && (await fetched()) === "bell.wav,pip.wav", await fetched());
+  await p.page.evaluate(() => { window.__server.fail.fetch = true; });
+  await edit.locator('[data-step="2"] [data-id="chime"]').click();
+  await tone.click();
+  await p.frame.getByText("liess sich auf diesem Gerät nicht abspielen").waitFor();
+  check(`${where}: nicht abspielbar wird gemeldet`, (await tone.getAttribute("title")) === "Auf diesem Gerät anhören");
+  await p.page.evaluate(() => { window.__server.fail.fetch = false; });
+  await edit.locator('[data-step="2"] [data-id="bell"]').click();
+  check(`${where}: Test auf dem Medienplayer bleibt davon getrennt`, !(await calls(p.page, "test_step")).length);
+
+  // Lautstärke: Regler und Zahl führen einander nach
+  const [slider, number] = [edit.getByLabel("Lautstärke", { exact: true }), edit.getByLabel("Lautstärke in Prozent")];
+  const volumes = async () => `${await slider.inputValue()} ${await number.inputValue()} ${(await edit.locator('[data-step="2"] > .vz-tx .vz-sub').textContent()).match(/(\d+) %/)[1]}`;
+  await number.fill("42");
+  check(`${where}: Zahl stellt den Regler`, (await volumes()) === "42 42 42", await volumes());
+  await slider.fill("60");
+  check(`${where}: Regler stellt die Zahl`, (await volumes()) === "60 60 60", await volumes());
+  await number.fill("250");
+  await number.press("Tab");
+  check(`${where}: Zahl bleibt im Bereich`, (await volumes()) === "100 100 100", await volumes());
+  await number.fill("");
+  await number.press("Tab");
+  check(`${where}: leere Zahl ändert nichts`, (await volumes()) === "100 100 100", await volumes());
+  await number.fill("35");
+  await number.scrollIntoViewIfNeeded();
+  await layout("ton");
   await edit.locator('[data-step="2"]').getByText("Fertig", { exact: true }).click();
   await edit.locator('[data-key="step3"]').click();
   check(`${where}: Warten hat keine Zeiten`, !(await edit.locator('[data-key="hours"]').count()));
