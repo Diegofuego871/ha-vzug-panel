@@ -16,13 +16,14 @@ A sidebar panel for V-ZUG appliances in Home Assistant. It talks directly to the
 
 ## Features
 
-- **Tiles:** programme, remaining time, progress as a ring and a drum that turns while the appliance is running
-- **Settings:** per appliance through the gear icon, with a preview
+- **Tiles:** grouped by the areas of Home Assistant, in the order you drag them into; programme, remaining time, progress as a ring and a drum that turns while the appliance is running
+- **Settings:** messages, display and routines per appliance through the gear icon, with a preview
+- **Appliance:** everything the appliance offers through the slider icon, such as child lock, brightness, consumption and updates of its software
 - **Push message:** when the appliance is finished, with reminder, quiet time and the buttons "Unloaded" and "Remind me later"
 - **Live Activity:** remaining time on the lock screen of iPhone and Android, independent of the push message, off by default
 - **Routines:** when an appliance is finished, is almost finished, starts or crease protection ends: push message, tone on media players, action, wait, remind. If you like, only when conditions are met
 - **Remind only if nobody was there:** door contacts and motion sensors end the reminder
-- **Sensors:** status, programme, end of programme, last message, energy and water
+- **Everything as entities:** each setting, value and action is an entity of Home Assistant. Automations, dashboards and other integrations can use them
 
 ![Routine as a flow from top to bottom](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
 
@@ -51,10 +52,23 @@ Repeat this for each appliance. A new address can be set with "Reconfigure" in t
 1. First add each appliance in V-ZUG Panel while siku2/hass-vzug is still set up. This takes over settings, routines, name and area.
 2. Then remove siku2/hass-vzug. Both at once disturb each other, because the appliances do not tolerate parallel requests.
 
-The entities of hass-vzug disappear with it. Automations and cards that use them have to be changed to the new sensors. V-ZUG Panel does not offer the settings of the appliance itself (such as the child lock) or updates of its software yet; if you need them, wait before removing it.
+The entities of hass-vzug disappear with it. Automations and cards that use them have to be changed to the new entities.
+
+## Entities of an appliance
+
+Which ones exist is decided by the appliance. They appear by themselves, their names come from the appliance in its language.
+
+- **Settings:** switches, numbers and selections, for instance child lock, button tone or drying level
+- **Programme:** select, start delay, send to the appliance, stop. Only on appliances that offer it
+- **Consumption:** energy and water in total, for the last programme and on average, reset counters
+- **Appliance:** status, end of programme, message, error, V-ZUG-Home, cloud connection, software with update
+
+The button "Start programme" is disabled by default, because it starts the appliance without anyone standing in front of it. You can enable it in the entity settings.
 
 ## Limits
 
+- **Changing settings:** V-ZUG-Home on the appliance must be set to "Operate and display". Otherwise it refuses changes.
+- **Ovens, hobs and fridges:** Temperatures and functions of individual zones are not available.
 - **Setting up Wi-Fi:** The appliance must already be on your home network. Adding it over Bluetooth is not available here.
 - **Delay:** The appliances are polled. "Finished" arrives about 30 to 60 seconds late, a run started by hand is noticed up to 5 minutes later.
 - **Language of the appliance:** Its message that a programme is finished is only recognised in German. In other languages a run counts as finished once the appliance has been in standby for two minutes.

@@ -27,6 +27,7 @@ COMMANDS: dict[str, dict] = {
     "vzug_panel/subscribe": {},
     "vzug_panel/choices": {},
     "vzug_panel/save_device": {"device_id": "x", "options": {}},
+    "vzug_panel/save_order": {"device_ids": ["x"]},
     "vzug_panel/save_routine": {"rev": 0, "routine": ROUTINE},
     "vzug_panel/delete_routine": {"rev": 0, "routine_id": "x"},
     "vzug_panel/test_routine": {"routine": ROUTINE},

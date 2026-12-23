@@ -155,3 +155,32 @@ async def test_open_panel_survives_a_reload(hass: HomeAssistant, setup, hass_ws_
     await client.receive_json()
     assert await hass.config_entries.async_reload(washer.entry.entry_id)
     assert len((await client.receive_json())["event"]["devices"]) == 1
+
+
+async def test_order_within_an_area(hass: HomeAssistant, setup, hass_ws_client, freezer) -> None:
+    """Bereiche in der Reihenfolge von Home Assistant, darin die eigene; Geräte ohne Bereich zuletzt."""
+    a, b, c, free = (Appliance(hass, name) for name in ("Alpha", "Beta", "Celsius", "Ada"))
+    await setup()
+    areas, registry = ar.async_get(hass), dr.async_get(hass)
+    cellar, kitchen = areas.async_create("Waschküche").id, areas.async_create("Küche").id
+    for device, area in ((a, cellar), (b, cellar), (c, kitchen)):
+        registry.async_update_device(device.id, area_id=area)
+    await advance(hass, freezer, 5)
+    manager = hass.data[DATA_MANAGER]
+
+    def shown() -> list[tuple[str, str | None]]:
+        return [(item["name"], item["area"]) for item in manager.snapshot()["devices"]]
+
+    assert shown() == [("Alpha", "Waschküche"), ("Beta", "Waschküche"), ("Celsius", "Küche"), ("Ada", None)]
+    client = await hass_ws_client(hass)
+    for ids, ok in (([b.id, a.id], True), (["weg"], False), ([a.id, a.id], False), ([], False)):
+        await client.send_json_auto_id({"type": "vzug_panel/save_order", "device_ids": ids})
+        assert (await client.receive_json())["success"] is ok
+    assert shown() == [("Beta", "Waschküche"), ("Alpha", "Waschküche"), ("Celsius", "Küche"), ("Ada", None)]
+    # Ein neuer Name oder eine neue Reihenfolge der Bereiche in Home Assistant erscheint von selbst
+    areas.async_update(kitchen, name="Essküche")
+    areas.async_reorder([kitchen, cellar])
+    await advance(hass, freezer, 5)
+    assert shown() == [("Celsius", "Essküche"), ("Beta", "Waschküche"), ("Alpha", "Waschküche"), ("Ada", None)]
+    assert await hass.config_entries.async_reload(a.entry.entry_id)
+    assert hass.data[DATA_MANAGER].settings.order == [b.id, a.id]

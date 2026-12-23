@@ -39,7 +39,7 @@ export const overflow = (frame) => frame.locator("vzug-panel").evaluate((panel) 
 export const tooSmall = (frame) => frame.locator("vzug-panel").evaluate(async (panel) => {
   // Ein Dialog öffnet sich mit 98 % Grösse: erst danach messen
   await Promise.all([...panel.shadowRoot.querySelectorAll(".vz-dlg")].flatMap((el) => el.getAnimations()).map((a) => a.finished));
-  return [...panel.shadowRoot.querySelectorAll("button, input")].filter((el) => {
+  return [...panel.shadowRoot.querySelectorAll("button, input, select")].filter((el) => {
     const box = el.getBoundingClientRect();
     return box.width && !el.matches(".vz-tg, .vz-search input, .vz-grip, .vz-cond button") && (box.height < 43.5 || box.width < 43.5);
   }).map((el) => `${el.className || el.textContent}`).join();

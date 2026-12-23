@@ -23,7 +23,7 @@ type Msg = dict[str, Any]
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for command in (ws_subscribe, ws_choices, ws_save_device, ws_save_routine, ws_delete_routine, ws_test_routine, ws_test_step, ws_test_push, ws_acknowledge):
+    for command in (ws_subscribe, ws_choices, ws_save_device, ws_save_order, ws_save_routine, ws_delete_routine, ws_test_routine, ws_test_step, ws_test_push, ws_acknowledge):
         websocket_api.async_register_command(hass, command)
 
 
@@ -96,6 +96,20 @@ async def ws_save_device(hass: HomeAssistant, connection: Connection, msg: Msg) 
     if (manager := _manager(hass, connection, msg)) is None:
         return
     await manager.settings.async_save_device(msg["device_id"], msg["options"])
+    manager.async_changed()
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/save_order", vol.Required("device_ids"): vol.All([str], vol.Length(min=1, max=100), vol.Unique())})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_save_order(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    if (manager := _manager(hass, connection, msg)) is None:
+        return
+    if set(msg["device_ids"]) - set(manager.tracker.machines):
+        connection.send_error(msg["id"], "unknown_device", "unknown_device")
+        return
+    await manager.settings.async_save_order(msg["device_ids"])
     manager.async_changed()
     connection.send_result(msg["id"])
 

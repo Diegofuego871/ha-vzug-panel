@@ -74,6 +74,59 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "errors": {
+        "name": "Error"
+      },
+      "energy_saving": {
+        "name": "Energy saving"
+      },
+      "partial_load": {
+        "name": "Partial load"
+      },
+      "opti_start": {
+        "name": "OptiStart"
+      },
+      "steam_finish": {
+        "name": "SteamFinish"
+      },
+      "rinse_plus": {
+        "name": "Rinse plus"
+      },
+      "dry_plus": {
+        "name": "Dry plus"
+      },
+      "add_wash": {
+        "name": "Laundry can be added"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Refresh now"
+      },
+      "check_update": {
+        "name": "Check for updates"
+      },
+      "send_program": {
+        "name": "Send to appliance"
+      },
+      "stop_program": {
+        "name": "Stop programme"
+      },
+      "start_program": {
+        "name": "Start programme"
+      }
+    },
+    "number": {
+      "start_delay": {
+        "name": "Start delay"
+      }
+    },
+    "select": {
+      "program_select": {
+        "name": "Select programme"
+      }
+    },
     "sensor": {
       "status": {
         "name": "Status",
@@ -98,12 +151,86 @@
       },
       "water": {
         "name": "Water"
+      },
+      "energy_program": {
+        "name": "Energy last programme"
+      },
+      "energy_average": {
+        "name": "Energy average"
+      },
+      "energy_last_month": {
+        "name": "Energy last month"
+      },
+      "energy_last_year": {
+        "name": "Energy last year"
+      },
+      "water_program": {
+        "name": "Water last programme"
+      },
+      "water_average": {
+        "name": "Water average"
+      },
+      "zh_mode": {
+        "name": "V-ZUG-Home",
+        "state": {
+          "off": "Off",
+          "display": "Display only",
+          "operate": "Operate and display"
+        }
+      },
+      "cloud": {
+        "name": "Cloud connection",
+        "state": {
+          "connected": "Connected",
+          "disconnected": "Disconnected",
+          "disabled": "Off"
+        }
+      },
+      "program_state": {
+        "name": "Programme state",
+        "state": {
+          "active": "Active",
+          "paused": "Paused",
+          "timed": "Start delayed",
+          "selected": "Selected",
+          "idle": "None",
+          "locked": "Locked"
+        }
+      },
+      "program_start": {
+        "name": "Programme start"
+      },
+      "fill_level_a": {
+        "name": "Fill level A"
+      },
+      "fill_level_b": {
+        "name": "Fill level B"
+      },
+      "optidos_level_a": {
+        "name": "OptiDos level A"
+      },
+      "optidos_level_b": {
+        "name": "OptiDos level B"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Software"
       }
     }
   },
   "exceptions": {
     "auth_failed": {
       "message": "The appliance does not accept the stored user name or password."
+    },
+    "refused": {
+      "message": "The appliance refuses this. Is V-ZUG-Home set to \"Operate and display\" on the appliance?"
+    },
+    "no_answer": {
+      "message": "The appliance does not answer."
+    },
+    "select_program_first": {
+      "message": "No programme is selected on the appliance."
     }
   },
   "selector": {

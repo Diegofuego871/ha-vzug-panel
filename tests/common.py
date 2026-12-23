@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 import itertools
+import json
 import math
 from typing import Any
 
@@ -40,6 +41,16 @@ class Appliance:
         self.eco: dict[str, Any] = {"water": {"total": 6893.8, "program": 45.1}, "energy": {"total": 96.3, "program": 0.4}}
         self.answers: dict[str, httpx2.Response] = {}
         self.calls: list[str] = []
+        self.kind = "WA"
+        # Einstellungen wie im Gerät: Bereich → Befehl → Antwort von "getCommand"
+        self.options: dict[str, dict[str, dict[str, Any]]] = {}
+        self.programs: dict[int, dict[str, Any]] = {}
+        self.selected: dict[str, Any] | None = None
+        self.update: dict[str, Any] = {"status": "idle", "isAIUpdateAvailable": False, "isHHGUpdateAvailable": False, "components": []}
+        self.api: str | None = None
+        self.zh_mode = 2
+        self.errors: list[str] = []
+        self.writes: list[tuple[str, str | None]] = []
         NETWORK[self.host] = self
         self.entry = MockConfigEntry(domain=DOMAIN, title=name, unique_id=self.mac, data={"base_url": f"http://{self.host}"})
         if add:
@@ -54,13 +65,27 @@ class Appliance:
         self.calls.append(command)
         if command in self.answers:
             return self.answers[command]
+        value = request.url.params.get("value")
+        name = command.partition(" ")[2]
+        if name.startswith(("set", "do", "check")):
+            self.writes.append((name, value))
+            for group in self.options.values():
+                if name.removeprefix("set") in group:
+                    group[name.removeprefix("set")]["value"] = value
+            if name == "setProgram":
+                change = json.loads(value)
+                self.selected = None if change.get("status") == "idle" else {**self.programs.get(change.get("id"), self.selected or {}), "id": change.get("id", 50), "status": "selected"}
+            return httpx2.Response(200, text="")
         left = math.ceil((self.end - dt_util.utcnow()).total_seconds() / 60) if self.end else 0
         awake = self.program != "standby"
         answers: dict[str, Any] = {
             "ai getMacAddress": self.mac.upper(),
             "ai getFWVersion": {"SW": "1.2.3"},
-            "hh getZHMode": {"value": 2},
-            "hh getDeviceInfo": {"model": "X", "description": self.model, "type": "WA", "name": self.name, "serialNumber": "11111 222222"},
+            "hh getZHMode": {"value": self.zh_mode},
+            "hh getCategories": list(self.options),
+            "hh getCommands": list(self.options.get(value, {})),
+            "hh getDeviceStatus": {"displayedErrors": self.errors, "errors": ["F99"]},
+            "hh getDeviceInfo": {"model": "X", "description": self.model, "type": self.kind, "name": self.name, "serialNumber": "11111 222222"},
             "ai getLastPUSHNotifications": self.notes[:10],
             "ai getDeviceStatus": {
                 "DeviceName": self.name, "Serial": "11111 222222", "Inactive": "false" if awake else "true", "Program": self.program if self.program not in ("standby", "active") else "",
@@ -70,6 +95,15 @@ class Appliance:
         }
         if self.state is not None:
             answers["hh getProgram"] = [{"id": 50, "status": self.state} if self.state != "idle" else {"status": "idle"}]
+        if self.api:
+            answers |= {"ai getAPIVersion": {"value": self.api}, "hh getAPIVersion": {"value": self.api}, "ai getUpdateStatus": self.update, "ai getCloudStatus": {"enabled": True, "status": "connected"}}
+            answers["ai getFWVersion"] = {"SW": "1.2.3", "fn": "11111 222222", "apiVersion": self.api}
+        if self.programs:
+            program = self.programs.get(json.loads(value)["id"]) if value else None
+            answers["hh getAllProgramIds"] = list(self.programs)
+            answers["hh getProgram"] = [program or self.selected or {"status": "idle"}]
+        if command == "hh getCommand" and (found := next((group[value] for group in self.options.values() if value in group), None)):
+            return httpx2.Response(200, json=found)
         if command not in answers:
             return httpx2.Response(200, json={"error": {"code": 404}})
         answer = answers[command]

@@ -50,7 +50,7 @@ export function view(ctx, device, options) {
   return out;
 }
 
-export function createTile(ctx, { preview = false, onSettings, onAcknowledge } = {}) {
+export function createTile(ctx, { preview = false, onSettings, onDevice, onAcknowledge, onGrab, onKey } = {}) {
   const { t } = ctx;
   const p = Object.fromEntries(["title", "place", "stateText", "bigText", "smallText", "when", "program", "usage", "notice"].map((name) => [name, h("span")]));
   p.title = h("h3");
@@ -62,8 +62,10 @@ export function createTile(ctx, { preview = false, onSettings, onAcknowledge } =
   p.notice.className = "vz-notice";
   const ack = !preview && button(t("unloaded"), { iconName: "check", onclick: (e) => onAcknowledge(e.currentTarget) });
   const gear = !preview && iconButton("cog", "", () => onSettings());
+  const tune = !preview && iconButton("tune", "", () => onDevice());
+  const grip = !preview && iconButton("drag", "", null, { extra: "vz-move", onpointerdown: (e) => onGrab(e, el), onkeydown: (e) => onKey(e, el) });
   const el = h("article", { class: "vz-tile" },
-    h("div", { class: "vz-tl" }, h("div", { class: "vz-tx" }, p.title, p.place), gear),
+    h("div", { class: "vz-tl" }, h("div", { class: "vz-tx" }, p.title, p.place), tune, gear, grip),
     h("div", { class: "vz-ringrow" }, p.ring, h("div", { class: "vz-info" }, h("span", { class: "vz-state" }, h("i"), p.stateText), h("div", { class: "vz-big" }, p.bigText, p.smallText), p.when, p.program, p.usage)),
     p.notice, ack);
   p.smallText.className = "vz-small-unit";
@@ -84,7 +86,7 @@ export function createTile(ctx, { preview = false, onSettings, onAcknowledge } =
       el.querySelector(".vz-arc").style.strokeDasharray = `${(RING * v.percent) / 100} ${RING}`;
       el.querySelector(".vz-arc").style.opacity = v.percent ? 1 : 0;
       text(p.title, device.name);
-      text(p.place, [device.area, options.paused && t("paused")].filter(Boolean).join(" · "));
+      text(p.place, [preview && device.area, options.paused && t("paused")].filter(Boolean).join(" · "));
       text(p.stateText, v.state);
       text(p.bigText, v.big);
       text(p.smallText, v.small);
@@ -99,6 +101,10 @@ export function createTile(ctx, { preview = false, onSettings, onAcknowledge } =
       if (gear) {
         gear.setAttribute("aria-label", t("settingsOf", { name: device.name }));
         gear.title = t("settings");
+        tune.setAttribute("aria-label", t("deviceOf", { name: device.name }));
+        tune.title = t("device");
+        grip.setAttribute("aria-label", t("moveOf", { name: device.name }));
+        grip.title = t("moveHint");
       }
     },
   };

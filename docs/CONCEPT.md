@@ -11,7 +11,8 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 | `api.py`, `discovery.py` | Client für die lokale Schnittstelle, Suche im Heimnetz |
 | `config_flow.py` | Hinzufügen, Anmeldung, Neuanmeldung, neue Adresse |
 | `coordinator.py` | Abfragerhythmus je Gerät, kurze Ausfälle überbrücken |
-| `devices.py`, `sensor.py` | Geräte für den Rest der Integration, Sensoren |
+| `entity.py`, `sensor.py`, `binary_sensor.py`, `switch.py`, `number.py`, `select.py`, `button.py`, `update.py` | Alles, was das Gerät anbietet, als Entitäten |
+| `devices.py` | Geräte und ihre Bereiche für den Rest der Integration |
 | `tracker.py`, `visits.py` | Lauf je Maschine beurteilen, speichern, Ereignisse melden; Tür und Bewegung seit dem Ende |
 | `settings.py` | Optionen und Routinen: Schema, eigener Speicher (kein Neuladen beim Speichern) |
 | `notifier.py`, `texts.py` | Pushmeldung, Erinnerung, Ruhezeit, Live-Aktivität |
@@ -22,13 +23,22 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 - **Nachteil:** Verbindungsprobleme (dort Issues 110, 117, 146, 165, 169) müssen wir selbst lösen und Neuerungen der Geräte selbst nachführen.
 - **Nicht beide zugleich auf Dauer:** die Geräte vertragen keine gleichzeitigen Anfragen.
 - **Umstieg von 0.2:** beim Hinzufügen werden Einstellungen, Routinen, Name und Raum über die MAC vom Gerät der alten Integration übernommen. Der Eintrag aus 0.2 ohne Adresse hält das Panel offen und verschwindet mit dem ersten Gerät.
-- **Nicht übernommen:** WLAN-Einrichtung über Bluetooth.
+- **Nicht übernommen:** WLAN-Einrichtung über Bluetooth, Zonen von Backöfen, Kochfeldern und Kühlschränken, der Reparaturhinweis zu V-ZUG-Home.
 
 ## Abfrage
 
 - Läuft das Gerät: alle 30 s. Im Standby: jede Minute nur die Meldungen (weckt das Gerät nicht), alle 5 Minuten der Status.
 - Immer nur eine Anfrage je Gerät. Zwei Ausfälle in Folge werden überbrückt, beim dritten gilt es als nicht erreichbar.
 - Ein Programmende, das um weniger als 2 Minuten schwankt, bleibt stehen. Verbrauchswerte, die alle null sind, gelten als keine Daten.
+
+- Einstellungen: stündlich, dazu beim Aufwachen und Einschlafen des Geräts. Software: alle 6 Stunden, während einer Aktualisierung alle 10 s.
+
+## Alles über Entitäten
+
+- **Entscheid des Nutzers (2026-12-23):** jede Einstellung, jeder Wert und jede Aktion des Geräts ist eine Entität. Das Fenster "Gerät" liest `hass.states` und ruft die Dienste der Entitäten auf; es hat keine eigenen Befehle. Was dort geht, geht auch in Automationen.
+- Welche Einstellungen es gibt, sagt das Gerät. Unbekannte erscheinen von selbst mit dem Namen vom Gerät. Meldet es vorübergehend nichts, bleiben sie bestehen.
+- "Programm starten" ist ab Werk deaktiviert (Start aus der Ferne ohne Aufsicht) und fehlt darum auch im Fenster.
+- **Bereiche:** Rahmen im Panel sind die Bereiche von Home Assistant, in deren Reihenfolge. Eigene Rahmen gibt es nicht. Gespeichert wird nur die Reihenfolge der Kacheln innerhalb eines Bereichs (`order` in `settings.py`). Ohne einen einzigen Bereich bleibt das Raster ohne Rahmen.
 
 ## Anmeldung und Sicherheit
 

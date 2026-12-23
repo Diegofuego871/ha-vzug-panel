@@ -16,13 +16,14 @@ Ein Seitenpanel für V-ZUG-Geräte in Home Assistant. Es spricht direkt mit den 
 
 ## Funktionen
 
-- **Kacheln:** Programm, Restzeit, Fortschritt als Ring und eine Trommel, die sich dreht, solange die Maschine läuft
-- **Einstellungen:** je Maschine über das Zahnrad, mit Vorschau
+- **Kacheln:** nach den Bereichen von Home Assistant gruppiert, darin durch Ziehen geordnet; Programm, Restzeit, Fortschritt als Ring und eine Trommel, die sich dreht, solange die Maschine läuft
+- **Einstellungen:** Meldungen, Anzeige und Routinen je Maschine über das Zahnrad, mit Vorschau
+- **Gerät:** alles, was das Gerät anbietet, über das Regler-Symbol: etwa Kindersicherung, Helligkeit, Verbrauch und Aktualisierungen seiner Software
 - **Pushmeldung:** wenn die Maschine fertig ist, mit Erinnerung, Ruhezeit und den Knöpfen "Ausgeräumt" und "Später erinnern"
 - **Live-Aktivität:** Restzeit auf dem Sperrbildschirm von iPhone und Android, unabhängig von der Pushmeldung, ab Werk aus
 - **Routinen:** Wenn eine Maschine fertig ist, bald fertig ist, startet oder der Knitterschutz endet: Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Auf Wunsch nur, wenn Bedingungen erfüllt sind
 - **Erinnern nur, wenn niemand da war:** Türkontakte und Bewegungsmelder beenden die Erinnerung
-- **Sensoren:** Status, Programm, Programmende, letzte Meldung, Energie und Wasser
+- **Alles als Entitäten:** Jede Einstellung, jeder Wert und jede Aktion ist eine Entität von Home Assistant. Automationen, Dashboards und andere Integrationen können sie nutzen
 
 ![Routine als Ablauf von oben nach unten](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
 
@@ -51,10 +52,23 @@ Für jedes Gerät wiederholen. Eine neue Adresse lässt sich im Menü des Eintra
 1. Zuerst jedes Gerät in V-ZUG Panel hinzufügen, solange siku2/hass-vzug noch eingerichtet ist. So werden Einstellungen, Routinen, Name und Raum übernommen.
 2. Danach siku2/hass-vzug entfernen. Beide zugleich stören sich, weil die Geräte keine gleichzeitigen Anfragen vertragen.
 
-Die Entitäten von hass-vzug verschwinden damit. Automationen und Karten, die sie verwenden, müssen auf die neuen Sensoren umgestellt werden. Die Einstellungen des Geräts selbst (etwa Kindersicherung) und Aktualisierungen seiner Software bietet V-ZUG Panel noch nicht an; wer sie braucht, wartet mit dem Entfernen.
+Die Entitäten von hass-vzug verschwinden damit. Automationen und Karten, die sie verwenden, müssen auf die neuen Entitäten umgestellt werden.
+
+## Entitäten eines Geräts
+
+Welche es gibt, bestimmt das Gerät. Sie erscheinen von selbst, ihre Namen kommen vom Gerät in dessen Sprache.
+
+- **Einstellungen:** Schalter, Zahlen und Auswahlen, etwa Kindersicherung, Tastenton oder Trockengrad
+- **Programm:** wählen, Startaufschub, an das Gerät senden, stoppen. Nur bei Geräten, die das anbieten
+- **Verbrauch:** Energie und Wasser gesamt, im letzten Programm und im Durchschnitt, Zähler löschen
+- **Gerät:** Status, Programmende, Meldung, Fehler, V-ZUG-Home, Cloud-Verbindung, Software mit Aktualisierung
+
+Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet, ohne dass jemand davorsteht. In den Einstellungen der Entität lässt er sich aktivieren.
 
 ## Grenzen
 
+- **Einstellungen ändern:** V-ZUG-Home muss am Gerät auf "Bedienen und anzeigen" stehen. Sonst lehnt es Änderungen ab.
+- **Backöfen, Kochfelder und Kühlschränke:** Temperaturen und Funktionen einzelner Zonen gibt es nicht.
 - **WLAN einrichten:** Das Gerät muss schon im Heimnetz sein. Die Aufnahme über Bluetooth gibt es hier nicht.
 - **Verzögerung:** Die Geräte werden abgefragt. "Fertig" kommt rund 30 bis 60 Sekunden später an, ein von Hand gestarteter Lauf wird bis zu 5 Minuten später bemerkt.
 - **Sprache des Geräts:** Die Fertig-Meldung der Maschine wird nur auf Deutsch erkannt. In anderen Sprachen gilt der Lauf als fertig, wenn die Maschine zwei Minuten im Standby ist.

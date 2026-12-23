@@ -74,6 +74,59 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "errors": {
+        "name": "Fehler"
+      },
+      "energy_saving": {
+        "name": "Energiesparen"
+      },
+      "partial_load": {
+        "name": "Teilbeladung"
+      },
+      "opti_start": {
+        "name": "OptiStart"
+      },
+      "steam_finish": {
+        "name": "SteamFinish"
+      },
+      "rinse_plus": {
+        "name": "Spülen plus"
+      },
+      "dry_plus": {
+        "name": "Trocknen plus"
+      },
+      "add_wash": {
+        "name": "Wäsche nachlegen möglich"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Jetzt aktualisieren"
+      },
+      "check_update": {
+        "name": "Nach Updates suchen"
+      },
+      "send_program": {
+        "name": "An Gerät senden"
+      },
+      "stop_program": {
+        "name": "Programm stoppen"
+      },
+      "start_program": {
+        "name": "Programm starten"
+      }
+    },
+    "number": {
+      "start_delay": {
+        "name": "Startaufschub"
+      }
+    },
+    "select": {
+      "program_select": {
+        "name": "Programm wählen"
+      }
+    },
     "sensor": {
       "status": {
         "name": "Status",
@@ -98,12 +151,86 @@
       },
       "water": {
         "name": "Wasser"
+      },
+      "energy_program": {
+        "name": "Energie letztes Programm"
+      },
+      "energy_average": {
+        "name": "Energie Durchschnitt"
+      },
+      "energy_last_month": {
+        "name": "Energie letzter Monat"
+      },
+      "energy_last_year": {
+        "name": "Energie letztes Jahr"
+      },
+      "water_program": {
+        "name": "Wasser letztes Programm"
+      },
+      "water_average": {
+        "name": "Wasser Durchschnitt"
+      },
+      "zh_mode": {
+        "name": "V-ZUG-Home",
+        "state": {
+          "off": "Aus",
+          "display": "Nur anzeigen",
+          "operate": "Bedienen und anzeigen"
+        }
+      },
+      "cloud": {
+        "name": "Cloud-Verbindung",
+        "state": {
+          "connected": "Verbunden",
+          "disconnected": "Getrennt",
+          "disabled": "Aus"
+        }
+      },
+      "program_state": {
+        "name": "Programmzustand",
+        "state": {
+          "active": "Aktiv",
+          "paused": "Pausiert",
+          "timed": "Start vorgewählt",
+          "selected": "Gewählt",
+          "idle": "Keines",
+          "locked": "Gesperrt"
+        }
+      },
+      "program_start": {
+        "name": "Programmstart"
+      },
+      "fill_level_a": {
+        "name": "Füllstand A"
+      },
+      "fill_level_b": {
+        "name": "Füllstand B"
+      },
+      "optidos_level_a": {
+        "name": "OptiDos-Stand A"
+      },
+      "optidos_level_b": {
+        "name": "OptiDos-Stand B"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Software"
       }
     }
   },
   "exceptions": {
     "auth_failed": {
       "message": "Das Gerät akzeptiert den gespeicherten Benutzernamen oder das Passwort nicht."
+    },
+    "refused": {
+      "message": "Das Gerät lehnt das ab. Steht V-ZUG-Home am Gerät auf \"Bedienen und anzeigen\"?"
+    },
+    "no_answer": {
+      "message": "Das Gerät antwortet nicht."
+    },
+    "select_program_first": {
+      "message": "Am Gerät ist kein Programm gewählt."
     }
   },
   "selector": {

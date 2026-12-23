@@ -8,7 +8,9 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - V-ZUG Panel spricht jetzt selbst mit den Geräten. Die Integration siku2/hass-vzug ist nicht mehr nötig.
 - Geräte in Home Assistant hinzufügen: Suche im Heimnetz, Adresse von Hand, Anmeldung mit Benutzername und Passwort, später neu anmelden oder die Adresse ändern.
-- Sensoren je Gerät: Status, Programm, Programmende, letzte Meldung, Energie und Wasser.
+- Alles als Entitäten von Home Assistant: alle Einstellungen des Geräts, Programm, Verbrauch, Fehler, Verbindung und Aktualisierungen seiner Software. Andere Automationen und Integrationen können sie nutzen.
+- Fenster "Gerät" auf jeder Kachel, das alle diese Entitäten zeigt und bedient. Zähler löschen, Programm senden oder stoppen und Software installieren fragen zuerst nach.
+- Kacheln sind nach den Bereichen von Home Assistant gerahmt, in deren Reihenfolge. Innerhalb eines Bereichs lassen sie sich durch Ziehen oder mit den Pfeiltasten ordnen.
 - Erinnerungen können enden, sobald jemand da war: Türkontakte oder Bewegungsmelder wählen, unter "Meldungen" und im Schritt "Erinnern" einer Routine.
 - Knopf oben im Panel, um ein Gerät hinzuzufügen.
 

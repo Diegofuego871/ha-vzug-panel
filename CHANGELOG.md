@@ -8,7 +8,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - V-ZUG Panel now talks to the appliances itself. The integration siku2/hass-vzug is no longer needed.
 - Add appliances in Home Assistant: search in the home network, address by hand, sign-in with user name and password, later sign in again or change the address.
-- Sensors per appliance: status, programme, end of programme, last message, energy and water.
+- Everything as entities of Home Assistant: all settings of the appliance, programme, consumption, errors, connection and updates of its software. Other automations and integrations can use them.
+- Window "Appliance" on each tile that shows and operates all these entities. Resetting counters, sending and stopping a programme and installing software ask first.
+- Tiles are framed by the areas of Home Assistant, in their order. Within an area they can be arranged by dragging or with the arrow keys.
 - Reminders can stop as soon as someone was there: choose door contacts or motion sensors, in "Messages" and in the step "Remind" of a routine.
 - Button at the top of the panel to add an appliance.
 

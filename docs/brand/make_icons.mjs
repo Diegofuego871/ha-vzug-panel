@@ -2,9 +2,12 @@
 import { createRequire } from "node:module";
 import { writeFileSync } from "node:fs";
 const mdi = createRequire(import.meta.url)(process.argv[2]);
-const names = { cog: "Cog", flow: "Sitemap", sync: "Sync", clock: "ClockOutline", leaf: "Leaf", bell: "Bell", hanger: "Hanger", power: "Power", phone: "Cellphone", repeat: "Repeat", moon: "WeatherNight", cell: "CellphoneText", palette: "Palette", check: "Check", close: "Close", pause: "Pause", drag: "DragVertical", play: "Play", pen: "Pencil", trash: "TrashCanOutline", speaker: "Speaker", bulb: "LightbulbOutline", timer: "TimerOutline", wash: "WashingMachine", dry: "TumbleDryer", dish: "Dishwasher", other: "Stove", home: "Home", door: "Door", motion: "MotionSensor", plus: "Plus", minus: "Minus", state: "StateMachine", alert: "AlertCircleOutline", back: "ArrowLeft", search: "Magnify", menu: "Menu" };
+const names = { cog: "Cog", flow: "Sitemap", sync: "Sync", clock: "ClockOutline", leaf: "Leaf", bell: "Bell", hanger: "Hanger", power: "Power", phone: "Cellphone", repeat: "Repeat", moon: "WeatherNight", cell: "CellphoneText", palette: "Palette", check: "Check", close: "Close", pause: "Pause", drag: "DragVertical", play: "Play", pen: "Pencil", trash: "TrashCanOutline", speaker: "Speaker", bulb: "LightbulbOutline", timer: "TimerOutline", wash: "WashingMachine", dry: "TumbleDryer", dish: "Dishwasher", other: "Stove", home: "Home", door: "Door", motion: "MotionSensor", plus: "Plus", minus: "Minus", state: "StateMachine", alert: "AlertCircleOutline", back: "ArrowLeft", search: "Magnify", menu: "Menu", tune: "Tune", order: "CursorMove",
+  // Symbole der Entitäten, unter ihrem Namen in Home Assistant (ICONS in entity.py)
+  "lock-outline": "LockOutline", "leaf-circle-outline": "LeafCircleOutline", "volume-high": "VolumeHigh", "brightness-6": "Brightness6", "lightbulb-outline": "LightbulbOutline", "image-outline": "ImageOutline",
+  "eye-outline": "EyeOutline", "tumble-dryer": "TumbleDryer", "clock-outline": "ClockOutline", "water-outline": "WaterOutline", translate: "Translate", "air-filter": "AirFilter" };
 const lines = Object.entries(names).map(([key, name]) => {
   if (!mdi[`mdi${name}`]) throw new Error(name);
-  return `  ${key}: "${mdi[`mdi${name}`]}",`;
+  return `  ${/^\w+$/.test(key) ? key : `"${key}"`}: "${mdi[`mdi${name}`]}",`;
 });
 writeFileSync(new URL("../../custom_components/vzug_panel/panel/icons.js", import.meta.url), `// Erzeugt mit docs/brand/make_icons.mjs aus Material Design Icons (pictogrammers.com, Apache 2.0). Nicht von Hand ändern.\nexport const ICONS = {\n${lines.join("\n")}\n};\n`);

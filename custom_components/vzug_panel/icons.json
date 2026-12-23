@@ -1,0 +1,86 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "energy_saving": {
+        "default": "mdi:leaf"
+      },
+      "partial_load": {
+        "default": "mdi:circle-half-full"
+      },
+      "opti_start": {
+        "default": "mdi:clock-outline"
+      },
+      "steam_finish": {
+        "default": "mdi:kettle-steam"
+      },
+      "rinse_plus": {
+        "default": "mdi:water-plus"
+      },
+      "dry_plus": {
+        "default": "mdi:weather-sunny"
+      },
+      "add_wash": {
+        "default": "mdi:tshirt-crew"
+      }
+    },
+    "button": {
+      "refresh": {
+        "default": "mdi:refresh"
+      },
+      "check_update": {
+        "default": "mdi:cloud-search-outline"
+      },
+      "send_program": {
+        "default": "mdi:send"
+      },
+      "stop_program": {
+        "default": "mdi:stop"
+      },
+      "start_program": {
+        "default": "mdi:play"
+      }
+    },
+    "number": {
+      "start_delay": {
+        "default": "mdi:clock-outline"
+      }
+    },
+    "select": {
+      "program_select": {
+        "default": "mdi:format-list-bulleted"
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:state-machine"
+      },
+      "program": {
+        "default": "mdi:playlist-check"
+      },
+      "message": {
+        "default": "mdi:message-text-outline"
+      },
+      "zh_mode": {
+        "default": "mdi:home-lock"
+      },
+      "cloud": {
+        "default": "mdi:cloud-outline"
+      },
+      "program_state": {
+        "default": "mdi:state-machine"
+      },
+      "fill_level_a": {
+        "default": "mdi:cup-water"
+      },
+      "fill_level_b": {
+        "default": "mdi:cup-water"
+      },
+      "optidos_level_a": {
+        "default": "mdi:cup-water"
+      },
+      "optidos_level_b": {
+        "default": "mdi:cup-water"
+      }
+    }
+  }
+}

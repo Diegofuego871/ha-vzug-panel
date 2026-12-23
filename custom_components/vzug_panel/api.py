@@ -10,10 +10,12 @@ Adresse, Benutzername und Passwort stehen nie in einem Fehlertext oder im Log.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
+import re
 import time
 from typing import Any
+import unicodedata
 import urllib.parse
 
 import httpx2
@@ -23,6 +25,11 @@ from homeassistant.util.ssl import get_default_no_verify_context
 
 RETRY_DELAY = 2.0
 TIMEOUT = 10.0
+# Kennung der Waschmittel ab hh 1.12 und der Text, den "setdetergent…" erwartet
+OPTIDOS = {
+    "BABY": "Baby detergent", "UNIVERSAL": "Universal detergent", "MILD": "Delicates detergent", "SOFTENER": "Fabric conditioner", "COLOR": "Colour detergent",
+    "WOOL": "Woollens detergent", "BLACK": "Detergent for blacks", "WHITE": "Detergent for whites", "OUTDOOR": "Outdoor garm. deterg", "NO_DETERGENT": "No detergent",
+}
 
 
 class ApiError(Exception):
@@ -33,8 +40,15 @@ class AuthFailed(ApiError):
     """Benutzername oder Passwort fehlt oder stimmt nicht."""
 
 
-class NotSupported(ApiError):
+class Refused(ApiError):
+    """Das Gerät hat verstanden, lehnt aber ab, etwa weil V-ZUG-Home nur anzeigen darf."""
+
+
+class NotSupported(Refused):
     """Dieses Gerät kennt den Befehl nicht."""
+
+
+type Version = tuple[int, ...]
 
 
 @dataclass(slots=True)
@@ -44,7 +58,48 @@ class Meta:
     model: str
     kind: str
     """Art aus "getDeviceInfo": WA, GS, BO, ST, GK, KS; leer bei älteren Geräten"""
+    api: Version | None = None
 
+
+@dataclass(slots=True)
+class Option:
+    """Eine Einstellung, Anzeige oder Aktion, die das Gerät selbst anbietet. Der Name kommt vom Gerät, in dessen Sprache."""
+
+    key: str
+    command: str
+    type: str
+    """boolean, selection, range, status oder action"""
+    name: str
+    value: str | None
+    alterable: bool = True
+    options: list[str] = field(default_factory=list)
+    low: float = 0
+    high: float = 0
+
+
+def parse_version(raw: Any) -> Version | None:
+    """"1.12.0" ergibt (1, 12, 0)."""
+    try:
+        version = tuple(int(part) for part in str(raw).strip().split("."))
+    except ValueError:
+        return None
+    return version if len(version) >= 2 else None
+
+
+def clean(text: Any) -> str:
+    """Ohne die Zeichen aus der eigenen Symbolschrift des Geräts und ohne doppelte Leerzeichen."""
+    return " ".join("".join(c for c in str(text or "") if unicodedata.category(c) != "Co").split())
+
+
+def readable(command: str) -> str:
+    """"ecomXstatXtotal" ergibt "Ecom stat total": für Befehle ohne Beschreibung."""
+    name = " ".join(word for word in re.split(r"(?<=[a-z0-9])X(?=[A-Za-z0-9])|_+", command) if word) or command
+    return name.capitalize() if name.isupper() else name[0].upper() + name[1:]
+
+
+def compact(value: Any) -> str:
+    """JSON ohne Leerzeichen: mit Leerzeichen lehnt das Gerät "setProgram" ab."""
+    return json.dumps(value, separators=(",", ":"))
 
 def parse_url(host: str) -> URL | None:
     """"192.168.1.42", "geraet.local" oder eine ganze Adresse; None, wenn es keine ist. Zugangsdaten in der Adresse sind nicht erlaubt."""
@@ -77,6 +132,11 @@ class Client:
         # Die Geräte vertragen keine gleichzeitigen Anfragen (hass-vzug Issue 165): eine Verbindung, eine Anfrage aufs Mal
         self._lock = asyncio.Lock()
         self._client = self._create()
+        self.hh: Version | None = None
+        self.ai: Version | None = None
+        self.zh_mode: int | None = None
+        """V-ZUG-Home am Gerät: 0 aus, 1 nur anzeigen, 2 bedienen und anzeigen"""
+        self._no_categories = False
 
     def _create(self) -> httpx2.AsyncClient:
         # Geräte mit https haben ein selbst ausgestelltes Zertifikat, darum ohne Prüfung
@@ -121,11 +181,11 @@ class Client:
             if response.status_code != 200:
                 error = ApiError(f"{command}: HTTP {response.status_code}")
                 continue
-            if kind is None:
-                return response.text
             try:
                 data = _loads(response.text) if response.text.strip() else None
             except ValueError:
+                if kind is None:
+                    return response.text
                 error = ApiError(f"{command}: invalid JSON")
                 continue
             if isinstance(data, dict) and "error" in data:
@@ -133,8 +193,12 @@ class Client:
                 code = data["error"].get("code") if isinstance(data["error"], dict) else None
                 if code == 404:
                     raise NotSupported(f"{command}: error 404")
+                if isinstance(code, int | float) and 400 <= code < 500:
+                    raise Refused(f"{command}: error {code}")
                 error = ApiError(f"{command}: error in the answer")
                 continue
+            if kind is None:
+                return response.text
             if data is None and kind is list:
                 return []
             if not isinstance(data, kind):
@@ -160,10 +224,20 @@ class Client:
         mac = (await self.command("ai", "getMacAddress", kind=None, attempts=attempts)).strip()
         info = await self.optional("hh", "getDeviceInfo")
         if info:
-            return Meta(mac, str(info.get("name") or "").strip(), str(info.get("description") or info.get("model") or "").strip(), str(info.get("type") or ""))
+            return Meta(mac, str(info.get("name") or "").strip(), str(info.get("description") or info.get("model") or "").strip(), str(info.get("type") or ""), parse_version(info.get("apiVersion")))
         status = await self.command("ai", "getDeviceStatus", attempts=attempts)
         model = (await self.command("ai", "getModelDescription", kind=None, attempts=attempts)).strip()
         return Meta(mac, str(status.get("DeviceName") or "").strip(), model, "")
+
+    async def versions(self, meta: Meta) -> None:
+        """Stand der beiden Schnittstellen. Wer "getAPIVersion" und "getDeviceInfo" nicht kennt, ist ein altes Gerät."""
+        self.ai = parse_version((await self.optional("ai", "getAPIVersion", attempts=1)).get("value"))
+        self.hh = parse_version((await self.optional("hh", "getAPIVersion", attempts=1)).get("value")) or meta.api
+        if self.hh is None and not meta.kind:
+            self.hh = (1, 0, 0)
+
+    def hh_supports(self, *version: int) -> bool:
+        return self.hh is None or self.hh >= version
 
     async def status(self) -> dict[str, Any]:
         """Weckt das Gerät; es bleibt danach rund 20 Sekunden wach."""
@@ -179,18 +253,164 @@ class Client:
 
     async def eco(self) -> dict[str, Any]:
         """Zählerstände. Nur Nullen heissen "gerade keine Daten" und ergeben ein leeres Ergebnis."""
-        await self.optional("hh", "getZHMode", attempts=1)  # ohne diese Anfrage davor kommen von manchen Geräten Nullen
+        # Ohne diese Anfrage davor kommen von manchen Geräten Nullen
+        mode = (await self.optional("hh", "getZHMode", attempts=1)).get("value")
+        self.zh_mode = mode if mode in (0, 1, 2) else self.zh_mode
         data = await self.optional("hh", "getEcoInfo")
         totals = [part.get("total") for part in (data.get("water"), data.get("energy")) if isinstance(part, dict)]
         return data if any(totals) else {}
 
-    async def program_status(self) -> str | None:
-        """Zustand des gewählten oder laufenden Programms, etwa "active" oder "timed"; "idle", wenn keines gewählt ist."""
+    async def program(self) -> dict[str, Any] | None:
+        """Das gewählte oder laufende Programm; None, wenn keines gewählt ist. Bei Geräten mit mehreren Zonen das erste."""
         for program in await self.command("hh", "getProgram", kind=list, attempts=1):
             if isinstance(program, dict) and isinstance(program.get("id"), int) and program.get("status") != "idle":
-                return str(program.get("status"))
-        return "idle"
+                return program
+        return None
 
-    async def firmware(self) -> str | None:
-        version = (await self.optional("ai", "getFWVersion")).get("SW")
-        return str(version) if version else None
+    async def errors(self) -> list[str]:
+        """Fehler, die das Gerät anzeigt. "errors" gilt nur, wenn es "displayedErrors" nicht kennt: es enthält sonst auch interne (hass-vzug Issue 203)."""
+        if not self.hh_supports(1, 5):
+            return []
+        data = await self.optional("hh", "getDeviceStatus")
+        found = data.get("displayedErrors", data.get("errors"))
+        return [str(item) for item in found] if isinstance(found, list) else []
+
+    # ----- Software und Cloud -----
+
+    async def firmware(self) -> dict[str, Any]:
+        """Enthält auch die Seriennummer: nur einzelne Werte weitergeben."""
+        return await self.optional("ai", "getFWVersion")
+
+    async def update_status(self) -> dict[str, Any]:
+        return await self.optional("ai", "getUpdateStatus")
+
+    async def cloud(self) -> dict[str, Any]:
+        return await self.optional("ai", "getCloudStatus") if self.ai and self.ai >= (1, 6) else {}
+
+    async def check_update(self) -> None:
+        await self.command("ai", "checkUpdate", attempts=2, kind=None)
+
+    async def install(self, component: str) -> None:
+        """"AI" ist das Netzwerkmodul, "HHG" das Gerät selbst."""
+        await self.command("ai", {"AI": "doAIUpdate", "HHG": "doHHGUpdate"}[component], attempts=1, kind=None)
+
+    # ----- Einstellungen des Geräts -----
+
+    async def options(self, washer: bool) -> dict[str, Option]:
+        """Alles, was das Gerät in seinen Benutzereinstellungen anbietet. Rund 20 Anfragen."""
+        found: dict[str, Option] = {}
+        for category in await self._categories():
+            group: dict[str, Option] = {}
+            for command in await self.command("hh", "getCommands", category, kind=list):
+                if isinstance(command, str) and (option := await self._option(f"{category}-{command}", command)):
+                    group[command] = option
+            # "Löschen" hat keinen eigenen Namen: ihn vom Zähler nehmen, zu dem es gehört
+            for option in group.values():
+                if not option.name:
+                    owner = max((o for o in group.values() if o.name and option.command.startswith(o.command)), key=lambda o: len(o.command), default=None)
+                    option.name = f"{owner.name}: {option.value}" if owner and option.value and option.type == "action" else readable(option.command)
+            found.update({option.key: option for option in group.values()})
+        return {**found, **(await self._optidos() if washer else {})}
+
+    async def _categories(self) -> list[str]:
+        # Ein beschäftigtes Gerät meldet fälschlich keine; andere (AdoraWash V4000) haben wirklich keine
+        for delay in (0, 0.5, 1):
+            await asyncio.sleep(delay * RETRY_DELAY)
+            try:
+                found = [item for item in await self.command("hh", "getCategories", kind=list) if isinstance(item, str)]
+            except NotSupported:
+                return []
+            if found or self._no_categories:
+                break
+        self._no_categories = not found
+        return found
+
+    async def _option(self, key: str, command: str) -> Option | None:
+        try:
+            raw = await self.command("hh", "getCommand", command)
+        except Refused:
+            return None  # im Ruhezustand lehnen manche Geräte einzelne Befehle ab
+        kind = raw.get("type")
+        if kind not in ("boolean", "selection", "range", "status", "action"):
+            return None
+        value = raw.get("value")
+        option = Option(key, command, kind, clean(raw.get("description")), None if value is None else str(value), raw.get("alterable") is not False)
+        if kind in ("status", "action"):
+            option.value = clean(value)
+        elif kind == "selection":
+            option.options = [str(item) for item in raw.get("options") or []]
+        elif kind == "range":
+            try:
+                option.low, option.high = sorted(float(item) for item in raw["minMax"])
+            except KeyError, TypeError, ValueError:
+                return None
+        return option
+
+    async def _optidos(self) -> dict[str, Option]:
+        """Die Waschmittelfächer stehen nicht im Verzeichnis der Einstellungen, werden aber gleich geschrieben."""
+        found: dict[str, Option] = {}
+        for tray in ("A", "B"):
+            detergent, dosage = f"detergent{tray}neutral", f"dosage{tray}"
+            if self.hh_supports(1, 12):
+                kinds, amounts = [(await self.optional("hh", "getUserSettings", compact({"id": f"{name}_{tray}"}))).get("value") or {} for name in ("DETERGENT", "DOSAGE")]
+                product, amount, limits = OPTIDOS.get(str(kinds.get("set"))), amounts.get("set"), [amounts.get("min"), amounts.get("max")]
+            else:
+                product = (await self.optional("hh", "getCommand", detergent)).get("value")
+                raw = await self.optional("hh", "getCommand", dosage)
+                amount, limits = raw.get("value"), raw.get("minMax")
+            if product is not None:
+                found[f"optidos-{detergent}"] = Option(f"optidos-{detergent}", detergent, "selection", f"OptiDos {tray}", str(product), options=list(OPTIDOS.values()))
+            try:
+                low, high = sorted(float(item) for item in limits or [])
+            except TypeError, ValueError:
+                continue
+            if amount is not None:
+                found[f"optidos-{dosage}"] = Option(f"optidos-{dosage}", dosage, "range", f"OptiDos {tray} ml", str(amount), low=low, high=high)
+        return found
+
+    async def write(self, option: Option, value: str) -> str | None:
+        """Eine Einstellung ändern. Gibt den Wert zurück, den das Gerät danach meldet."""
+        await self.command("hh", f"set{option.command}", value, attempts=2, kind=None)
+        if option.key.startswith("optidos-"):
+            return value
+        # Das Gerät meldet kurz noch den alten Wert
+        for delay in (0, 0.5):
+            await asyncio.sleep(delay * RETRY_DELAY)
+            try:
+                answer = (await self.command("hh", "getCommand", option.command, attempts=1)).get("value")
+            except ApiError:
+                return value
+            if str(answer) == value:
+                break
+        return None if answer is None else str(answer)
+
+    async def run(self, option: Option) -> None:
+        """Eine Aktion auslösen, etwa einen Zähler löschen."""
+        await self.command("hh", f"do{option.command}", attempts=2, kind=None)
+
+    # ----- Programme -----
+
+    async def programs(self) -> dict[int, str]:
+        """Wählbare Programme mit dem Namen vom Gerät. Leer bei Geräten mit Zonen (Backofen, Kühlschrank)."""
+        current = await self.command("hh", "getProgram", kind=list, attempts=2)
+        if any(isinstance(item, dict) and item.get("zone") for item in current):
+            return {}
+        names: dict[int, str] = {}
+        for program in await self.command("hh", "getAllProgramIds", kind=list):
+            details = await self.optional("hh", "getProgram", compact({"id": program}), kind=list)
+            name = clean(details[0].get("name")) if details and isinstance(details[0], dict) else ""
+            if name and name not in names.values():
+                names[program] = name
+        return names
+
+    async def set_program(self, values: dict[str, Any]) -> None:
+        # Ältere Geräte nehmen nur einen Wert je Anfrage
+        parts = [values] if self.hh_supports(1, 5) else [{key: values[key]} for key in ("id", "duration") if values.get(key)]
+        for part in parts:
+            await self.command("hh", "setProgram", compact(part), attempts=2, kind=None)
+
+    async def stop_program(self) -> None:
+        if self.hh_supports(1, 3):
+            await self.command("hh", "setProgram", compact({"status": "idle"}), attempts=2, kind=None)
+        else:
+            await self.command("hh", "doTurnOff", attempts=2, kind=None)

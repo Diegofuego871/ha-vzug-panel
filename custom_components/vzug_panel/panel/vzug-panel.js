@@ -1,7 +1,7 @@
 // Panel: Kopf, Kacheln und die Verbindung zum Server. Der Server schickt bei jeder Änderung den ganzen Stand.
 const V = new URL(import.meta.url).search;
-const [{ translate, STRINGS }, { STYLES }, { h, icon, button, iconButton, toast }, { createTile }, { openSettings }, { openRoutines }] = await Promise.all(
-  ["strings", "styles", "ui", "tiles", "settings-dialog", "routines"].map((name) => import(`./${name}.js${V}`)));
+const [{ translate, STRINGS }, { STYLES }, { h, icon, button, iconButton, toast }, { createTile }, { openSettings }, { openRoutines }, { openDevice }, { sorter }] = await Promise.all(
+  ["strings", "styles", "ui", "tiles", "settings-dialog", "routines", "device-dialog", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const RETRY = 5000;
 // Hinzufügen geschieht im Dialog von Home Assistant: Zugangsdaten kommen so nie ins Panel
@@ -12,15 +12,20 @@ class VZugPanel extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._tiles = new Map();
+    this._frames = new Map();
     this._listeners = new Set();
+    this._watchers = new Set();
     this._menu = iconButton("menu", "", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })), { extra: "vz-menu", hidden: true });
     this._routines = iconButton("flow", "", () => openRoutines(this._ctx), { extra: "vz-routines", hidden: true });
     this._add = h("a", { class: "vz-ib vz-add", href: ADD_URL, target: "_top", hidden: true }, icon("plus"));
+    this._order = iconButton("order", "", () => this._setOrdering(true), { extra: "vz-order", hidden: true });
+    this._ready = button("", { iconName: "check", primary: true, extra: "vz-ready", hidden: true, onclick: () => this._setOrdering(false) });
     this._title = h("h1");
     this._content = h("main", { class: "vz-content" });
+    this._sorter = sorter(this._content, (tiles) => this._saveOrder(tiles));
     const style = document.createElement("style");
     style.textContent = STYLES;
-    this.shadowRoot.append(style, h("header", { class: "vz-head" }, this._menu, this._title, h("span", { class: "vz-headacts" }, this._add, this._routines)), this._content);
+    this.shadowRoot.append(style, h("header", { class: "vz-head" }, this._menu, this._title, h("span", { class: "vz-headacts" }, this._order, this._add, this._routines, this._ready)), this._content);
     const t = (key, values) => translate(this._language, key, values);
     this._ctx = {
       t,
@@ -28,8 +33,13 @@ class VZugPanel extends HTMLElement {
       hass: () => this._hass,
       data: () => this._data,
       call: (type, values = {}) => this._hass.callWS({ type: `vzug_panel/${type}`, ...values }),
-      errorText: (err) => t(`err_${err?.code}` in STRINGS.en ? `err_${err.code}` : "err_unknown"),
+      // Eigene Fehler einer Entität kommen als "home_assistant_error" mit ihrem Schlüssel
+      errorText: (err) => {
+        const key = `err_${err?.translation_domain === "vzug_panel" ? err.translation_key : err?.code}`;
+        return t(key in STRINGS.en ? key : "err_unknown");
+      },
       onData: (listener) => { this._listeners.add(listener); return () => this._listeners.delete(listener); },
+      onHass: (listener) => { this._watchers.add(listener); return () => this._watchers.delete(listener); },
       number: (value) => value.replace(".", (1.5).toLocaleString(this._language).charAt(1)),
       format: () => {
         const l = this._hass.locale || {};
@@ -67,6 +77,7 @@ class VZugPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._sorter.cancel();
     clearInterval(this._clock);
     clearTimeout(this._retry);
     this._unsubscribe?.();
@@ -84,6 +95,7 @@ class VZugPanel extends HTMLElement {
       this._tiles.clear();
       this._draw();
     }
+    for (const listener of this._watchers) listener();
   }
 
   get hass() {
@@ -100,10 +112,11 @@ class VZugPanel extends HTMLElement {
     if (!hass) return;
     const { t } = this._ctx;
     this._title.textContent = t("title");
-    for (const [el, key] of [[this._menu, "menu"], [this._add, "connect"], [this._routines, "routines"]]) {
+    for (const [el, key] of [[this._menu, "menu"], [this._order, "order"], [this._add, "connect"], [this._routines, "routines"]]) {
       el.setAttribute("aria-label", t(key));
       el.title = t(key);
     }
+    this._ready.lastChild.textContent = t("orderDone");
     // Wie der Menüknopf von Home Assistant: nur wenn die Seitenleiste nicht ohnehin sichtbar ist
     this._menu.hidden = !(!hass.kioskMode && hass.auth?.external?.config?.hasSidebar !== true && (this._narrow || hass.dockedSidebar === "always_hidden"));
   }
@@ -131,7 +144,7 @@ class VZugPanel extends HTMLElement {
 
   _draw() {
     const { t } = this._ctx;
-    this._add.hidden = this._routines.hidden = !!this._error || !this._data?.devices.length;
+    this._drawActions();
     if (this._error) return void this._empty("errorTitle", this._ctx.errorText(this._error), button(t("retry"), { primary: true, onclick: () => this._subscribe() }));
     if (!this._data) return;
     if (!this._data.devices.length) return void this._empty("noDevicesTitle", t("noDevicesText"), h("a", { class: "vz-btn vz-primary", href: ADD_URL, target: "_top" }, t("connect")));
@@ -139,23 +152,92 @@ class VZugPanel extends HTMLElement {
     for (const listener of this._listeners) listener();
   }
 
+  // Rahmen sind die Bereiche von Home Assistant; der Server schickt die Geräte schon in deren Reihenfolge
+  _areas() {
+    const areas = new Map();
+    for (const device of this._data?.devices || []) {
+      const id = device.area_id || "";
+      if (!areas.has(id)) areas.set(id, { id, name: device.area, devices: [] });
+      areas.get(id).devices.push(device);
+    }
+    return [...areas.values()];
+  }
+
+  _drawActions() {
+    const none = !!this._error || !this._data?.devices.length;
+    const sortable = !none && this._areas().some((area) => area.devices.length > 1);
+    if (!sortable) this._ordering = false;
+    this._ready.hidden = !this._ordering;
+    this._order.hidden = !sortable || !!this._ordering;
+    this._add.hidden = this._routines.hidden = none || !!this._ordering;
+    this._content.classList.toggle("vz-ordering", !!this._ordering);
+  }
+
+  _setOrdering(on) {
+    this._ordering = on;
+    this._drawActions();
+    (on ? this._ready : this._order).focus();
+  }
+
+  async _saveOrder(tiles) {
+    const ids = tiles.map((el) => [...this._tiles].find(([, tile]) => tile.el === el)[0]);
+    const before = this._data.devices;
+    const sorted = ids.map((id) => before.find((d) => d.id === id));
+    // Sofort übernehmen: bis zur Antwort des Servers spränge die Kachel sonst zurück
+    this._data.devices = before.map((d) => (ids.includes(d.id) ? sorted.shift() : d));
+    const data = this._data;
+    this._saving = (this._saving || 0) + 1;
+    const ok = await this._ctx.busy(null, () => this._ctx.call("save_order", { device_ids: ids }));
+    this._saving -= 1;
+    if (!ok && this._data === data) data.devices = before;
+    this._patch();
+  }
+
   _patch() {
     if (this._error || !this._data.devices.length) return;
-    if (!this._grid?.isConnected) this._content.replaceChildren(this._grid = h("div", { class: "vz-grid" }));
+    const { t } = this._ctx;
     const ids = this._data.devices.map((d) => d.id);
-    for (const [id, tile] of this._tiles) if (!ids.includes(id)) { tile.el.remove(); this._tiles.delete(id); }
+    for (const [id, tile] of this._tiles) if (!ids.includes(id)) { if (this._sorter.dragging) this._sorter.cancel(); tile.el.remove(); this._tiles.delete(id); }
     for (const device of this._data.devices) {
       if (!this._tiles.has(device.id)) {
         this._tiles.set(device.id, createTile(this._ctx, {
           onSettings: () => openSettings(this._ctx, device.id),
+          onDevice: () => openDevice(this._ctx, device.id),
           onAcknowledge: (el) => this._ctx.busy(el, () => this._ctx.call("acknowledge", { device_id: device.id })),
+          onGrab: this._sorter.grab,
+          onKey: this._sorter.key,
         }));
       }
       this._tiles.get(device.id).update(device);
     }
+    // Beim Ziehen und bis alles gespeichert ist nichts umhängen: ein Zwischenstand des Servers risse sonst die Kachel aus der Hand oder dem Griff den Fokus weg
+    if (this._sorter.dragging || this._saving) return;
+    const focused = this.shadowRoot.activeElement;
+    const areas = this._areas();
+    const framed = areas.some((area) => area.id);
+    for (const id of this._frames.keys()) if (!areas.some((area) => area.id === id)) this._frames.delete(id);
     // Nur bei geänderter Reihenfolge umhängen: Umhängen startet Animationen neu
-    const wanted = ids.map((id) => this._tiles.get(id).el);
-    if (wanted.length !== this._grid.children.length || wanted.some((el, i) => this._grid.children[i] !== el)) this._grid.replaceChildren(...wanted);
+    const arrange = (parent, wanted) => {
+      if (wanted.length !== parent.children.length || wanted.some((el, i) => parent.children[i] !== el)) parent.replaceChildren(...wanted);
+    };
+    for (const area of areas) {
+      if (!this._frames.has(area.id)) {
+        const title = h("h2");
+        const link = h("a", { class: "vz-btn", target: "_top" });
+        const grid = h("div", { class: "vz-grid" });
+        this._frames.set(area.id, { title, link, grid, el: h("section", {}, h("div", { class: "vz-fh" }, title, link), grid) });
+      }
+      const frame = this._frames.get(area.id);
+      frame.el.className = framed ? "vz-frame" : "";
+      frame.title.parentElement.hidden = !framed;
+      frame.title.textContent = area.name || t("noArea");
+      frame.link.hidden = !!area.id;
+      frame.link.textContent = t("chooseArea");
+      frame.link.href = `/config/devices/device/${area.devices[0].id}`;
+      arrange(frame.grid, area.devices.map((d) => this._tiles.get(d.id).el));
+    }
+    arrange(this._content, areas.map((area) => this._frames.get(area.id).el));
+    if (focused?.isConnected && focused !== this.shadowRoot.activeElement) focused.focus({ preventScroll: true });
   }
 
   _empty(titleKey, text, action) {

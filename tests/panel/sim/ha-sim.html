@@ -25,16 +25,38 @@
   const at = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
   const OPTIONS = { kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", push: false, recipients: [], remind: false, remind_minutes: 30, remind_unless: [], quiet: false,
     quiet_from: "22:00", quiet_to: "07:00", live: false, live_recipients: [], live_style: "bar", live_keep: "10", paused: false };
-  const base = { area: "Waschküche", sw_version: null, reachable: true, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null };
+  const base = { area: "Waschküche", area_id: "waschkueche", sw_version: null, reachable: true, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null };
   const devices = [
     { ...base, id: "d1", name: "Waschmaschine <b>EG</b>", model: "AdoraWash V6000", kind: "wash", guess: "wash", phase: "running", program: "40 °C Buntwäsche", start: at(-75), end: at(41.5), energy: "0.5", water: "46", last_finished: at(-1500), options: { ...OPTIONS } },
     { ...base, id: "d2", name: "Tumbler", model: "AdoraDry V6000", kind: "dry", guess: "dry", phase: "crease", status: "Auflockern", program: "Normal trocken", finished: at(-12), energy: "0.4", options: { ...OPTIONS, color: "#d97706", push: true, recipients: ["notify.mobile_app_ben", "notify.weg"] } },
-    { ...base, id: "d3", name: "Geschirrspüler", model: "AdoraDish V6000", kind: "dish", guess: "dish", area: "Küche", status: "Bitte Glanzmittel nachfüllen", energy: "0.8", water: "14", last_program: "Automatik", last_finished: at(-800), options: { ...OPTIONS } },
+    { ...base, id: "d3", name: "Geschirrspüler", model: "AdoraDish V6000", kind: "dish", guess: "dish", area: "Küche", area_id: "kueche", status: "Bitte Glanzmittel nachfüllen", energy: "0.8", water: "14", last_program: "Automatik", last_finished: at(-800), options: { ...OPTIONS } },
   ];
   const EXAMPLE = { id: "a".repeat(32), name: "Wäsche fertig", enabled: true, device_id: "d1", event: "done", minutes: 10, conditions: [{ type: "time", from: "07:00", to: "22:00" }, { type: "home" }],
     steps: [{ type: "push", targets: ["notify.mobile_app_ben"], message: "" }, { type: "sound", players: ["media_player.kueche"], sound: "bell", volume: 35, repeat: 1 }, { type: "wait", minutes: 30 }, { type: "remind", targets: ["notify.mobile_app_ben"], message: "", minutes: 30, times: 3, unless: [] }] };
+  // Entitäten des Tumblers wie in Home Assistant: [Kennung, Name, Zustand, Attribute, translation_key]
+  const ENTITIES = [
+    ["switch.kindersicherung", "Kindersicherung", "off", { icon: "mdi:lock-outline" }], ["switch.tastenton", "Tastenton", "on", { icon: "mdi:volume-high" }], ["switch.trommelbeleuchtung", "Trommelbeleuchtung", "on", { icon: "mdi:lightbulb-outline" }],
+    ["switch.eco", "EcoManagement", "on", { icon: "mdi:leaf" }], ["switch.neu", "Etwas <i>Neues</i>", "off", { icon: "mdi:unbekannt" }],
+    ["number.trockengrad", "Trockengrad", "3", { icon: "mdi:tumble-dryer", min: 1, max: 5, step: 1, mode: "slider" }], ["number.helligkeit", "Helligkeit", "2", { icon: "mdi:brightness-6", min: 1, max: 4, step: 1, mode: "slider" }],
+    ["select.blickwinkel", "Blickwinkel", "von unten auf Display", { icon: "mdi:eye-outline", options: ["von oben auf Display", "von unten auf Display"] }],
+    ["sensor.energie", "Energie", "312.4", { device_class: "energy", unit_of_measurement: "kWh" }, "energy"], ["sensor.energie_programm", "Energie letztes Programm", "0.4", { device_class: "energy", unit_of_measurement: "kWh" }, "energy_program"],
+    ["sensor.gesamt", "Gesamtverbrauch", "312 kWh", { icon: "mdi:leaf" }], ["button.gesamt", "Gesamtverbrauch: Löschen", "unknown", { icon: "mdi:leaf" }],
+    ["select.programm", "Programm wählen", "unknown", { options: ["Baumwolle", "Feines"] }, "program_select"], ["number.aufschub", "Startaufschub", "0", { min: 0, max: 24, step: 1, mode: "box", unit_of_measurement: "h" }, "start_delay"], ["button.senden", "An Gerät senden", "unknown", {}, "send_program"],
+    ["sensor.status", "Status", "crease", {}, "status"], ["binary_sensor.fehler", "Fehler", "off", { codes: [] }, "errors"], ["sensor.home", "V-ZUG-Home", "operate", {}, "zh_mode"], ["sensor.cloud", "Cloud-Verbindung", "connected", {}, "cloud"],
+    ["update.software", "Software", "off", { installed_version: "1.2.3", in_progress: false }, "firmware"], ["button.suchen", "Nach Updates suchen", "unknown", {}, "check_update"], ["button.neu", "Jetzt aktualisieren", "unknown", {}, "refresh"],
+  ];
+  const SHOWN = { on: "Ein", off: "Aus", operate: "Bedienen und anzeigen", display: "Nur anzeigen", connected: "Verbunden" };
   // Zustand des nachgestellten Servers; Tests ändern ihn und rufen __publish
-  const server = (window.__server = { devices, routines: params.get("routines") === "0" ? [] : [EXAMPLE], rev: 1, calls: [], subscribers: new Set(), fail: {} });
+  const server = (window.__server = { devices, routines: params.get("routines") === "0" ? [] : [EXAMPLE], rev: 1, calls: [], subscribers: new Set(), fail: {}, language: params.get("lang") || "de", registry: {}, states: { "sun.sun": { state: "above_horizon", attributes: { friendly_name: "Sonne" } }, "input_boolean.ferien": { state: "off", attributes: { friendly_name: "Ferien" } } } });
+  for (const [id, name, state, attributes, key] of ENTITIES) {
+    server.registry[id] = { entity_id: id, name, platform: "vzug_panel", device_id: "d2", translation_key: key };
+    server.states[id] = { entity_id: id, state, attributes: { friendly_name: `Tumbler ${name}`, ...attributes } };
+  }
+  // Wie Home Assistant: bei jeder Änderung ein neues hass, das Verzeichnis bleibt dasselbe Objekt
+  window.__state = (id, state, attributes = {}) => {
+    server.states = { ...server.states, [id]: { ...server.states[id], state, attributes: { ...server.states[id].attributes, ...attributes } } };
+    window.__panel.hass = window.__hass(server.language);
+  };
   window.__publish = () => {
     const none = window.__case !== "devices";
     for (const send of server.subscribers) send(structuredClone({ devices: none ? [] : server.devices, routines: server.routines, rev: server.rev }));
@@ -44,6 +66,7 @@
   const answers = {
     choices: () => ({ notify: ["notify.familie", "notify.mobile_app_anna", "notify.mobile_app_ben"], players: entity("media_player", ["Bad", "Kueche"]), visits: [{ id: "binary_sensor.flur", name: "Bewegung Flur", kind: "motion" }, { id: "binary_sensor.waschkueche", name: "Tür Waschküche", kind: "door" }], sounds: ["bell", "chime", "marimba", "pip"],
       actions: { light: { services: TURN, entities: entity("light", ["Bad", "Esstisch", "Flur", "Garten", "Keller", "Kueche", "Lese", "Stube", "Treppe", "Waschkueche"]) }, scene: { services: ["turn_on"], entities: entity("scene", ["Abend"]) } } }),
+    save_order: (m) => { const own = m.device_ids.map((id) => server.devices.find((d) => d.id === id)); server.devices = server.devices.map((d) => (m.device_ids.includes(d.id) ? own.shift() : d)); },
     save_device: (m) => { server.devices.find((d) => d.id === m.device_id).options = m.options; },
     save_routine: (m) => {
       if (m.rev !== server.rev) throw { code: "conflict", message: "conflict" };
@@ -67,7 +90,15 @@
   };
   window.__hass = (language) => ({
     locale: { language, time_format: "language" }, language, dockedSidebar: "docked", kioskMode: false, config: { time_zone: "Europe/Zurich" }, connection,
-    states: { "sun.sun": { state: "above_horizon", attributes: { friendly_name: "Sonne" } }, "input_boolean.ferien": { state: "off", attributes: { friendly_name: "Ferien" } } },
+    states: server.states, entities: server.registry,
+    formatEntityState: (s, value = s.state) => `${SHOWN[value] || value}${s.attributes.unit_of_measurement ? ` ${s.attributes.unit_of_measurement}` : ""}`,
+    async callService(domain, service, data = {}, target, notify) {
+      server.calls.push({ type: "vzug_panel/service", service: `${domain}.${service}`, data: { ...data }, id: target.entity_id, notify });
+      await new Promise((ok) => setTimeout(ok, 30));
+      if (server.fail.service) throw server.fail.service;
+      const next = { turn_on: "on", turn_off: "off", set_value: String(data.value), select_option: data.option }[service];
+      if (next) window.__state(target.entity_id, next);
+    },
     async callWS(msg) {
       const name = msg.type.replace("vzug_panel/", "");
       server.calls.push(structuredClone(msg));

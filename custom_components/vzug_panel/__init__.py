@@ -20,7 +20,7 @@ from .panel import async_register_panel, async_remove_panel
 from .sounds import SoundView
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.UPDATE]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -73,6 +73,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: VZugConfigEntry) -> bool
     manager.tracker.async_rebuild()
     entry.async_on_unload(appliance.async_add_listener(lambda: manager.tracker.async_evaluate(appliance.device_id)))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    async def load_rest() -> None:
+        # Im Hintergrund: Home Assistant soll beim Start nicht darauf warten. Die Entitäten kommen dazu, sobald sie bekannt sind
+        await appliance.updates.async_refresh()
+        await appliance.options.async_refresh()
+
+    entry.async_create_background_task(hass, load_rest(), f"{DOMAIN} options")
     _drop_old_entry(hass)
     return True
 
@@ -96,7 +103,7 @@ async def _async_register_device(hass: HomeAssistant, entry: ConfigEntry, applia
     known = bool(registry.async_get_devices(identifiers={(DOMAIN, mac)}))
     device = registry.async_get_or_create(
         config_entry_id=entry.entry_id, identifiers={(DOMAIN, mac)}, connections=connections, manufacturer="V-ZUG", name=meta.name or meta.model or "V-ZUG",
-        model=meta.model or None, sw_version=appliance.firmware,
+        model=meta.model or None, sw_version=appliance.version,
     )
     appliance.device_id = device.id
     if known:

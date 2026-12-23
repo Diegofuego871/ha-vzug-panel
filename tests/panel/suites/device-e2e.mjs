@@ -1,0 +1,79 @@
+// Fenster "Gerät": zeigt und bedient die Entitäten von Home Assistant; Fehler, Rückfragen, Nachführen.
+import { calls, check, done, launch, open, outDir, overflow, tooSmall } from "../lib.mjs";
+
+const browser = await launch();
+for (const mobile of [false, true]) {
+  const where = mobile ? "Handy" : "Desktop";
+  const p = await open(browser, { mobile, theme: mobile ? "dark" : "light" });
+  const dlg = p.frame.locator(".vz-dlg").first();
+  const row = (id) => dlg.locator(`[data-entity="${id}"]`);
+  const services = () => calls(p.page, "service");
+  await p.frame.locator('[aria-label="Tumbler: Gerät"]').click();
+  await dlg.waitFor();
+  const groups = await dlg.locator(".vz-cols").evaluate((el) => [...el.querySelectorAll("h3")].map((title) => `${title.textContent}: ${title.nextElementSibling.children.length}`).join());
+  check(`${where}: Gruppen`, groups === "Einstellungen am Gerät: 8,Programm: 3,Verbrauch: 4,Gerät: 4", groups);
+  check(`${where}: Name nie als HTML`, (await row("switch.neu").locator("b").textContent()) === "Etwas <i>Neues</i>");
+  check(`${where}: Werte wie in Home Assistant`, (await row("sensor.energie").locator(".vz-val").textContent()) === "312.4 kWh" && (await row("sensor.home").locator(".vz-val").textContent()) === "Bedienen und anzeigen");
+  check(`${where}: kein Hinweis ohne Grund`, !(await dlg.locator(".vz-notice").isVisible()));
+  check(`${where}: nichts ragt hinaus`, !(await overflow(p.frame)), await overflow(p.frame));
+  check(`${where}: Bedienelemente gross genug`, !(await tooSmall(p.frame)), await tooSmall(p.frame));
+  await p.page.screenshot({ path: `${outDir}device-${mobile ? "mobile" : "desktop"}.png` });
+
+  await row("switch.kindersicherung").locator("button").click();
+  await row("number.trockengrad").locator("input").fill("5");
+  await row("select.blickwinkel").locator("select").selectOption("von oben auf Display");
+  await row("select.programm").locator("select").selectOption("Feines");
+  await row("number.aufschub").locator("input").fill("99");
+  await row("number.aufschub").locator("input").blur();
+  await p.page.waitForTimeout(80);
+  const sent = (await services()).map((c) => `${c.service} ${c.id} ${JSON.stringify(c.data)} ${c.notify}`).join("|");
+  check(`${where}: ruft die Dienste der Entitäten auf`, sent === ['switch.turn_on switch.kindersicherung {} false', 'number.set_value number.trockengrad {"value":5} false', 'select.select_option select.blickwinkel {"option":"von oben auf Display"} false',
+    'select.select_option select.programm {"option":"Feines"} false', 'number.set_value number.aufschub {"value":24} false'].join("|"), sent);
+
+  // Am Gerät oder durch eine Automatisierung geändert
+  await p.page.evaluate(() => { window.__state("switch.tastenton", "off"); window.__state("number.helligkeit", "4"); });
+  check(`${where}: führt Änderungen von aussen nach`, (await row("switch.tastenton").locator("button").getAttribute("aria-checked")) === "false" && (await row("number.helligkeit").locator(".vz-val").textContent()) === "4");
+
+  await p.page.evaluate(() => { window.__server.fail.service = { code: "home_assistant_error", message: "Interner Text", translation_domain: "vzug_panel", translation_key: "refused" }; });
+  await row("switch.kindersicherung").locator("button").click();
+  await p.frame.locator(".vz-toast").getByText("Das Gerät lehnt das ab").waitFor();
+  check(`${where}: abgelehnt springt zurück`, (await row("switch.kindersicherung").locator("button").getAttribute("aria-checked")) === "true");
+  await p.page.evaluate(() => { window.__server.fail = {}; window.__server.calls = []; });
+
+  const ask = p.frame.locator(".vz-dlg.vz-small");
+  await row("button.gesamt").getByText("Löschen").click();
+  await ask.getByText("Abbrechen").click();
+  check(`${where}: Löschen fragt zuerst`, !(await services()).length);
+  await row("button.gesamt").getByText("Löschen").click();
+  await ask.getByText("Löschen", { exact: true }).click();
+  await row("update.software").getByText("Suchen").click();
+  await dlg.getByText("Neu lesen").click();
+  await p.page.waitForTimeout(80);
+  check(`${where}: Knöpfe`, (await services()).map((c) => c.id).join() === "button.gesamt,button.suchen,button.neu", JSON.stringify(await services()));
+
+  await p.page.evaluate(() => window.__state("update.software", "on"));
+  check(`${where}: neue Software`, (await row("update.software").locator(".vz-val").textContent()) === "1.2.3, neuere verfügbar" && !(await row("update.software").getByText("Suchen").isVisible()));
+  await row("update.software").getByText("Installieren").click();
+  await ask.getByText("Installieren", { exact: true }).click();
+  await p.page.evaluate(() => window.__state("update.software", "on", { in_progress: true, update_percentage: 40 }));
+  check(`${where}: Fortschritt`, (await row("update.software").locator(".vz-val").textContent()) === "Wird installiert: 40 %" && (await services()).at(-1).service === "update.install");
+
+  await p.page.evaluate(() => window.__state("sensor.home", "display"));
+  check(`${where}: Hinweis, wenn das Gerät nichts annimmt`, (await dlg.locator(".vz-notice").textContent()).startsWith("V-ZUG-Home steht am Gerät nicht auf"));
+  await p.page.evaluate(() => {
+    for (const id of Object.keys(window.__server.registry)) window.__state(id, "unavailable");
+    window.__server.devices[1].reachable = false;
+    window.__publish();
+  });
+  check(`${where}: nicht erreichbar sperrt alles`, (await dlg.locator(".vz-notice").textContent()).startsWith("Das Gerät ist nicht erreichbar") && !(await dlg.locator(".vz-set :is(button, input, select):enabled:visible").count()));
+  check(`${where}: Verweis auf Home Assistant`, (await dlg.locator(".vz-more").getAttribute("href")) === "/config/devices/device/d2");
+  await dlg.getByText("Schliessen", { exact: true }).click();
+
+  // Ein Gerät ohne Einstellungen, etwa eine AdoraWash V4000
+  await p.frame.locator(".vz-tile").first().locator('[title="Gerät"]').click();
+  check(`${where}: Gerät ohne Einstellungen`, (await dlg.locator(".vz-why").textContent()).startsWith("Dieses Gerät bietet keine Einstellungen an"));
+  check(`${where}: keine Fehler in der Konsole`, !p.errors.length, p.errors.join("; "));
+  await p.ctx.close();
+}
+await browser.close();
+done();

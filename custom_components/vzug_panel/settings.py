@@ -152,6 +152,7 @@ class Settings:
         self._lock = asyncio.Lock()
         self.devices: dict[str, dict[str, Any]] = {}
         self.routines: list[dict[str, Any]] = []
+        self.order: list[str] = []
         self.rev = 0
         self.on_change: CALLBACK_TYPE = lambda: None
 
@@ -159,6 +160,7 @@ class Settings:
         """Jeden Eintrag einzeln prüfen: ein beschädigter fällt weg, der Rest bleibt."""
         data = await self._store.async_load() or {}
         self.rev = data.get("rev", 0) if isinstance(data.get("rev"), int) else 0
+        self.order = [item for item in data.get("order") or [] if isinstance(item, str)]
         for key, value in (data.get("devices") or {}).items():
             try:
                 self.devices[key] = DEVICE(value)
@@ -173,15 +175,21 @@ class Settings:
     def device(self, device_id: str) -> dict[str, Any]:
         return self.devices.get(device_id) or DEVICE({})
 
-    async def _save(self, devices: dict[str, Any], routines: list[dict[str, Any]], rev: int) -> None:
+    async def _save(self, devices: dict[str, Any], routines: list[dict[str, Any]], rev: int, order: list[str] | None = None) -> None:
+        order = self.order if order is None else order
         # Erst schreiben, dann übernehmen: scheitert das Schreiben, gilt weiter der alte Stand
-        await self._store.async_save({"rev": rev, "devices": devices, "routines": routines})
-        self.devices, self.routines, self.rev = devices, routines, rev
+        await self._store.async_save({"rev": rev, "order": order, "devices": devices, "routines": routines})
+        self.devices, self.routines, self.rev, self.order = devices, routines, rev, order
         self.on_change()
 
     async def async_save_device(self, device_id: str, options: dict[str, Any]) -> None:
         async with self._lock:
             await self._save({**self.devices, device_id: options}, self.routines, self.rev)
+
+    async def async_save_order(self, device_ids: list[str]) -> None:
+        """Reihenfolge der Kacheln eines Bereichs. Die anderen Bereiche behalten ihre."""
+        async with self._lock:
+            await self._save(self.devices, self.routines, self.rev, [*(item for item in self.order if item not in device_ids), *device_ids])
 
     async def async_take_over(self, old: str, new: str) -> None:
         """Einstellungen und Routinen eines Geräts unter neuer Kennung weiterführen, falls es dort noch keine gibt."""

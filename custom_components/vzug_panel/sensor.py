@@ -1,54 +1,99 @@
-"""Sensoren je Gerät: für Dashboards und Automatisierungen ausserhalb des Panels."""
+"""Sensoren je Gerät: für Dashboards und Automatisierungen, auch ausserhalb des Panels."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfVolume
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DATA_MANAGER, DOMAIN, SIGNAL_CHANGED
-from .coordinator import Appliance, Readings, VZugConfigEntry
+from .const import DATA_MANAGER, SIGNAL_CHANGED
+from .coordinator import Appliance, Readings, Updates, VZugConfigEntry
+from .entity import OptionEntity, VZugEntity, async_add_options, async_add_when
 from .tracker import CREASING, DONE, IDLE, RUNNING, parse
 
 PARALLEL_UPDATES = 0
+DIAGNOSTIC = EntityCategory.DIAGNOSTIC
+ZH_MODES = ("off", "display", "operate")
+PROGRAM_STATES = ("active", "paused", "timed", "selected", "idle", "locked")
+
+type Value = str | float | datetime | None
 
 
 @dataclass(frozen=True, kw_only=True)
 class Description(SensorEntityDescription):
-    value: Callable[[dict[str, Any], Readings], str | float | datetime | None]
+    value: Callable[[dict[str, Any], Readings], Value]
+    part: tuple[str, str] | None = None
+    """Teil von "getEcoInfo": den Sensor gibt es erst, wenn das Gerät ihn meldet"""
 
 
-def _total(part: str) -> Callable[[dict[str, Any], Readings], float | None]:
+def _usage(key: str, part: str, item: str) -> Description:
     def read(cycle: dict[str, Any], readings: Readings) -> float | None:
-        values = readings.eco.get(part)
-        total = values.get("total") if isinstance(values, dict) else None
-        return total if isinstance(total, int | float) else None
+        value = (readings.eco.get(part) or {}).get(item)
+        return value if isinstance(value, int | float) else None
 
-    return read
+    energy = part == "energy"
+    return Description(
+        key=key, translation_key=key, part=(part, item), value=read,
+        device_class=SensorDeviceClass.ENERGY if energy else SensorDeviceClass.WATER,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR if energy else UnitOfVolume.LITERS,
+        # Nur der Zähler gehört in die Langzeitstatistik; Durchschnitt und letztes Programm sind keine Zähler
+        state_class=SensorStateClass.TOTAL_INCREASING if item == "total" else None,
+        entity_category=None if item == "total" else DIAGNOSTIC,
+        suggested_display_precision=1,
+    )
+
+
+def _start(cycle: dict[str, Any], readings: Readings) -> datetime | None:
+    """Beginn eines vorgewählten Programms; das Gerät meldet Sekunden ab der Abfrage."""
+    delay = (readings.selected or {}).get("starttime")
+    seconds = (delay.get("act") or delay.get("set")) if isinstance(delay, dict) else None
+    return (readings.read_at + timedelta(seconds=seconds)).replace(second=0, microsecond=0) if readings.read_at and isinstance(seconds, int | float) and seconds > 0 else None
+
+
+def _level(key: str, item: str) -> Description:
+    def read(cycle: dict[str, Any], readings: Readings) -> str | float | None:
+        value = (readings.selected or {}).get(item)
+        if isinstance(value, dict):
+            value = value.get("act", value.get("set"))
+        return value if isinstance(value, str | int | float) and not isinstance(value, bool) else None
+
+    return Description(key=key, translation_key=key, entity_category=DIAGNOSTIC, value=read)
 
 
 SENSORS = (
     Description(key="status", translation_key="status", device_class=SensorDeviceClass.ENUM, options=[IDLE, RUNNING, CREASING, DONE], value=lambda c, r: c["phase"]),
     Description(key="program", translation_key="program", value=lambda c, r: c["program"] if c["phase"] != IDLE else None),
     Description(key="end", translation_key="end", device_class=SensorDeviceClass.TIMESTAMP, value=lambda c, r: parse(c["end"]) if c["phase"] == RUNNING else None),
-    Description(key="message", translation_key="message", entity_category=EntityCategory.DIAGNOSTIC, value=lambda c, r: r.note[:255] if r.note else None),
+    Description(key="message", translation_key="message", entity_category=DIAGNOSTIC, value=lambda c, r: r.note[:255] if r.note else None),
     Description(
-        key="energy", translation_key="energy", device_class=SensorDeviceClass.ENERGY, state_class=SensorStateClass.TOTAL_INCREASING,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, value=_total("energy"),
+        key="zh_mode", translation_key="zh_mode", device_class=SensorDeviceClass.ENUM, options=list(ZH_MODES), entity_category=DIAGNOSTIC,
+        value=lambda c, r: ZH_MODES[r.zh_mode] if r.zh_mode is not None else None,
     ),
+    _usage("energy", "energy", "total"),
+    _usage("energy_program", "energy", "program"),
+    _usage("energy_average", "energy", "average"),
+    _usage("energy_last_month", "energy", "lastMonth"),
+    _usage("energy_last_year", "energy", "lastYear"),
+    _usage("water", "water", "total"),
+    _usage("water_program", "water", "program"),
+    _usage("water_average", "water", "average"),
+)
+PROGRAM = (
     Description(
-        key="water", translation_key="water", device_class=SensorDeviceClass.WATER, state_class=SensorStateClass.TOTAL_INCREASING,
-        native_unit_of_measurement=UnitOfVolume.LITERS, value=_total("water"),
+        key="program_state", translation_key="program_state", device_class=SensorDeviceClass.ENUM, options=list(PROGRAM_STATES), entity_category=DIAGNOSTIC,
+        value=lambda c, r: r.state if r.state in PROGRAM_STATES else "idle",
     ),
+    Description(key="program_start", translation_key="program_start", device_class=SensorDeviceClass.TIMESTAMP, entity_category=DIAGNOSTIC, value=_start),
+)
+LEVELS = (
+    _level("fill_level_a", "fillLevelA"), _level("fill_level_b", "fillLevelB"), _level("optidos_level_a", "optidosLevelA"), _level("optidos_level_b", "optidosLevelB"),
 )
 
 
@@ -59,7 +104,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VZugConfigEntry, async_a
     @callback
     def add() -> None:
         # Einen Zähler gibt es erst, wenn das Gerät ihn meldet: ein Tumbler hat kein Wasser, andere senden im Ruhezustand nichts
-        ready = [item for item in waiting if item.key not in ("energy", "water") or item.key in appliance.data.eco]
+        ready = [item for item in waiting if item.part is None or item.part[1] in (appliance.data.eco.get(item.part[0]) or {})]
         for item in ready:
             waiting.remove(item)
         if ready:
@@ -67,19 +112,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: VZugConfigEntry, async_a
 
     add()
     entry.async_on_unload(appliance.async_add_listener(add))
+    assert appliance.meta
+    program = (*PROGRAM, *(LEVELS if appliance.meta.kind == "WA" else ()))
+    async_add_when(entry, appliance.options, lambda: bool(appliance.programs), lambda: async_add_entities(Sensor(appliance, item) for item in program))
+    async_add_when(entry, appliance.updates, lambda: bool(appliance.updates.data.cloud), lambda: async_add_entities([Cloud(appliance)]))
+    async_add_options(entry, async_add_entities, lambda o: o.type == "status" or (not o.alterable and o.type in ("range", "selection")), OptionSensor)
 
 
-class Sensor(CoordinatorEntity[Appliance], SensorEntity):
+class Sensor(VZugEntity[Appliance], SensorEntity):
     entity_description: Description
-    _attr_has_entity_name = True
 
     def __init__(self, appliance: Appliance, description: Description) -> None:
-        super().__init__(appliance)
-        assert appliance.meta
-        mac = dr.format_mac(appliance.meta.mac)
+        super().__init__(appliance, appliance, description.key)
         self.entity_description = description
-        self._attr_unique_id = f"{mac}-{description.key}"
-        self._attr_device_info = dr.DeviceInfo(identifiers={(DOMAIN, mac)})
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -91,7 +136,26 @@ class Sensor(CoordinatorEntity[Appliance], SensorEntity):
         self.async_write_ha_state()
 
     @property
-    def native_value(self) -> str | float | datetime | None:
+    def native_value(self) -> Value:
         manager = self.hass.data.get(DATA_MANAGER)
-        cycle = manager.tracker.cycles.get(self.coordinator.device_id) if manager else None
-        return self.entity_description.value(cycle, self.coordinator.data) if cycle else None
+        cycle = manager.tracker.cycles.get(self.appliance.device_id) if manager else None
+        return self.entity_description.value(cycle, self.appliance.data) if cycle else None
+
+
+class Cloud(VZugEntity[Updates], SensorEntity):
+    _attr_translation_key = "cloud"
+    _attr_entity_category = DIAGNOSTIC
+
+    def __init__(self, appliance: Appliance) -> None:
+        super().__init__(appliance, appliance.updates, "cloud")
+
+    @property
+    def native_value(self) -> str | None:
+        cloud = self.coordinator.data.cloud
+        return "disabled" if cloud.get("enabled") is False else str(cloud["status"])[:255] if cloud.get("status") else None
+
+
+class OptionSensor(OptionEntity, SensorEntity):
+    @property
+    def native_value(self) -> str | None:
+        return self.option.value[:255] if self.option and self.option.value else None

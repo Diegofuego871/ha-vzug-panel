@@ -70,7 +70,10 @@ class Manager:
     @callback
     def snapshot(self) -> dict[str, Any]:
         devices = []
-        for key, machine in self.tracker.machines.items():
+        # Eigene Reihenfolge innerhalb des Bereichs; was noch nie geordnet wurde, folgt danach
+        machines, own, places = self.tracker.machines, self.settings.order, list(dict.fromkeys(m.area_id for m in self.tracker.machines.values()))
+        for key in sorted(machines, key=lambda k: (places.index(machines[k].area_id), own.index(k) if k in own else len(own))):
+            machine = machines[key]
             cycle = self.tracker.cycles[key]
             devices.append(
                 {

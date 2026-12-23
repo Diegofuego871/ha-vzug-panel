@@ -16,13 +16,13 @@ export const STYLES = `
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:disabled { opacity: .5; cursor: default; }
 h1, h2, h3, p { margin: 0; }
 svg { display: block; }
 b { font-weight: 600; }
-:is(button, a, input):focus-visible { outline: 2px solid var(--vz-accent); outline-offset: 2px; }
+:is(button, a, input, select):focus-visible { outline: 2px solid var(--vz-accent); outline-offset: 2px; }
 .vz-i { flex: none; display: block; }
 .vz-sub { color: var(--vz-muted); font-size: 13px; }
 .vz-tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -65,6 +65,37 @@ b { font-weight: 600; }
 .vz-small-unit { margin-left: 6px; color: var(--vz-muted); font-size: 14px; font-weight: 500; letter-spacing: 0; }
 .vz-notice { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, #d97706 14%, var(--vz-card)); }
 .vz-paused .vz-drum { opacity: .75; }
+
+/* Bereiche und Ordnen */
+.vz-frame { padding: 10px 14px 14px; border: 1.5px solid var(--vz-line); border-radius: 26px; }
+section + .vz-frame { margin-top: 18px; }
+.vz-fh { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 4px 6px; }
+.vz-fh h2 { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.vz-grid { position: relative; }
+.vz-content:not(.vz-ordering) .vz-move, .vz-ordering .vz-tl .vz-ib:not(.vz-move) { display: none; }
+.vz-ordering .vz-frame { border: 2px dashed color-mix(in srgb, var(--vz-accent) 55%, transparent); padding: 9.5px 13.5px 13.5px; }
+.vz-ordering .vz-tile > .vz-btn { pointer-events: none; opacity: .5; }
+.vz-move { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vz-tile.vz-lift { position: relative; z-index: 3; box-shadow: 0 18px 40px rgba(0, 0, 0, .35); }
+.vz-lift .vz-move { cursor: grabbing; }
+.vz-sorting::before { content: ""; position: absolute; left: var(--h-left); top: var(--h-top); width: var(--h-width); height: var(--h-height); border: 2px dashed var(--vz-accent); border-radius: 22px; background: color-mix(in srgb, var(--vz-accent) 10%, transparent); }
+
+/* Fenster "Gerät" */
+.vz-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; }
+.vz-cols h3 { margin-top: 20px; }
+.vz-cols > div > h3:first-child { margin-top: 4px; }
+.vz-set { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--vz-line); }
+.vz-set:last-child { border-bottom: 0; }
+.vz-set > b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.vz-val { min-width: 0; color: var(--vz-muted); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vz-set > .vz-val { max-width: 60%; }
+.vz-num { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vz-num input[type="range"] { width: 130px; height: 44px; margin: 0; accent-color: var(--vz-accent); }
+.vz-num input[type="number"] { width: 72px; height: 44px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); text-align: center; font-size: 16px; }
+.vz-select { min-width: 0; max-width: 55%; min-height: 44px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); font-size: 16px; text-overflow: ellipsis; }
+.vz-set :is(input, select, .vz-tg):disabled { opacity: .45; }
+.vz-more { margin-top: 12px; }
+.vz-db .vz-notice { margin-bottom: 12px; }
 
 /* Bewegung: eigener Schalter je Maschine */
 .vz-spin { transform-box: view-box; transform-origin: 100px 100px; }
@@ -180,6 +211,11 @@ b { font-weight: 600; }
   .vz-df .vz-btn { flex: 1; }
   .vz-df .vz-left { flex: 1 0 100%; }
   .vz-two { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .vz-cols { grid-template-columns: minmax(0, 1fr); }
+  .vz-cols > div + div > h3:first-child { margin-top: 20px; }
+  .vz-frame { padding: 6px 10px 10px; }
+  .vz-ordering .vz-frame { padding: 5.5px 9.5px 9.5px; }
+  .vz-num input[type="range"] { width: 104px; }
   .vz-prev { position: static; }
   .vz-seg button { flex-direction: column; gap: 2px; min-height: 52px; font-size: 12px; }
   .vz-flow > .vz-step[data-step] > .vz-acts, .vz-flow > .vz-step[data-id] > .vz-acts { width: 100%; justify-content: flex-end; gap: 14px; }

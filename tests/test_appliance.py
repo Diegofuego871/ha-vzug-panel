@@ -74,8 +74,9 @@ async def test_sleeping_appliance_is_left_alone(hass: HomeAssistant, freezer) ->
     device = Appliance(hass)
     await device.setup()
     await device.standby()
+    await advance(hass, freezer, 15)  # die Einstellungen werden beim Einschlafen noch einmal gelesen
     device.calls.clear()
-    await advance(hass, freezer, 240)
+    await advance(hass, freezer, 180)
     assert set(device.calls) == {"ai getLastPUSHNotifications"}
     await advance(hass, freezer, 120)
     assert device.calls.count("ai getDeviceStatus") == 1
@@ -106,7 +107,8 @@ async def test_unknown_program_command_is_not_asked_again(hass: HomeAssistant, f
     await device.setup()
     await device.run()
     await device.poll(3)
-    assert device.calls.count("hh getProgram") == 1
+    # Einmal beim Zustand, einmal beim Lesen der wählbaren Programme
+    assert device.calls.count("hh getProgram") == 2
 
 
 async def test_end_does_not_jitter(hass: HomeAssistant, freezer) -> None:
