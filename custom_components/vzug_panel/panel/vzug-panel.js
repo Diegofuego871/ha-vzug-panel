@@ -20,7 +20,9 @@ class VZugPanel extends HTMLElement {
     this._add = h("a", { class: "vz-ib vz-add", href: ADD_URL, target: "_top", hidden: true }, icon("plus"));
     this._order = iconButton("order", "", () => this._setOrdering(true), { extra: "vz-order", hidden: true });
     this._ready = button("", { iconName: "check", primary: true, extra: "vz-ready", hidden: true, onclick: () => this._setOrdering(false) });
-    this._title = h("h1");
+    this._name = h("span", { class: "vz-logo", onclick: () => this._tapName() });
+    this._title = h("h1", {}, this._name);
+    this._taps = [];
     this._content = h("main", { class: "vz-content" });
     this._sorter = sorter(this._content, (tiles) => this._saveOrder(tiles));
     const style = document.createElement("style");
@@ -76,7 +78,21 @@ class VZugPanel extends HTMLElement {
     if (this._hass) this._subscribe();
   }
 
+  // Dreimal schnell auf den Schriftzug: Easter Egg (egg.js)
+  async _tapName() {
+    const now = performance.now();
+    this._taps = [...this._taps.filter((at) => now - at < 1200), now];
+    if (this._taps.length < 3 || this._egg || this._ordering || !this._data) return;
+    this._taps = [];
+    this._egg = () => {};
+    const { startEgg } = await import(`./egg.js${V}`);
+    const { t } = this._ctx;
+    if (this.isConnected) this._egg = startEgg({ root: this.shadowRoot, content: this._content, name: "V-ZUG Panel", version: t("version", { version: this._data.version }), onEnd: () => { this._egg = null; } });
+    else this._egg = null;
+  }
+
   disconnectedCallback() {
+    this._egg?.();
     this._sorter.cancel();
     clearInterval(this._clock);
     clearTimeout(this._retry);
@@ -111,7 +127,7 @@ class VZugPanel extends HTMLElement {
     const hass = this._hass;
     if (!hass) return;
     const { t } = this._ctx;
-    this._title.textContent = t("title");
+    this._name.textContent = t("title");
     for (const [el, key] of [[this._menu, "menu"], [this._order, "order"], [this._add, "connect"], [this._routines, "routines"]]) {
       el.setAttribute("aria-label", t(key));
       el.title = t(key);

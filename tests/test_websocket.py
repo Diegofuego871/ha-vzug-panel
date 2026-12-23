@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -12,6 +14,8 @@ from custom_components.vzug_panel.const import DATA_MANAGER
 from custom_components.vzug_panel.settings import DEVICE
 
 from .common import Appliance, advance, record
+
+MANIFEST = Path(__file__).parents[1] / "custom_components/vzug_panel/manifest.json"
 
 
 async def ask(client, command: str, **values: Any) -> dict[str, Any]:
@@ -61,7 +65,7 @@ async def test_own_name(hass: HomeAssistant, setup, hass_ws_client) -> None:
 async def test_no_appliance_yet(hass: HomeAssistant, entry, hass_ws_client) -> None:
     client = await hass_ws_client(hass)
     await ask(client, "subscribe")
-    assert (await client.receive_json())["event"] == {"devices": [], "routines": [], "rev": 0}
+    assert (await client.receive_json())["event"] == {"devices": [], "routines": [], "rev": 0, "version": json.loads(MANIFEST.read_text())["version"]}
 
 
 async def test_not_loaded(hass: HomeAssistant, entry, hass_ws_client) -> None:

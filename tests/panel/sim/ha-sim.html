@@ -64,7 +64,7 @@
   };
   window.__publish = () => {
     const none = window.__case !== "devices";
-    for (const send of server.subscribers) send(structuredClone({ devices: none ? [] : server.devices.map((d) => ({ ...d, ha_name: d.name, name: d.options.name || d.name })), routines: server.routines, rev: server.rev }));
+    for (const send of server.subscribers) send(structuredClone({ devices: none ? [] : server.devices.map((d) => ({ ...d, ha_name: d.name, name: d.options.name || d.name })), routines: server.routines, rev: server.rev, version: "9.8.7" }));
   };
   const entity = (domain, names) => names.map((name) => ({ id: `${domain}.${name.toLowerCase().replaceAll(" ", "_")}`, name }));
   const TURN = ["turn_on", "turn_off", "toggle"];

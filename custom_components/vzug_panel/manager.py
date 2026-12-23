@@ -21,8 +21,8 @@ _CYCLE_KEYS = ("phase", "program", "start", "end", "finished", "energy", "water"
 
 
 class Manager:
-    def __init__(self, hass: HomeAssistant) -> None:
-        self.hass = hass
+    def __init__(self, hass: HomeAssistant, version: str) -> None:
+        self.hass, self.version = hass, version
         self.settings = Settings(hass)
         self.tracker = Tracker(hass, self.async_changed)
         self.log = Log(hass, self.tracker)
@@ -92,4 +92,4 @@ class Manager:
                     "options": self.settings.device(key),
                 }
             )
-        return {"devices": devices, "routines": self.settings.routines, "rev": self.settings.rev}
+        return {"devices": devices, "routines": self.settings.routines, "rev": self.settings.rev, "version": self.version}

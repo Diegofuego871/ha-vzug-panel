@@ -2,7 +2,7 @@
 
 Stand 2026-12-23, alle Daten erfunden, gezeichnet mit dem echten Panel. Bewegt als GIF (Telefon, dunkel, 390 × 844, 20 Bilder je Sekunde), dazu das Ende als Standbild (Desktop, hell).
 
-Wunsch des Nutzers: dreimal auf den Schriftzug "V-ZUG" tippen, alle Maschinen drehen sehr schnell, nach 3 bis 4 Sekunden erscheint vor mattiertem Hintergrund ein Fenster mit dem Namen der Integration und ihrer Version. Noch nicht entschieden.
+Wunsch des Nutzers: dreimal auf den Schriftzug "V-ZUG" tippen, alle Maschinen drehen sehr schnell, nach 3 bis 4 Sekunden erscheint vor mattiertem Hintergrund ein Fenster mit dem Namen der Integration und ihrer Version. **Entscheid des Nutzers: Variante C**, gebaut in 0.9.0 (`panel/egg.js`).
 
 | Variante | Empfehlung |
 |---|---|

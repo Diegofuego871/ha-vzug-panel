@@ -2,6 +2,16 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.9.0] - 2026-12-23
+
+### Added
+
+- A little surprise in the panel. Three quick taps in the right place will find it.
+
+### Changed
+
+- The three buttons on each tile are larger and further apart. On narrow phones they stay a little smaller, so that the name keeps its line.
+
 ## [0.8.0] - 2026-12-23
 
 ### Added

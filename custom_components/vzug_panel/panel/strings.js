@@ -2,6 +2,7 @@
 export const STRINGS = {
   en: {
     title: "V-ZUG",
+    version: "Version {version}",
     menu: "Open menu",
     close: "Close",
     cancel: "Cancel",
@@ -355,6 +356,7 @@ export const STRINGS = {
   },
   de: {
     title: "V-ZUG",
+    version: "Version {version}",
     menu: "Menü öffnen",
     close: "Schliessen",
     cancel: "Abbrechen",

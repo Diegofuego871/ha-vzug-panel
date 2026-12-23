@@ -9,6 +9,7 @@ from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from . import log, settings, tracker, websocket_api
 from .api import Client
@@ -34,7 +35,7 @@ async def _async_manager(hass: HomeAssistant) -> Manager:
     """Ein Verwalter und ein Panel für alle Geräte; mehrere Einträge starten gleichzeitig."""
     async with hass.data[DATA_LOCK]:
         if DATA_MANAGER not in hass.data:
-            manager = Manager(hass)
+            manager = Manager(hass, str((await async_get_integration(hass, DOMAIN)).version))
             await manager.async_start()
             hass.data[DATA_MANAGER] = manager
             await async_register_panel(hass)

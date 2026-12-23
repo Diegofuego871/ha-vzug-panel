@@ -86,3 +86,4 @@ Alarmageddon 1 fragt nach weiteren Sprachen: Texte von Anfang an in einer Datei 
 | Schweizer Waschküche: Maschine am Wandschalter aus, stundenlang nicht im Netz. Start von Home Assistant 26 bis 55 s verzögert | "Ausgeschaltet" ist normal, kein Fehler. Entitäten können erst nach dem Start erscheinen |
 | Sensor "Errors" meldet interne Fehler, obwohl das Gerät keine anzeigt. Offen | Keine Fehler-Pushmeldung ab Werk, bis das behoben ist |
 | Programmwahl und Start werden vom Gerät abgelehnt. Offen | Kein Startknopf |
+- `backdrop-filter` über das ganze Fenster lässt in Chromium bei doppelter Auflösung den rechten und unteren Rand scharf. Stattdessen den Inhalt mit `filter: blur()` mattieren (`panel/egg.js`).

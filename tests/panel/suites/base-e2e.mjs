@@ -92,6 +92,86 @@ for (const [data, lang, title] of [["nodevices", "de-CH", "Noch kein Gerät"], [
   await p.ctx.close();
 }
 
+// Knöpfe der Kachel: gross und mit Abstand, der Name bleibt auf einer Zeile
+for (const [width, size, gap] of [[360, 36, 4], [375, 38, 6], [390, 38, 6], [430, 42, 10], [474, 42, 10]]) {
+  const p = await open(browser, { mobile: true });
+  await p.page.setViewportSize({ width, height: 844 });
+  await p.page.evaluate(() => { window.__server.devices[0].name = "Waschmaschine"; window.__publish(); });
+  await p.frame.getByText("Waschmaschine", { exact: true }).waitFor();
+  const got = await p.frame.locator(".vz-tile").first().evaluate((el) => {
+    const x = [...el.querySelectorAll(".vz-tl .vz-ib")].slice(0, 2).map((b) => b.getBoundingClientRect().x);
+    const dot = parseFloat(getComputedStyle(el.querySelector(".vz-tl .vz-ib"), "::before").width);
+    const name = el.querySelector("h3");
+    return [dot, x[1] - x[0] - dot, Math.round(name.clientHeight / parseFloat(getComputedStyle(name).lineHeight) || name.clientHeight / 24)].join();
+  });
+  check(`Knöpfe der Kachel bei ${width} px`, got === `${size},${gap},1`, got);
+  await p.page.close();
+}
+
+// Easter Egg: dreimal auf den Schriftzug
+for (const [where, options] of [["Desktop", {}], ["Handy", { mobile: true, theme: "dark" }]]) {
+  const p = await open(browser, options);
+  const logo = p.frame.locator(".vz-logo");
+  const card = p.frame.locator(".vz-egg");
+  const spin = (n) => p.frame.locator(".vz-tile .vz-spin").nth(n).evaluate((el) => el.getAnimations().filter((a) => a.effect.composite === "add").length);
+  await logo.click(); await logo.click();
+  await p.page.waitForTimeout(1300);
+  await logo.click();
+  await p.page.waitForTimeout(200);
+  check(`${where}: Easter Egg nicht bei zweimal oder langsam`, (await spin(0)) === 0);
+  await p.page.waitForTimeout(1100);
+  const began = Date.now();
+  await logo.click(); await logo.click(); await logo.click();
+  await p.page.waitForTimeout(2200);
+  check(`${where}: alle Maschinen drehen, auch ausgeschaltete`, (await Promise.all([0, 1, 2].map(spin))).join() === "1,1,1");
+  const shaken = await p.frame.locator(".vz-tile").evaluateAll((all) => all.map((el) => el.style.translate !== "" && el.style.translate !== "0px 0px").join());
+  check(`${where}: alle Kacheln rütteln`, shaken === "true,true,true", shaken);
+  check(`${where}: Karte noch nicht da`, (await card.count()) === 0);
+  await p.page.evaluate("window.__publish()");
+  await card.waitFor();
+  const after = Date.now() - began;
+  check(`${where}: Karte nach drei bis vier Sekunden`, after > 3000 && after < 4600, String(after));
+  await p.page.waitForTimeout(500);
+  await p.page.screenshot({ path: `${outDir}egg-${where}-fall.png` });
+  await p.page.waitForTimeout(2300);
+  check(`${where}: Name und Version vom Server`, (await card.textContent()).trim() === "V-ZUG PanelVersion 9.8.7", await card.textContent());
+  const middle = await p.frame.locator(".vz-about").evaluate((el) => { const b = el.getBoundingClientRect(); return [b.x + b.width / 2 - innerWidth / 2, b.y + b.height / 2 - innerHeight / 2].map(Math.round).join(); });
+  check(`${where}: Karte in der Mitte`, middle === "0,0", middle);
+  check(`${where}: Hintergrund mattiert`, (await p.frame.locator(".vz-content").evaluate((el) => el.style.filter)).startsWith("blur(22px)"));
+  check(`${where}: Maschinen danach wie vorher`, (await Promise.all([0, 1, 2].map(spin))).join() === "0,0,0" && (await p.frame.locator(".vz-tile").evaluateAll((all) => all.every((el) => !el.style.translate && !el.style.rotate))));
+  await p.page.screenshot({ path: `${outDir}egg-${where}.png` });
+  if (options.mobile) await card.tap({ position: { x: 20, y: 20 } });
+  else await p.page.keyboard.press("Escape");
+  await card.waitFor({ state: "detached" });
+  check(`${where}: Hintergrund wieder scharf`, (await p.frame.locator(".vz-content").evaluate((el) => getComputedStyle(el).filter)) === "none");
+  // Wer inzwischen ein Fenster öffnet, wird nicht gestört
+  await logo.click(); await logo.click(); await logo.click();
+  await p.page.waitForTimeout(300);
+  await p.frame.locator(".vz-routines").click();
+  await p.frame.locator(".vz-dlg[open]").waitFor();
+  await p.page.waitForTimeout(3600);
+  check(`${where}: keine Karte über einem offenen Fenster`, (await card.count()) === 0 && (await spin(0)) === 0);
+  await p.page.keyboard.press("Escape");
+  await p.frame.locator(".vz-dlg").waitFor({ state: "detached" });
+  // Ein zweites Mal, und das Panel verschwindet mittendrin
+  await logo.click(); await logo.click(); await logo.click();
+  await p.page.waitForTimeout(700);
+  check(`${where}: Easter Egg geht wieder`, (await spin(2)) === 1);
+  await p.page.evaluate("window.__panel.remove()");
+  await p.page.waitForTimeout(3200);
+  check(`${where}: endet mit dem Panel`, (await card.count()) === 0);
+  await p.page.close();
+}
+{
+  const p = await open(browser, {});
+  await p.page.emulateMedia({ reducedMotion: "reduce" });
+  const logo = p.frame.locator(".vz-logo");
+  await logo.click(); await logo.click(); await logo.click();
+  await p.frame.locator(".vz-about").waitFor({ timeout: 1500 });
+  check("Easter Egg ohne Bewegung: Karte sofort, nichts dreht oder rüttelt", await p.frame.locator(".vz-tile").evaluateAll((all) => all.every((el) => !el.style.translate && !el.querySelector(".vz-spin").getAnimations().some((a) => a.effect.composite === "add"))));
+  await p.page.close();
+}
+
 const p = await open(browser, { data: "error" });
 check("Fehler als Satz, nicht als Text des Servers", (await p.frame.locator(".vz-empty p").textContent()).startsWith("V-ZUG Panel läuft gerade nicht"));
 await p.page.evaluate('window.__case = "devices"');

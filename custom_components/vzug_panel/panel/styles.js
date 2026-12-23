@@ -31,6 +31,18 @@ b { font-weight: 600; }
 .vz-tx > b, .vz-tx > .vz-sub { display: block; }
 .vz-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 0 var(--vz-px); }
 .vz-head h1 { flex: 1; font-size: 22px; font-weight: 600; }
+.vz-logo { margin: -10px; padding: 10px; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* Easter Egg: Tönung über dem ganzen Panel (die Unschärfe setzt egg.js), davor die Karte */
+.vz-egg { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; outline: 0; overflow: hidden; background: none; color: var(--vz-text); }
+.vz-egg[open] { display: grid; place-items: center; }
+.vz-egg::backdrop { background: none; }
+.vz-frost { position: absolute; inset: 0; opacity: 0; background: light-dark(rgba(236, 240, 245, .5), rgba(12, 14, 18, .58)); }
+.vz-about { position: relative; display: flex; align-items: center; gap: 18px; max-width: calc(100vw - 32px); padding: 20px 26px 20px 22px; border: 1px solid color-mix(in srgb, #fff 22%, transparent); border-radius: 32px; background: color-mix(in srgb, var(--vz-card) 62%, transparent); box-shadow: 0 30px 80px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .18); cursor: default; }
+.vz-aboutdrum { flex: none; width: 76px; height: 76px; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .35)); }
+.vz-aboutname { font-size: 27px; font-weight: 700; line-height: 1.1; letter-spacing: -.022em; white-space: nowrap; }
+.vz-aboutversion { margin-top: 6px; font-size: 15px; font-weight: 500; opacity: .78; }
+@media (prefers-reduced-transparency: reduce) { .vz-frost { background: light-dark(rgb(236, 240, 245), rgb(12, 14, 18)); } .vz-about { background: var(--vz-card); } }
 .vz-headacts { display: flex; gap: 8px; }
 .vz-menu { margin-left: -8px; background: none !important; }
 .vz-content { flex: 1; min-height: 0; overflow: auto; padding: 4px var(--vz-px) calc(24px + var(--safe-area-inset-bottom, 0px)); }
@@ -72,8 +84,8 @@ b { font-weight: 600; }
 .vz-tile { border-color: color-mix(in srgb, var(--c) 30%, var(--vz-line)); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 22%, var(--vz-card)) 0%, var(--vz-card) 70%); }
 .vz-sym { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; }
 /* Drei Knöpfe neben dem Namen: Kreise 36 px, die Tippfläche bleibt 44 px */
-.vz-tl .vz-ib { position: relative; isolation: isolate; margin: 0 -6px; background: none; }
-.vz-tl .vz-ib::before { content: ""; position: absolute; z-index: -1; inset: 4px; border-radius: 50%; background: var(--vz-soft); }
+.vz-tl .vz-ib { position: relative; isolation: isolate; background: none; }
+.vz-tl .vz-ib::before { content: ""; position: absolute; z-index: -1; inset: 1px; border-radius: 50%; background: var(--vz-soft); }
 .vz-symnow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
 .vz-symbig { width: 48px; height: 48px; margin-right: 4px; }
 .vz-syms { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -327,6 +339,9 @@ section + .vz-frame { margin-top: 18px; }
   .vz-seg button { flex-direction: column; gap: 2px; min-height: 52px; font-size: 12px; }
   .vz-flow .vz-step[data-step] > .vz-acts, .vz-group > .vz-step > .vz-acts, .vz-flow > .vz-step[data-id] > .vz-acts { width: 100%; justify-content: flex-end; gap: 14px; }
 }
+/* Schmale Telefone: der Name behält eine Zeile, die Knöpfe rücken etwas zusammen */
+@media (max-width: 425px) { .vz-tile h3 { font-size: 16px; } .vz-tl .vz-ib { margin: 0 -4px; } .vz-tl .vz-ib::before { inset: 3px; } .vz-tl .vz-sym { width: 32px; height: 32px; } }
 @media (max-width: 385px) { .vz-tile h3 { font-size: 15px; } .vz-tl .vz-sym { width: 28px; height: 28px; } }
+@media (max-width: 370px) { .vz-tl .vz-ib { margin: 0 -6px; } .vz-tl .vz-ib::before { inset: 4px; } }
 @media (max-width: 360px) { .vz-ringrow { flex-wrap: wrap; } .vz-pick { grid-template-columns: minmax(0, 1fr); } }
 `;

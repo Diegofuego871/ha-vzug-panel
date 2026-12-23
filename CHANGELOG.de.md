@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.9.0] - 2026-12-23
+
+### Hinzugefügt
+
+- Eine kleine Überraschung im Panel. Wer dreimal schnell an die richtige Stelle tippt, findet sie.
+
+### Geändert
+
+- Die drei Knöpfe auf jeder Kachel sind grösser und haben mehr Abstand. Auf schmalen Telefonen bleiben sie etwas kleiner, damit der Name auf seiner Zeile Platz hat.
+
 ## [0.8.0] - 2026-12-23
 
 ### Hinzugefügt
