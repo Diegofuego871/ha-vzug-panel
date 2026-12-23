@@ -92,7 +92,7 @@ for (const [data, lang, title] of [["nodevices", "de-CH", "Noch kein Gerät"], [
   await p.ctx.close();
 }
 
-// Knöpfe der Kachel: gross und mit Abstand, der Name bleibt auf einer Zeile
+// Knöpfe der Kachel: gross und mit Abstand. "Waschmaschine" braucht rund 7.9 em; gemessen wird der Platz, nicht der Umbruch, der von der Schrift abhängt
 for (const [width, size, gap] of [[360, 36, 4], [375, 38, 6], [390, 38, 6], [430, 42, 10], [474, 42, 10]]) {
   const p = await open(browser, { mobile: true });
   await p.page.setViewportSize({ width, height: 844 });
@@ -102,9 +102,9 @@ for (const [width, size, gap] of [[360, 36, 4], [375, 38, 6], [390, 38, 6], [430
     const x = [...el.querySelectorAll(".vz-tl .vz-ib")].slice(0, 2).map((b) => b.getBoundingClientRect().x);
     const dot = parseFloat(getComputedStyle(el.querySelector(".vz-tl .vz-ib"), "::before").width);
     const name = el.querySelector("h3");
-    return [dot, x[1] - x[0] - dot, Math.round(name.clientHeight / parseFloat(getComputedStyle(name).lineHeight) || name.clientHeight / 24)].join();
+    return { knobs: `${dot},${x[1] - x[0] - dot}`, room: name.parentElement.clientWidth / parseFloat(getComputedStyle(name).fontSize) };
   });
-  check(`Knöpfe der Kachel bei ${width} px`, got === `${size},${gap},1`, got);
+  check(`Knöpfe der Kachel bei ${width} px`, got.knobs === `${size},${gap}` && got.room >= 7.9, JSON.stringify(got));
   await p.page.close();
 }
 
