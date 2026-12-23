@@ -6,11 +6,15 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Dashboard cards: every appliance has its own card in the card picker of Home Assistant. It shows the same as its tile in the panel, with the name, colour, symbol and display options chosen there. Every user can see it.
+- The panel is now visible to every user. Without administrator rights it is read-only: the tiles and the log, no settings, no routines, no "Unloaded".
+- New entities per appliance: the sensor "Dashboard card" and the button "Unloaded".
 - A little surprise in the panel. Three quick taps in the right place will find it.
 
 ### Changed
 
-- The three buttons on each tile are larger and further apart. On narrow phones they stay a little smaller, so that the name keeps its line.
+- The three buttons on each tile are larger and further apart. On narrow phones they stay a little smaller, so that the name keeps its line. The buttons at the top of the panel are further apart too.
+- The list of all routines shows the appliance of each routine with its name, colour and symbol.
 
 ## [0.8.0] - 2026-12-23
 

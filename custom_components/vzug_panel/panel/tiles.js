@@ -1,9 +1,22 @@
 // Kachel einer Maschine: Ring mit Fortschritt um die Trommel (Entscheid "Kachel B"). Wird nur nachgeführt, nie neu gebaut: sonst spränge die Trommel.
 const V = new URL(import.meta.url).search;
-const [{ h, icon, iconButton, button }, { drum }, { ICONS }] = await Promise.all(["ui", "drum", "icons"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, iconButton, button }, { drum }, { ICONS }, { translate }] = await Promise.all(["ui", "drum", "icons", "strings"].map((name) => import(`./${name}.js${V}`)));
 
 const RING = 2 * Math.PI * 62;
 const MINUTE = 60000;
+
+// Sprache, Zahlen und Uhrzeiten nach dem Profil des Benutzers in Home Assistant; hass ist eine Funktion, weil es bei jeder Änderung neu ist
+export function localContext(hass) {
+  const language = () => hass()?.locale?.language || hass()?.language || "en";
+  return {
+    t: (key, values) => translate(language(), key, values),
+    number: (value) => value.replace(".", (1.5).toLocaleString(language()).charAt(1)),
+    format: () => {
+      const l = hass()?.locale || {};
+      return { locale: { tag: language(), hour12: l.time_format === "12" ? true : l.time_format === "24" ? false : undefined }, timeZone: l.time_zone === "server" ? hass().config?.time_zone : undefined };
+    },
+  };
+}
 
 // Mit always steht das Datum auch bei heute
 export function timeText(ctx, value, always = false) {
@@ -57,7 +70,8 @@ export function view(ctx, device, options) {
   return out;
 }
 
-export function createTile(ctx, { preview = false, onSettings, onDevice, onLog, onAcknowledge, onGrab, onKey } = {}) {
+// preview: Vorschau in den Einstellungen. panel: mit den Knöpfen des Panels, auf einer Dashboard-Karte ohne. readonly: nur das Protokoll
+export function createTile(ctx, { preview = false, panel = !preview, readonly = false, onSettings, onDevice, onLog, onAcknowledge, onGrab, onKey } = {}) {
   const { t } = ctx;
   const p = Object.fromEntries(["title", "place", "stateText", "bigText", "smallText", "when", "program", "usage", "notice"].map((name) => [name, h("span")]));
   p.title = h("h3");
@@ -68,11 +82,12 @@ export function createTile(ctx, { preview = false, onSettings, onDevice, onLog, 
   p.ring.append(p.drum);
   for (const name of ["place", "when", "program", "usage"]) p[name].className = "vz-sub";
   p.notice.className = "vz-notice";
-  const ack = !preview && button(t("unloaded"), { iconName: "check", onclick: (e) => onAcknowledge(e.currentTarget) });
-  const gear = !preview && iconButton("cog", "", () => onSettings());
-  const log = !preview && iconButton("history", "", (e) => onLog(e.currentTarget));
-  const tune = !preview && iconButton("tune", "", () => onDevice());
-  const grip = !preview && iconButton("drag", "", null, { extra: "vz-move", onpointerdown: (e) => onGrab(e, el), onkeydown: (e) => onKey(e, el) });
+  const ack = !preview && !readonly && button(t("unloaded"), { iconName: "check", onclick: (e) => onAcknowledge(e.currentTarget) });
+  const edit = panel && !readonly;
+  const gear = edit && iconButton("cog", "", () => onSettings());
+  const log = panel && iconButton("history", "", (e) => onLog(e.currentTarget));
+  const tune = edit && iconButton("tune", "", () => onDevice());
+  const grip = edit && iconButton("drag", "", null, { extra: "vz-move", onpointerdown: (e) => onGrab(e, el), onkeydown: (e) => onKey(e, el) });
   const el = h("article", { class: "vz-tile" },
     h("div", { class: "vz-tl" }, p.symbol, h("div", { class: "vz-tx" }, p.title, p.place), log, tune, gear, grip),
     h("div", { class: "vz-ringrow" }, p.ring, h("div", { class: "vz-info" }, h("span", { class: "vz-state" }, h("i"), p.stateText), h("div", { class: "vz-big" }, p.bigText, p.smallText), p.when, p.program, p.usage)),
@@ -109,11 +124,13 @@ export function createTile(ctx, { preview = false, onSettings, onDevice, onLog, 
       p.notice.replaceChildren(...(notice ? [icon("alert", 18), h("span", {}, notice)] : []));
       p.notice.hidden = !notice;
       if (ack) ack.hidden = !v.done;
-      if (gear) {
-        gear.setAttribute("aria-label", t("settingsOf", { name: device.name }));
-        gear.title = t("settings");
+      if (log) {
         log.setAttribute("aria-label", t("logOf", { name: device.name }));
         log.title = t("log");
+      }
+      if (edit) {
+        gear.setAttribute("aria-label", t("settingsOf", { name: device.name }));
+        gear.title = t("settings");
         tune.setAttribute("aria-label", t("deviceOf", { name: device.name }));
         tune.title = t("device");
         grip.setAttribute("aria-label", t("moveOf", { name: device.name }));

@@ -65,7 +65,7 @@ async def test_own_name(hass: HomeAssistant, setup, hass_ws_client) -> None:
 async def test_no_appliance_yet(hass: HomeAssistant, entry, hass_ws_client) -> None:
     client = await hass_ws_client(hass)
     await ask(client, "subscribe")
-    assert (await client.receive_json())["event"] == {"devices": [], "routines": [], "rev": 0, "version": json.loads(MANIFEST.read_text())["version"]}
+    assert (await client.receive_json())["event"] == {"devices": [], "routines": [], "rev": 0, "version": json.loads(MANIFEST.read_text())["version"], "admin": True}
 
 
 async def test_not_loaded(hass: HomeAssistant, entry, hass_ws_client) -> None:

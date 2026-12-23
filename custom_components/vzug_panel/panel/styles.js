@@ -43,7 +43,7 @@ b { font-weight: 600; }
 .vz-aboutname { font-size: 27px; font-weight: 700; line-height: 1.1; letter-spacing: -.022em; white-space: nowrap; }
 .vz-aboutversion { margin-top: 6px; font-size: 15px; font-weight: 500; opacity: .78; }
 @media (prefers-reduced-transparency: reduce) { .vz-frost { background: light-dark(rgb(236, 240, 245), rgb(12, 14, 18)); } .vz-about { background: var(--vz-card); } }
-.vz-headacts { display: flex; gap: 8px; }
+.vz-headacts { display: flex; gap: 14px; }
 .vz-menu { margin-left: -8px; background: none !important; }
 .vz-content { flex: 1; min-height: 0; overflow: auto; padding: 4px var(--vz-px) calc(24px + var(--safe-area-inset-bottom, 0px)); }
 .vz-ib { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--vz-soft); color: var(--vz-muted); transition: transform .12s; }
@@ -221,6 +221,9 @@ section + .vz-frame { margin-top: 18px; }
 .vz-extra .vz-block { border-top: 1px solid var(--vz-line); margin-top: 12px; }
 .vz-why { margin-bottom: 8px; line-height: 1.45; }
 .vz-lead { padding: 12px 0; line-height: 1.5; }
+/* Welches Gerät: Farbe, Symbol und Name wie auf seiner Kachel */
+.vz-of { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin: 5px 0 3px; padding: 3px 10px 3px 4px; border-radius: 99px; background: color-mix(in srgb, var(--c) 20%, var(--vz-card)); font-size: 13.5px; font-weight: 600; }
+.vz-of > span:first-child { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #fff; }
 .vz-badge { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--z, var(--vz-accent)) 15%, var(--vz-card)); color: color-mix(in srgb, var(--z, var(--vz-accent)) 80%, var(--vz-text)); }
 .vz-tg { position: relative; flex: none; width: 46px; height: 28px; padding: 3px; border: 0; border-radius: 20px; background: color-mix(in srgb, var(--vz-text) 38%, var(--vz-card)); transition: background .2s; }
 .vz-tg::before { content: ""; position: absolute; inset: -8px 0; }

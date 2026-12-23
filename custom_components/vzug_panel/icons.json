@@ -38,6 +38,9 @@
       },
       "start_program": {
         "default": "mdi:play"
+      },
+      "unloaded": {
+        "default": "mdi:check"
       }
     },
     "number": {
@@ -80,6 +83,9 @@
       },
       "optidos_level_b": {
         "default": "mdi:cup-water"
+      },
+      "card": {
+        "default": "mdi:view-dashboard-outline"
       }
     }
   }

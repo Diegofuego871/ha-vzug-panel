@@ -36,6 +36,7 @@ What an appliance can do depends on its type:
 
 ## Features
 
+- **Dashboard cards:** one card per appliance like its tile in the panel, for every user
 ### Panel
 
 - **Tiles:** programme, remaining time, progress as a ring and a drum that turns while the machine is running. Grouped by the areas of Home Assistant, ordered within them by dragging
@@ -90,6 +91,22 @@ Repeat this for each appliance. A new address can be set with "Reconfigure" in t
 
 Its entities disappear with it. Automations and cards that use them have to be changed to the new entities.
 
+## Dashboard cards
+
+Every appliance has a card for the dashboards of Home Assistant. It shows the same as its tile in the panel: remaining time, programme, consumption, hints and, once finished, the button "Unloaded".
+
+1. Edit the dashboard, choose "Add card" and search for the name of the appliance or for "V-ZUG".
+2. Choose the card of the appliance. The only setting is the appliance itself.
+
+Name, colour, symbol, animation and what is shown come from the settings in the panel. A change there applies to all cards at once. As YAML:
+
+```yaml
+type: custom:vzug-panel-card
+device_id: 0123456789abcdef0123456789abcdef
+```
+
+Every user who may open the dashboard sees the card. "Unloaded" is a button of Home Assistant there and works for everyone who may use the entity. Settings, routines and the log are only in the panel. If the card is missing after an update, reload the page; in the app, reset the frontend cache under "Companion app" > "Troubleshooting".
+
 ## Entities of an appliance
 
 Which ones exist is decided by the appliance. They appear by themselves, their names come from the appliance in its language. Automations, dashboards and other integrations can use them.
@@ -97,6 +114,7 @@ Which ones exist is decided by the appliance. They appear by themselves, their n
 - **Settings:** switches, numbers and selections, for instance child lock, button tone or drying level
 - **Programme:** select, start delay, send to the appliance, stop. Only on appliances that offer it
 - **Consumption:** energy and water in total, for the last programme and on average, reset counters
+- **Display:** dashboard card (holds the data of the card), unloaded
 - **Appliance:** status, end of programme, message, error, V-ZUG-Home, cloud connection, software with update
 
 The button "Start programme" is disabled by default, because it starts the appliance without anyone standing in front of it. You can enable it in the entity settings.
@@ -116,7 +134,8 @@ The button "Start programme" is disabled by default, because it starts the appli
 
 ## Security
 
-- The panel and all its commands are for administrators only.
+- Every user sees the panel. Without administrator rights it only shows the tiles and the log, read-only. Only administrators may change, test or trigger anything; the server checks this and does not even send recipients and routines to others.
+- The dashboard card only reads the sensor "Dashboard card". Like any state, every signed-in user can read it. It holds what the tile shows, no recipients and no address.
 - You enter user name and password of an appliance in the dialog of Home Assistant. They are only in its configuration, never in the panel or the log.
 - Only the source code of the panel is reachable without login, because browsers load modules without a token. It contains no user data.
 - The media player fetches tones through a signed address that expires shortly after the tone ends.

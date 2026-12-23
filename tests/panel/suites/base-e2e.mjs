@@ -52,6 +52,9 @@ for (const mobile of devices) {
     await p.page.setViewportSize(size);
   }
 
+  const gaps = await p.frame.locator(".vz-headacts").evaluate((el) => { const shown = [...el.children].filter((b) => !b.hidden).map((b) => b.getBoundingClientRect()); return shown.slice(1).map((b, i) => Math.round(b.left - shown[i].right)).join(); });
+  check(`${where}: Knöpfe oben mit Abstand`, /^14(,14)*$/.test(gaps), gaps);
+
   if (mobile) {
     // Übliche Namen brechen neben drei Knöpfen nicht mitten im Wort um. "Waschmaschine" braucht fett in Arial 7.84 em; gemessen wird der Platz, die Schrift ist auf jedem Rechner eine andere
     const size = p.page.viewportSize();

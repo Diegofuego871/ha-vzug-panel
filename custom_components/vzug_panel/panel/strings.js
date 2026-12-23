@@ -3,6 +3,9 @@ export const STRINGS = {
   en: {
     title: "V-ZUG",
     version: "Version {version}",
+    cardDevice: "Appliance",
+    cardText: "Shows the same as the tile in V-ZUG Panel.",
+    cardEmpty: "There is no data for this appliance right now.",
     menu: "Open menu",
     close: "Close",
     cancel: "Cancel",
@@ -21,6 +24,7 @@ export const STRINGS = {
     // Verbindung und Leerzustände
     noDevicesTitle: "No appliance yet",
     noDevicesText: "Add your V-ZUG appliances. Home Assistant searches for them in the home network; the address can also be entered by hand.",
+    noDevicesReader: "An administrator can add appliances here.",
     connect: "Add an appliance",
     errorTitle: "Appliances could not be loaded",
     retry: "Try again",
@@ -357,6 +361,9 @@ export const STRINGS = {
   de: {
     title: "V-ZUG",
     version: "Version {version}",
+    cardDevice: "Gerät",
+    cardText: "Zeigt dasselbe wie die Kachel im V-ZUG Panel.",
+    cardEmpty: "Zu diesem Gerät gibt es gerade keine Daten.",
     menu: "Menü öffnen",
     close: "Schliessen",
     cancel: "Abbrechen",
@@ -374,6 +381,7 @@ export const STRINGS = {
     minutes: "Min.",
     noDevicesTitle: "Noch kein Gerät",
     noDevicesText: "Füge deine V-ZUG-Geräte hinzu. Home Assistant sucht sie im Heimnetz; die Adresse lässt sich auch von Hand eingeben.",
+    noDevicesReader: "Ein Administrator kann hier Geräte hinzufügen.",
     connect: "Gerät hinzufügen",
     errorTitle: "Geräte konnten nicht geladen werden",
     retry: "Erneut versuchen",

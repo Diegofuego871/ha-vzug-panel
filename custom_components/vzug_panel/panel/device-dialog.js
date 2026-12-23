@@ -129,7 +129,7 @@ export function openDevice(ctx, deviceId) {
     refresh = entries.find((e) => e.translation_key === "refresh")?.entity_id;
     again.hidden = !refresh;
     const rank = ["select", "number", "switch", "sensor", "binary_sensor", "update", "button"];
-    const list = entries.filter((e) => !["refresh", "check_update"].includes(e.translation_key)).map((entry) => ({ entry, id: entry.entity_id, domain: entry.entity_id.split(".")[0], name: nameOf(entry) }));
+    const list = entries.filter((e) => !["refresh", "check_update", "card", "unloaded"].includes(e.translation_key)).map((entry) => ({ entry, id: entry.entity_id, domain: entry.entity_id.split(".")[0], name: nameOf(entry) }));
     list.sort((a, b) => rank.indexOf(a.domain) - rank.indexOf(b.domain) || a.name.localeCompare(b.name));
     for (const { entry, id, domain, name } of list) {
       const group = groupOf(entry, stateOf(id));

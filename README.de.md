@@ -36,6 +36,7 @@ Was ein Gerät kann, hängt von seiner Art ab:
 
 ## Funktionen
 
+- **Dashboard-Karten:** je Gerät eine Karte wie die Kachel im Panel, für jeden Benutzer
 ### Panel
 
 - **Kacheln:** Programm, Restzeit, Fortschritt als Ring und eine Trommel, die sich dreht, solange die Maschine läuft. Gruppiert nach den Bereichen von Home Assistant, darin durch Ziehen geordnet
@@ -90,6 +91,22 @@ Für jedes Gerät wiederholen. Eine neue Adresse lässt sich im Menü des Eintra
 
 Deren Entitäten verschwinden damit. Automationen und Karten, die sie verwenden, müssen auf die neuen Entitäten umgestellt werden.
 
+## Dashboard-Karten
+
+Jedes Gerät hat eine Karte für die Dashboards von Home Assistant. Sie zeigt dasselbe wie seine Kachel im Panel: Restzeit, Programm, Verbrauch, Hinweise und nach dem Ende den Knopf "Ausgeräumt".
+
+1. Dashboard bearbeiten, "Karte hinzufügen" wählen und nach dem Namen des Geräts oder nach "V-ZUG" suchen.
+2. Die Karte des Geräts wählen. Einzustellen gibt es dort nur das Gerät.
+
+Name, Farbe, Symbol, Animation und was angezeigt wird, kommen aus den Einstellungen im Panel. Eine Änderung dort gilt sofort auf allen Karten. Als YAML:
+
+```yaml
+type: custom:vzug-panel-card
+device_id: 0123456789abcdef0123456789abcdef
+```
+
+Die Karte sieht jeder Benutzer, der das Dashboard öffnen darf. "Ausgeräumt" ist dort ein Knopf von Home Assistant und wirkt für jeden, der die Entität bedienen darf. Einstellungen, Routinen und Protokoll gibt es nur im Panel. Fehlt die Karte nach einem Update, die Seite neu laden, in der App unter "Companion App" > "Fehlerbehebung" den Frontend-Cache leeren.
+
 ## Entitäten eines Geräts
 
 Welche es gibt, bestimmt das Gerät. Sie erscheinen von selbst, ihre Namen kommen vom Gerät in dessen Sprache. Automationen, Dashboards und andere Integrationen können sie nutzen.
@@ -97,6 +114,7 @@ Welche es gibt, bestimmt das Gerät. Sie erscheinen von selbst, ihre Namen komme
 - **Einstellungen:** Schalter, Zahlen und Auswahlen, etwa Kindersicherung, Tastenton oder Trockengrad
 - **Programm:** wählen, Startaufschub, an das Gerät senden, stoppen. Nur bei Geräten, die das anbieten
 - **Verbrauch:** Energie und Wasser gesamt, im letzten Programm und im Durchschnitt, Zähler löschen
+- **Anzeige:** Dashboard-Karte (trägt die Daten der Karte), Ausgeräumt
 - **Gerät:** Status, Programmende, Meldung, Fehler, V-ZUG-Home, Cloud-Verbindung, Software mit Aktualisierung
 
 Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet, ohne dass jemand davorsteht. In den Einstellungen der Entität lässt er sich aktivieren.
@@ -116,7 +134,8 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 
 ## Sicherheit
 
-- Das Panel und alle seine Befehle sind nur für Administratoren.
+- Das Panel sieht jeder Benutzer. Ohne Administratorrechte zeigt es nur die Kacheln und das Protokoll, rein lesend. Ändern, testen und auslösen dürfen nur Administratoren; das prüft der Server, und Empfänger und Routinen schickt er anderen gar nicht.
+- Die Dashboard-Karte liest nur den Sensor "Dashboard-Karte". Wie jeden Zustand kann ihn jeder angemeldete Benutzer lesen. Er enthält, was die Kachel zeigt, keine Empfänger und keine Adresse.
 - Benutzername und Passwort eines Geräts gibst du im Dialog von Home Assistant ein. Sie stehen nur in dessen Konfiguration, nie im Panel oder im Log.
 - Ohne Anmeldung erreichbar ist nur der Quelltext des Panels, weil Browser Module ohne Token laden. Er enthält keine Daten des Nutzers.
 - Töne holt der Medienplayer über eine signierte Adresse, die kurz nach dem Ende des Tons abläuft.

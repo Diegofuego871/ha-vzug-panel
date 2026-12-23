@@ -1,4 +1,9 @@
-"""WebSocket-Befehle des Panels. Alle nur für Administratoren; Fehler gehen als Schlüssel ans Panel, nie als Ausnahmetext."""
+"""
+WebSocket-Befehle des Panels. Fehler gehen als Schlüssel ans Panel, nie als Ausnahmetext.
+
+Alles, was etwas ändert, auslöst oder Einstellungen zeigt, verlangt einen Administrator. Lesen dürfen alle Benutzer nur die Kacheln
+(ws_subscribe, für sie in einer gekürzten Fassung) und das Protokoll (ws_log).
+"""
 
 from __future__ import annotations
 
@@ -42,7 +47,6 @@ def _manager(hass: HomeAssistant, connection: Connection, msg: Msg) -> Manager |
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
-@websocket_api.require_admin
 @callback
 def ws_subscribe(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
     if (manager := _manager(hass, connection, msg)) is None:
@@ -50,7 +54,8 @@ def ws_subscribe(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
 
     @callback
     def send(data: dict[str, Any]) -> None:
-        connection.send_message(websocket_api.event_message(msg["id"], data))
+        # Bei jeder Nachricht neu entschieden: wer das Recht verliert, bekommt es sofort zu spüren
+        connection.send_message(websocket_api.event_message(msg["id"], data if connection.user.is_admin else manager.view(data)))
 
     connection.subscriptions[msg["id"]] = manager.async_subscribe(send)
     connection.send_result(msg["id"])
@@ -197,7 +202,6 @@ async def ws_test_live(hass: HomeAssistant, connection: Connection, msg: Msg) ->
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/log", vol.Required("device_id"): str})
-@websocket_api.require_admin
 @callback
 def ws_log(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
     if (manager := _manager(hass, connection, msg)) is not None:

@@ -10,7 +10,7 @@ Zuerst lesen: [docs/CONCEPT.md](docs/CONCEPT.md) (Aufbau, Sicherheit, offene Ent
 
 ## Sicherheit (gilt immer)
 
-- Jeder WebSocket-Befehl trägt `require_admin` und steht in `COMMANDS` in `tests/test_security.py`.
+- Jeder WebSocket-Befehl trägt `require_admin` und steht in `COMMANDS` in `tests/test_security.py`. Ausnahme nach Entscheid des Nutzers (2026-12-23): `subscribe` und `log` darf jeder Benutzer lesen, `subscribe` für ihn gekürzt auf das, was die Kachel zeigt (`Manager.view()`). Weitere Ausnahmen nur nach Entscheid.
 - Keine neue Adresse ohne Anmeldung ohne Entscheid des Nutzers. Hochgeladene Töne nur mit Anmeldung oder signierter, kurz gültiger Adresse.
 - Benutzername, Passwort und Adresse der Geräte stehen nur im Konfigurationseintrag und dienen nur der Verbindung. Die MAC dient nur als Kennung in der Registry. Nichts davon, auch keine Seriennummer, ans Panel, in Zustände, Fehlertexte oder ins Log.
 - Namen aus Home Assistant nie als HTML einsetzen. Fehler ans Panel als Schlüssel, nicht als Ausnahmetext.

@@ -47,7 +47,7 @@
   ];
   const SHOWN = { on: "Ein", off: "Aus", operate: "Bedienen und anzeigen", display: "Nur anzeigen", connected: "Verbunden" };
   // Zustand des nachgestellten Servers; Tests ändern ihn und rufen __publish
-  const server = (window.__server = { devices, routines: params.get("routines") === "0" ? [] : [EXAMPLE], rev: 1, calls: [], subscribers: new Set(), fail: {}, language: params.get("lang") || "de", registry: {}, states: { "sun.sun": { state: "above_horizon", attributes: { friendly_name: "Sonne" } }, "input_boolean.ferien": { state: "off", attributes: { friendly_name: "Ferien" } } } });
+  const server = (window.__server = { admin: params.get("admin") !== "0", devices, routines: params.get("routines") === "0" ? [] : [EXAMPLE], rev: 1, calls: [], subscribers: new Set(), fail: {}, language: params.get("lang") || "de", registry: {}, states: { "sun.sun": { state: "above_horizon", attributes: { friendly_name: "Sonne" } }, "input_boolean.ferien": { state: "off", attributes: { friendly_name: "Ferien" } } } });
   const run = (days, program, minutes, energy, water, waited, result = "done") => ({ id: String(days), start: minutes ? at(-days * 1440 - minutes) : null, finished: at(-days * 1440), emptied: waited ? at(-days * 1440 + waited) : null, program, energy, water, result });
   server.log = {
     d1: [run(200, "95 °C Kochwäsche", 150, "2.1", "99", 5), run(12, "40 °C Buntwäsche", 14, null, null, null, "aborted"), run(9, "60 °C <b>Kochwäsche</b>", null, "1.1", "96", null), run(4, "Sprint 20", 22, "<0.1", "38", 31), run(3, "40 °C Buntwäsche", 115, "0.4", "102", 12), run(1, "40 °C Buntwäsche", 117, "0.5", "99", 65)],
@@ -64,7 +64,11 @@
   };
   window.__publish = () => {
     const none = window.__case !== "devices";
-    for (const send of server.subscribers) send(structuredClone({ devices: none ? [] : server.devices.map((d) => ({ ...d, ha_name: d.name, name: d.options.name || d.name })), routines: server.routines, rev: server.rev, version: "9.8.7" }));
+    const full = structuredClone({ devices: none ? [] : server.devices.map((d) => ({ ...d, ha_name: d.name, name: d.options.name || d.name })), routines: server.routines, rev: server.rev, version: "9.8.7", admin: true });
+    // Ohne Administratorrechte schickt der Server nur, was die Kachel zeigt
+    const pick = (from, keys) => Object.fromEntries(keys.map((key) => [key, from[key]]));
+    const seen = server.admin ? full : { version: full.version, admin: false, devices: full.devices.map((d) => ({ ...pick(d, ["id", "area_id", "area", "name", "kind", "reachable", "status", "phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished"]), options: pick(d.options, ["color", "symbol", "animation", "show_end", "show_usage", "paused"]) })) };
+    for (const send of server.subscribers) send(structuredClone(seen));
   };
   const entity = (domain, names) => names.map((name) => ({ id: `${domain}.${name.toLowerCase().replaceAll(" ", "_")}`, name }));
   const TURN = ["turn_on", "turn_off", "toggle"];
@@ -113,6 +117,7 @@
       server.calls.push(structuredClone(msg));
       await new Promise((ok) => setTimeout(ok, 30));
       if (server.fail[name]) throw { code: server.fail[name], message: "Interner Text" };
+      if (!server.admin && name !== "log") throw { code: "unauthorized", message: "Unauthorized" };
       if (!answers[name]) throw { code: "unknown_command", message: msg.type };
       const result = answers[name](msg);
       if (/^(save|delete|ack)/.test(name)) window.__publish();

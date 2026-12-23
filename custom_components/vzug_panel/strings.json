@@ -115,6 +115,9 @@
       },
       "start_program": {
         "name": "Start programme"
+      },
+      "unloaded": {
+        "name": "Unloaded"
       }
     },
     "number": {
@@ -211,6 +214,15 @@
       },
       "optidos_level_b": {
         "name": "OptiDos level B"
+      },
+      "card": {
+        "name": "Dashboard card",
+        "state": {
+          "idle": "Off",
+          "running": "Running",
+          "crease": "Crease protection",
+          "done": "Finished"
+        }
       }
     },
     "update": {

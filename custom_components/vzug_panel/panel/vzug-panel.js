@@ -1,6 +1,6 @@
 // Panel: Kopf, Kacheln und die Verbindung zum Server. Der Server schickt bei jeder Änderung den ganzen Stand.
 const V = new URL(import.meta.url).search;
-const [{ translate, STRINGS }, { STYLES }, { h, icon, button, iconButton, toast }, { createTile }, { openSettings }, { openRoutines }, { openDevice }, { openLog }, { sorter }] = await Promise.all(
+const [{ STRINGS }, { STYLES }, { h, icon, button, iconButton, toast }, { createTile, localContext }, { openSettings }, { openRoutines }, { openDevice }, { openLog }, { sorter }] = await Promise.all(
   ["strings", "styles", "ui", "tiles", "settings-dialog", "routines", "device-dialog", "log", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const RETRY = 5000;
@@ -28,9 +28,10 @@ class VZugPanel extends HTMLElement {
     const style = document.createElement("style");
     style.textContent = STYLES;
     this.shadowRoot.append(style, h("header", { class: "vz-head" }, this._menu, this._title, h("span", { class: "vz-headacts" }, this._order, this._add, this._routines, this._ready)), this._content);
-    const t = (key, values) => translate(this._language, key, values);
+    const local = localContext(() => this._hass);
+    const { t } = local;
     this._ctx = {
-      t,
+      ...local,
       root: this.shadowRoot,
       hass: () => this._hass,
       data: () => this._data,
@@ -42,12 +43,6 @@ class VZugPanel extends HTMLElement {
       },
       onData: (listener) => { this._listeners.add(listener); return () => this._listeners.delete(listener); },
       onHass: (listener) => { this._watchers.add(listener); return () => this._watchers.delete(listener); },
-      number: (value) => value.replace(".", (1.5).toLocaleString(this._language).charAt(1)),
-      format: () => {
-        const l = this._hass.locale || {};
-        // Format und Zeitzone aus dem Profil des Benutzers in Home Assistant
-        return { locale: { tag: this._language, hour12: l.time_format === "12" ? true : l.time_format === "24" ? false : undefined }, timeZone: l.time_zone === "server" ? this._hass.config?.time_zone : undefined };
-      },
       // Knopf während eines Aufrufs sperren (kein doppeltes Speichern), Fehler anzeigen; true bei Erfolg
       busy: async (el, action) => {
         if (el?.disabled) return false;
@@ -144,6 +139,8 @@ class VZugPanel extends HTMLElement {
     clearTimeout(this._retry);
     try {
       const stop = await this._hass.connection.subscribeMessage((data) => {
+        // Andere Rechte: andere Knöpfe auf den Kacheln
+        if (this._data && this._data.admin !== data.admin) { this._tiles.clear(); this._sorter.cancel(); }
         this._data = data;
         this._error = null;
         this._draw();
@@ -163,7 +160,7 @@ class VZugPanel extends HTMLElement {
     this._drawActions();
     if (this._error) return void this._empty("errorTitle", this._ctx.errorText(this._error), button(t("retry"), { primary: true, onclick: () => this._subscribe() }));
     if (!this._data) return;
-    if (!this._data.devices.length) return void this._empty("noDevicesTitle", t("noDevicesText"), h("a", { class: "vz-btn vz-primary", href: ADD_URL, target: "_top" }, t("connect")));
+    if (!this._data.devices.length) return void this._empty("noDevicesTitle", t(this._data.admin ? "noDevicesText" : "noDevicesReader"), this._data.admin && h("a", { class: "vz-btn vz-primary", href: ADD_URL, target: "_top" }, t("connect")));
     this._patch();
     for (const listener of this._listeners) listener();
   }
@@ -180,7 +177,8 @@ class VZugPanel extends HTMLElement {
   }
 
   _drawActions() {
-    const none = !!this._error || !this._data?.devices.length;
+    // Benutzer ohne Administratorrechte schauen nur zu; der Server lehnte jede Änderung ohnehin ab
+    const none = !!this._error || !this._data?.devices.length || !this._data.admin;
     const sortable = !none && this._areas().some((area) => area.devices.length > 1);
     if (!sortable) this._ordering = false;
     this._ready.hidden = !this._ordering;
@@ -217,6 +215,7 @@ class VZugPanel extends HTMLElement {
     for (const device of this._data.devices) {
       if (!this._tiles.has(device.id)) {
         this._tiles.set(device.id, createTile(this._ctx, {
+          readonly: !this._data.admin,
           onSettings: () => openSettings(this._ctx, device.id),
           onLog: (el) => this._ctx.busy(el, () => openLog(this._ctx, device.id)),
           onDevice: () => openDevice(this._ctx, device.id),
@@ -248,7 +247,7 @@ class VZugPanel extends HTMLElement {
       frame.el.className = framed ? "vz-frame" : "";
       frame.title.parentElement.hidden = !framed;
       frame.title.textContent = area.name || t("noArea");
-      frame.link.hidden = !!area.id;
+      frame.link.hidden = !!area.id || !this._data.admin;
       frame.link.textContent = t("chooseArea");
       frame.link.href = `/config/devices/device/${area.devices[0].id}`;
       arrange(frame.grid, area.devices.map((d) => this._tiles.get(d.id).el));
@@ -258,7 +257,7 @@ class VZugPanel extends HTMLElement {
   }
 
   _empty(titleKey, text, action) {
-    this._content.replaceChildren(h("section", { class: "vz-empty" }, h("h2", {}, this._ctx.t(titleKey)), h("p", {}, text), action));
+    this._content.replaceChildren(h("section", { class: "vz-empty" }, h("h2", {}, this._ctx.t(titleKey)), h("p", {}, text), action || null));
   }
 }
 

@@ -115,6 +115,9 @@
       },
       "start_program": {
         "name": "Programm starten"
+      },
+      "unloaded": {
+        "name": "Ausgeräumt"
       }
     },
     "number": {
@@ -211,6 +214,15 @@
       },
       "optidos_level_b": {
         "name": "OptiDos-Stand B"
+      },
+      "card": {
+        "name": "Dashboard-Karte",
+        "state": {
+          "idle": "Aus",
+          "running": "Läuft",
+          "crease": "Knitterschutz",
+          "done": "Fertig"
+        }
       }
     },
     "update": {

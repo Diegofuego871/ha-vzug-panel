@@ -22,13 +22,13 @@ export function check(name, ok, detail = "") {
 }
 export const done = () => process.exit(failures ? 1 : 0);
 
-export async function open(browser, { mobile = false, lang = "de", theme = "light", data = "devices", routines = 1 } = {}) {
+export async function open(browser, { mobile = false, lang = "de", theme = "light", data = "devices", routines = 1, admin = 1 } = {}) {
   const ctx = await browser.newContext(mobile ? MOBILE : DESKTOP);
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  await page.goto(`http://127.0.0.1:${PORT}/?lang=${lang}&theme=${theme}&case=${data}&narrow=${mobile ? 1 : 0}&routines=${routines}`);
+  await page.goto(`http://127.0.0.1:${PORT}/?lang=${lang}&theme=${theme}&case=${data}&narrow=${mobile ? 1 : 0}&routines=${routines}&admin=${admin}`);
   const frame = page.frameLocator("#panel-frame");
   // Locator von Playwright sehen durch das offene Shadow DOM
   await frame.locator(".vz-content > *").first().waitFor();

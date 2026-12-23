@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import httpx2
 import pytest
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
@@ -20,7 +21,9 @@ def custom_integration(request: pytest.FixtureRequest) -> None:
     """Lädt custom_components in jedem Test mit Home Assistant; das Frontend-Paket fehlt im Test und gilt als geladen."""
     if "hass" in request.fixturenames:
         request.getfixturevalue("enable_custom_integrations")
-        request.getfixturevalue("hass").config.components.add("frontend")
+        hass = request.getfixturevalue("hass")
+        hass.config.components.add("frontend")
+        hass.data[DATA_EXTRA_MODULE_URL] = set()
 
 
 @pytest.fixture(autouse=True)

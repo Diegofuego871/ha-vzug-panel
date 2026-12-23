@@ -16,6 +16,8 @@ for (const mobile of devices) {
   const list = p.frame.locator(".vz-dlg").first();
   await list.getByText("Wäsche fertig").waitFor();
   await layout("liste");
+  const of = list.locator(".vz-step .vz-of").first();
+  check(`${where}: Liste nennt das Gerät`, /Waschmaschine/.test(await of.textContent()) && (await list.locator(".vz-of svg").count()) === (await list.locator(".vz-of").count()), await of.textContent());
   await list.locator('[role="switch"]').click();
   await p.page.waitForTimeout(100);
   check(`${where}: Schalter in der Liste`, (await calls(p.page, "save_routine"))[0].routine.enabled === false);

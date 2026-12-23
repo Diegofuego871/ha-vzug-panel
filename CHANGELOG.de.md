@@ -6,11 +6,15 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 ### Hinzugefügt
 
+- Dashboard-Karten: Jedes Gerät steht als eigene Karte in der Kartenauswahl von Home Assistant. Sie zeigt dasselbe wie seine Kachel im Panel, mit Name, Farbe, Symbol und Anzeige von dort. Jeder Benutzer kann sie sehen.
+- Das Panel sieht jetzt jeder Benutzer. Ohne Administratorrechte ist es rein lesend: die Kacheln und das Protokoll, keine Einstellungen, keine Routinen, kein "Ausgeräumt".
+- Neue Entitäten je Gerät: der Sensor "Dashboard-Karte" und der Knopf "Ausgeräumt".
 - Eine kleine Überraschung im Panel. Wer dreimal schnell an die richtige Stelle tippt, findet sie.
 
 ### Geändert
 
-- Die drei Knöpfe auf jeder Kachel sind grösser und haben mehr Abstand. Auf schmalen Telefonen bleiben sie etwas kleiner, damit der Name auf seiner Zeile Platz hat.
+- Die drei Knöpfe auf jeder Kachel sind grösser und haben mehr Abstand. Auf schmalen Telefonen bleiben sie etwas kleiner, damit der Name auf seiner Zeile Platz hat. Auch die Knöpfe oben im Panel haben mehr Abstand.
+- Die Liste aller Routinen zeigt zu jeder Routine das Gerät mit Name, Farbe und Symbol.
 
 ## [0.8.0] - 2026-12-23
 

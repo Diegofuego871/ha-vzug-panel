@@ -18,6 +18,7 @@ from .tracker import Tracker
 from .visits import Visits
 
 _CYCLE_KEYS = ("phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished")
+_CARD_OPTIONS = ("color", "symbol", "animation", "show_end", "show_usage", "paused")
 
 
 class Manager:
@@ -72,24 +73,43 @@ class Manager:
                 send(data)
 
     @callback
+    def device(self, key: str) -> dict[str, Any]:
+        """Stand und Einstellungen einer Maschine, wie das Panel sie braucht."""
+        machine, cycle = self.tracker.machines[key], self.tracker.cycles[key]
+        return {
+            **as_dict(machine),
+            "name": self.notifier.name(machine),
+            "ha_name": machine.name,
+            "kind": self.notifier.kind(machine),
+            "guess": machine.kind,
+            "reachable": self.tracker.reachable(key),
+            "status": self.tracker.status(key),
+            **{name: cycle[name] for name in _CYCLE_KEYS},
+            "options": self.settings.device(key),
+        }
+
+    @staticmethod
+    def _visible(device: dict[str, Any], options: str) -> dict[str, Any]:
+        """Was die Kachel zeigt. Jeder Benutzer kann es lesen: darum eine feste Auswahl, ohne Empfänger und ohne Angaben zum Gerät."""
+        return {**{name: device[name] for name in ("name", "kind", "reachable", "status", *_CYCLE_KEYS)}, options: {name: device["options"][name] for name in _CARD_OPTIONS}}
+
+    @callback
+    def card(self, key: str) -> dict[str, Any]:
+        """Für die Dashboard-Karte. "options" ist im Zustand vergeben."""
+        return self._visible(self.device(key), "display")
+
+    @classmethod
+    def view(cls, snapshot: dict[str, Any]) -> dict[str, Any]:
+        """Der Stand für Benutzer ohne Administratorrechte: Kacheln in ihren Bereichen, keine Routinen und keine Empfänger."""
+        return {
+            "devices": [{**{name: device[name] for name in ("id", "area_id", "area")}, **cls._visible(device, "options")} for device in snapshot["devices"]],
+            "version": snapshot["version"],
+            "admin": False,
+        }
+
+    @callback
     def snapshot(self) -> dict[str, Any]:
-        devices = []
         # Eigene Reihenfolge innerhalb des Bereichs; was noch nie geordnet wurde, folgt danach
         machines, own, places = self.tracker.machines, self.settings.order, list(dict.fromkeys(m.area_id for m in self.tracker.machines.values()))
-        for key in sorted(machines, key=lambda k: (places.index(machines[k].area_id), own.index(k) if k in own else len(own))):
-            machine = machines[key]
-            cycle = self.tracker.cycles[key]
-            devices.append(
-                {
-                    **as_dict(machine),
-                    "name": self.notifier.name(machine),
-                    "ha_name": machine.name,
-                    "kind": self.notifier.kind(machine),
-                    "guess": machine.kind,
-                    "reachable": self.tracker.reachable(key),
-                    "status": self.tracker.status(key),
-                    **{name: cycle[name] for name in _CYCLE_KEYS},
-                    "options": self.settings.device(key),
-                }
-            )
-        return {"devices": devices, "routines": self.settings.routines, "rev": self.settings.rev, "version": self.version}
+        keys = sorted(machines, key=lambda k: (places.index(machines[k].area_id), own.index(k) if k in own else len(own)))
+        return {"devices": [self.device(key) for key in keys], "routines": self.settings.routines, "rev": self.settings.rev, "version": self.version, "admin": True}

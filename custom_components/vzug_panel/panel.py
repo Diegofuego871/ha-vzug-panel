@@ -15,6 +15,7 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    CARD_FILE,
     DATA_STATIC,
     PANEL_DIR,
     PANEL_ELEMENT,
@@ -27,6 +28,7 @@ from .const import (
 )
 
 PANEL_MODULE_URL = f"{PANEL_STATIC_URL_PATH}/{PANEL_ENTRY_FILE}?v={PANEL_VERSION}"
+CARD_URL = f"{PANEL_STATIC_URL_PATH}/{CARD_FILE}?v={PANEL_VERSION}"
 
 
 class PanelFilesView(HomeAssistantView):
@@ -68,10 +70,14 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         sidebar_icon=PANEL_ICON,
         module_url=PANEL_MODULE_URL,
         embed_iframe=True,
-        require_admin=True,
+        # Für alle sichtbar, aber nur Administratoren können etwas ändern: das entscheidet jeder Befehl in websocket_api.py selbst
+        require_admin=False,
         handle_safe_area=True,
     )
+    # Die Karte für Dashboards lädt Home Assistant in seiner eigenen Oberfläche
+    frontend.add_extra_js_url(hass, CARD_URL)
 
 
 def async_remove_panel(hass: HomeAssistant) -> None:
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    frontend.remove_extra_js_url(hass, CARD_URL)

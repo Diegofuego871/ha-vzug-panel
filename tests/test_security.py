@@ -1,7 +1,7 @@
 """
 Zusagen zur Anmeldung, vollständig statt am Beispiel (Vorbild: Alarmageddon).
 
-- Jeder WebSocket-Befehl verlangt einen Administrator; ein neuer Befehl ohne Eintrag in COMMANDS lässt die Tests scheitern.
+- Jeder WebSocket-Befehl verlangt einen Administrator, ausser den zwei lesenden in READING; ein neuer Befehl ohne Eintrag in COMMANDS lässt die Tests scheitern.
 - Ohne Anmeldung erreichbar ist nur der Quelltext des Panels, nie Daten des Nutzers.
 - Was HACS bei der Aufnahme von Alarmageddon, Device Panel und UniFi Dynamic beanstandet hat, kommt hier nie vor: Dateien ohne Anmeldung,
   Dateizugriffe im Event-Loop, Zugriff auf Interna anderer Integrationen, Eingriffe in deren Geräte und Entitäten.
@@ -24,6 +24,7 @@ from homeassistant.components.websocket_api import DOMAIN as WS_DOMAIN
 from homeassistant.core import HomeAssistant
 
 from custom_components.vzug_panel.const import DATA_MANAGER
+from custom_components.vzug_panel.settings import ROUTINE as ROUTINE_SCHEMA
 
 from .common import Appliance, record
 
@@ -46,17 +47,45 @@ COMMANDS: dict[str, dict] = {
     "vzug_panel/acknowledge": {"device_id": "x"},
 }
 
+# Entscheid des Nutzers (2026-12-23): Kacheln und Protokoll darf jeder Benutzer sehen, rein lesend
+READING = {"vzug_panel/subscribe", "vzug_panel/log"}
+
 
 def test_every_command_is_listed(hass: HomeAssistant, entry) -> None:
     assert {name for name in hass.data[WS_DOMAIN] if name.startswith("vzug_panel/")} == set(COMMANDS)
 
 
-@pytest.mark.parametrize("command", COMMANDS)
+@pytest.mark.parametrize("command", sorted(set(COMMANDS) - READING))
 async def test_commands_need_an_admin(hass: HomeAssistant, entry, hass_ws_client, hass_read_only_access_token: str, command: str) -> None:
     client = await hass_ws_client(hass, hass_read_only_access_token)
     await client.send_json_auto_id({"type": command, **COMMANDS[command]})
     answer = await client.receive_json()
     assert answer["success"] is False and answer["error"]["code"] == "unauthorized"
+
+
+async def test_other_users_only_read_what_the_tile_shows(hass: HomeAssistant, setup, hass_ws_client, hass_read_only_access_token: str) -> None:
+    washer = Appliance(hass)
+    await washer.setup()
+    manager = hass.data[DATA_MANAGER]
+    await manager.settings.async_save_device(washer.id, {**manager.settings.device(washer.id), "recipients": ["notify.mobile_app_anna"], "color": "#2563eb"})
+    await manager.settings.async_save_routine(ROUTINE_SCHEMA({**ROUTINE, "name": "Geheime Routine", "device_id": washer.id}), 0)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await client.send_json_auto_id({"type": "vzug_panel/subscribe"})
+    assert (await client.receive_json())["success"]
+    first = (await client.receive_json())["event"]
+    # Auch jede spätere Nachricht ist gekürzt
+    await washer.run(60)
+    later = (await client.receive_json())["event"]
+    for data in (first, later):
+        assert set(data) == {"devices", "version", "admin"} and data["admin"] is False
+        (tile,) = data["devices"]
+        assert set(tile) == {"id", "area_id", "area", "name", "kind", "reachable", "status", "phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished", "options"}
+        assert set(tile["options"]) == {"color", "symbol", "animation", "show_end", "show_usage", "paused"}
+        assert not [secret for secret in ("anna", "Geheime", washer.host, washer.mac) if secret in json.dumps(data)]
+    await client.send_json_auto_id({"type": "vzug_panel/log", "device_id": washer.id})
+    while (answer := await client.receive_json())["type"] != "result":
+        pass
+    assert answer["result"] == {"entries": []}
 
 
 def test_only_the_panel_source_is_public() -> None:

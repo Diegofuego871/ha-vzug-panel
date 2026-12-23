@@ -52,6 +52,8 @@ Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten 
 
 ## Home Assistant 2026.12
 
+- Ein Sensor der Klasse `enum` belegt das Attribut `options` selbst und zeigt es auch, wenn er nicht verfügbar ist. Eigene Attribute anders nennen.
+- Kartenauswahl: Sie baut die Karte aus `{type: "custom:<Eintrag>", ...getStubConfig()}`. Ein Eintrag je Maschine geht über einen eigenen Typ, dessen Vorgabe `type` überschreibt; gespeichert wird so immer derselbe Typ. Die Liste `window.customCards` nie ersetzen, nur ändern.
 - Ein Gerät gehört genau einem Konfigurationseintrag. Zwei Integrationen teilen sich kein Gerät mehr, auch nicht bei gleicher MAC: beim Umstieg selbst übernehmen.
 - `httpx2` schreibt jede Adresse auf Stufe INFO ins Log. Home Assistant stellt es beim Start auf WARNING.
 

@@ -45,8 +45,8 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 
 | Weg | Schutz |
 |---|---|
-| Seitenpanel | nur Administratoren (`require_admin`) |
-| WebSocket-Befehle | nur Administratoren, je Befehl getestet |
+| Seitenpanel | jeder Benutzer; ohne Administratorrechte nur Kacheln und Protokoll, rein lesend |
+| WebSocket-Befehle | nur Administratoren, je Befehl getestet. Ausnahmen: `subscribe` (für andere gekürzt durch `Manager.view()`) und `log` |
 | Dateien des Panels | ohne Anmeldung, weil der Browser Module ohne Token lädt. Feste Namensliste, nur `*.js`, keine Daten |
 | Töne | nur mit Anmeldung oder signierter Adresse, gültig bis 2 Minuten nach dem Ton; feste Namensliste |
 | Knöpfe in Pushmeldungen | nur vom Telefon eines Empfängers (`event.context.user_id`) |
@@ -61,7 +61,7 @@ Regeln:
 - **Routinen:** sie führen beliebige Aktionen aus. Darum speichern und testen nur Administratoren.
 - **Sperrbildschirm:** Push und Live-Aktivität zeigen dort Gerät und Programm. Live-Aktivität ist ab Werk aus.
 - **Diagnose:** falls es sie gibt, mit Positivliste statt Schwärzen.
-- **Offen:** sollen Nicht-Administratoren die Kacheln sehen? Dann nur lesend, über einen eigenen Befehl.
+- **Dashboard-Karte (Entscheid 2026-12-23):** Jede Maschine gibt es auch als Karte im Dashboard. Die Karte (`panel/card.js`, für alle geladen über `add_extra_js_url`) ruft keinen Befehl des Panels: sie liest den Sensor `card` und drückt den Knopf `unloaded`. `Manager.card()` gibt wie `Manager.view()` eine feste Auswahl dessen weiter, was die Kachel zeigt; Empfänger, Modell, Raum und Adresse gehören nicht dazu.
 
 ## Laufverfolgung
 
@@ -85,7 +85,7 @@ Regeln:
 - Je Gerät, höchstens ein Jahr, in einer eigenen Datei (`log.py`). Quelle sind die Meldungen der Maschine ("beendet"), ergänzt mit Start und Verbrauch des beobachteten Laufs. Unbekanntes bleibt leer.
 - Ein Beginn zählt nur, wenn er beobachtet wurde (`start_known`): nicht nach einem Neustart oder einem Ausfall mitten im Lauf. Jede Meldung gehört zu genau einem Eintrag (`note`). Verschwindet das Gerät bis lange nach dem Ende, steht der Lauf als abgebrochen am angesagten Ende (`lost`), bis die Meldung ihn berichtigt.
 - Beim ersten Lesen kommen die rund zehn letzten Meldungen dazu, ohne Start.
-- Lesen nur über `vzug_panel/log`, für Administratoren. Ein Lauf bleibt bis zu seinem Ablauf; mit dem letzten Gerät verschwindet die ganze Datei.
+- Lesen nur über `vzug_panel/log`, für jeden Benutzer. Ein Lauf bleibt bis zu seinem Ablauf; mit dem letzten Gerät verschwindet die ganze Datei.
 
 ## Bedingungen
 

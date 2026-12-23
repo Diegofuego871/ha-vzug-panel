@@ -7,7 +7,7 @@ import re
 
 from aiohttp import web
 import pytest
-from homeassistant.components.frontend import DATA_PANELS
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, DATA_PANELS
 from homeassistant.core import HomeAssistant
 from yarl import URL
 
@@ -20,14 +20,19 @@ PANEL = Path(__file__).resolve().parents[1] / "custom_components" / "vzug_panel"
 async def test_register_unload_and_reload(hass: HomeAssistant, entry) -> None:
     panel = hass.data[DATA_PANELS][PANEL_URL_PATH]
     custom = panel.config["_panel_custom"]
-    assert panel.require_admin is True
+    card = f"{PANEL_STATIC_URL_PATH}/card.js?v={PANEL_VERSION}"
+    # Jeder darf hinein; was er dort darf, prüft test_security.py
+    assert panel.require_admin is False
     assert custom["name"] == PANEL_ELEMENT and custom["embed_iframe"] is True
     assert custom["module_url"] == f"{PANEL_STATIC_URL_PATH}/entry.js?v={PANEL_VERSION}"
 
+    # Die Karte lädt Home Assistant in seiner Oberfläche für jeden Benutzer
+    assert hass.data[DATA_EXTRA_MODULE_URL] == {card}
+
     assert await hass.config_entries.async_unload(entry.entry_id)
-    assert PANEL_URL_PATH not in hass.data[DATA_PANELS]
+    assert PANEL_URL_PATH not in hass.data[DATA_PANELS] and not hass.data[DATA_EXTRA_MODULE_URL]
     assert await hass.config_entries.async_setup(entry.entry_id)
-    assert PANEL_URL_PATH in hass.data[DATA_PANELS]
+    assert PANEL_URL_PATH in hass.data[DATA_PANELS] and hass.data[DATA_EXTRA_MODULE_URL] == {card}
 
 
 async def test_files_without_login(hass: HomeAssistant, entry, hass_client_no_auth) -> None:
@@ -59,7 +64,7 @@ async def test_view_itself_rejects_other_paths(hass: HomeAssistant) -> None:
 
 
 def test_preload_list_is_complete() -> None:
-    """Jedes Modul ausser den zwei Dateien des Einstiegs steht in MODULES."""
+    """Jedes Modul ausser den zwei Dateien des Einstiegs und der Dashboard-Karte steht in MODULES."""
     listed = re.search(r"MODULES = \[(.*?)\]", (PANEL / "frame.js").read_text(encoding="utf-8"), re.S)
     assert listed
-    assert set(re.findall(r'"([\w-]+)"', listed[1])) == {f.stem for f in PANEL.glob("*.js")} - {"entry", "frame"}
+    assert set(re.findall(r'"([\w-]+)"', listed[1])) == {f.stem for f in PANEL.glob("*.js")} - {"entry", "frame", "card"}

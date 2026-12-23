@@ -95,10 +95,13 @@ export function routineList(ctx, deviceId) {
     const routines = ctx.data().routines.filter((r) => !deviceId || r.device_id === deviceId);
     list.replaceChildren(...(routines.length ? routines.map((r) => {
       const device = devices.find((d) => d.id === r.device_id);
-      const what = !device ? t("deviceGone") : deviceId ? `${t("when")} ${t(`event_${r.event}`)}` : `${device.name} ${t(`event_${r.event}`)}`;
-      return h("div", { class: "vz-step", "data-id": r.id }, badge(deviceId ? EVENTS[r.event] : device?.kind || "alert"),
+      // Mit dem Gerät darüber liest es sich als Satz: "Waschmaschine" "ist fertig"
+      const what = !device ? t("deviceGone") : deviceId ? `${device.name} ${t(`event_${r.event}`)}` : t(`event_${r.event}`);
+      const look = !deviceId && lookOf(device);
+      const of = look && h("span", { class: "vz-of", style: `--c:${look.color}` }, h("span", {}, icon(look.symbol, 15)), h("span", {}, device.name));
+      return h("div", { class: "vz-step", "data-id": r.id }, badge(device ? EVENTS[r.event] : "alert"),
         toggle(t("enabledOf", { name: r.name }), r.enabled, (enabled) => save(null, { ...r, enabled }, ctx.data().rev).then((ok) => ok || draw())),
-        h("div", { class: "vz-tx" }, h("b", {}, r.name), h("span", { class: "vz-sub" }, `${what}${device?.options.paused ? ` · ${t("paused")}` : ""}`)),
+        h("div", { class: "vz-tx" }, h("b", {}, r.name), of, h("span", { class: "vz-sub" }, `${what}${device?.options.paused ? ` · ${t("paused")}` : ""}`)),
         h("div", { class: "vz-acts" }, iconButton("pen", t("editOf", { name: r.name }), () => edit(r)), iconButton("trash", t("deleteOf", { name: r.name }), async () => {
           const { rev } = ctx.data();
           if (await confirm(root, t, { title: t("deleteTitle"), text: t("deleteText", { name: r.name }), ok: t("delete") })) await ctx.busy(null, () => ctx.call("delete_routine", { routine_id: r.id, rev }));

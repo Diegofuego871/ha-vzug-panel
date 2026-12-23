@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN
+from .const import DATA_MANAGER, DOMAIN
 from .coordinator import Appliance, VZugConfigEntry
 from .entity import OptionEntity, VZugEntity, action, async_add_options, async_add_when
 
@@ -70,6 +70,12 @@ async def _start(appliance: Appliance) -> None:
     await appliance.async_probe()
 
 
+async def _unloaded(appliance: Appliance) -> None:
+    if manager := appliance.hass.data.get(DATA_MANAGER):
+        manager.tracker.async_acknowledge(appliance.device_id)
+
+
+UNLOADED = Description(key="unloaded", translation_key="unloaded", press=_unloaded)
 REFRESH = Description(key="refresh", translation_key="refresh", entity_category=EntityCategory.CONFIG, press=_refresh)
 CHECK_UPDATE = Description(key="check-update", translation_key="check_update", entity_category=EntityCategory.CONFIG, press=_check_update)
 PROGRAM = (
@@ -82,7 +88,7 @@ PROGRAM = (
 
 async def async_setup_entry(hass: HomeAssistant, entry: VZugConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     appliance = entry.runtime_data
-    async_add_entities([Button(appliance, REFRESH)])
+    async_add_entities([Button(appliance, REFRESH), Unloaded(appliance, UNLOADED)])
     async_add_when(entry, appliance.updates, lambda: bool(appliance.updates.data.status), lambda: async_add_entities([Button(appliance, CHECK_UPDATE)]))
     async_add_when(entry, appliance.options, lambda: bool(appliance.programs), lambda: async_add_entities(Button(appliance, item) for item in PROGRAM))
     async_add_options(entry, async_add_entities, lambda option: option.type == "action", OptionButton)
@@ -98,6 +104,14 @@ class Button(VZugEntity[Appliance], ButtonEntity):
     @action
     async def async_press(self) -> None:
         await self.entity_description.press(self.appliance)
+
+
+class Unloaded(Button):
+    """"Ausgeräumt" wie im Panel und in der Meldung, für die Dashboard-Karte. Braucht das Gerät nicht und wirkt nur, wenn es fertig ist."""
+
+    @property
+    def available(self) -> bool:
+        return DATA_MANAGER in self.hass.data
 
 
 class OptionButton(OptionEntity, ButtonEntity):

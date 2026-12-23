@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard-Nachbau V-ZUG Panel</title>
+<style>
+  :root { --primary-background-color: #f4f6f9; --card-background-color: #fff; --primary-text-color: #1f2328; --secondary-text-color: #6b7280; --divider-color: rgba(15,23,42,.09); color-scheme: light; }
+  :root.dark { --primary-background-color: #111111; --card-background-color: #1c1c1c; --primary-text-color: #e6e6e6; --secondary-text-color: #9ba1a8; --divider-color: rgba(255,255,255,.08); color-scheme: dark; }
+  body { margin: 0; padding: 16px; background: var(--primary-background-color); font-family: system-ui, sans-serif; }
+  #board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+</style>
+</head>
+<body>
+<home-assistant></home-assistant><div id="board"></div>
+<script type="module">
+  // Nachbau der Oberfläche von Home Assistant mit einem Benutzer ohne Administratorrechte. ?lang=de|en, ?theme=dark, ?late=1 (hass kommt erst später)
+  const params = new URLSearchParams(location.search);
+  const dark = params.get("theme") === "dark";
+  document.documentElement.classList.toggle("dark", dark);
+  const at = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
+  const display = { color: "#0d9488", symbol: "auto", animation: true, show_end: true, show_usage: true, paused: false };
+  const base = { reachable: true, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null, display };
+  // Home Assistant gibt die möglichen Werte des Sensors als "options" mit, auch wenn er nicht verfügbar ist
+  const ENUM = ["idle", "running", "crease", "done"];
+  const D = ["a", "b", "c"].map((x) => x.repeat(32));
+  const machines = {
+    [D[0]]: { ...base, name: "Waschmaschine <b>EG</b>", kind: "wash", phase: "running", program: "40 °C Buntwäsche", start: at(-75), end: at(41.5), energy: "0.5", water: "46" },
+    [D[1]]: { ...base, name: "Tumbler", kind: "dry", phase: "crease", program: "Normal trocken", finished: at(-12), energy: "0.4", display: { ...display, color: "#d97706" } },
+    [D[2]]: { ...base, name: "Geschirrspüler", kind: "dish", status: "Bitte Glanzmittel nachfüllen", last_program: "Automatik", last_finished: at(-800) },
+  };
+  const server = (window.__server = { calls: [], states: { "light.x": { entity_id: "light.x", state: "on", attributes: {} } }, entities: { "light.x": { entity_id: "light.x", platform: "hue", device_id: "z" } }, language: params.get("lang") || "de" });
+  for (const [i, id] of D.entries()) {
+    server.states[`sensor.m${i}`] = { entity_id: `sensor.m${i}`, state: machines[id].phase, attributes: { friendly_name: "x", options: ENUM, ...machines[id] } };
+    server.entities[`sensor.m${i}`] = { entity_id: `sensor.m${i}`, platform: "vzug_panel", device_id: id, translation_key: "card" };
+    server.entities[`button.m${i}`] = { entity_id: `button.m${i}`, platform: "vzug_panel", device_id: id, translation_key: "unloaded" };
+    server.entities[`sensor.p${i}`] = { entity_id: `sensor.p${i}`, platform: "vzug_panel", device_id: id, translation_key: "program" };
+  }
+  window.D = D;
+  const devices = Object.fromEntries(D.map((id, i) => [id, { id, name: `Gerät ${i}`, name_by_user: null }]));
+  const locales = {};
+  const make = () => ({
+    states: server.states, entities: server.entities, devices, language: server.language, locale: (locales[server.language] ||= { language: server.language, time_format: "language", time_zone: "local" }),
+    user: { is_admin: false }, themes: { darkMode: dark }, config: { time_zone: "Europe/Zurich" },
+    callWS: () => { throw new Error("Die Karte darf keinen Befehl des Panels rufen"); },
+    callService: async (...call) => { server.calls.push(call); if (server.refuse) throw { code: "unauthorized", message: "Unauthorized" }; },
+  });
+  const app = document.querySelector("home-assistant");
+  // Wie Home Assistant: bei jeder Änderung ein neues hass für alle Karten
+  window.__push = () => { app.hass = make(); for (const el of board.children) el.hass = app.hass; };
+  window.__set = (i, attributes, state) => { const id = `sensor.m${i}`; server.states = { ...server.states, [id]: { ...server.states[id], state: state || server.states[id].state, attributes: { ...server.states[id].attributes, ...attributes } } }; window.__push(); };
+  // Wie die Kartenauswahl: Vorgabe des Eintrags über seinen Typ legen
+  window.__pick = (type) => ({ type: `custom:${type}`, ...customElements.get(type).getStubConfig(app.hass, [], []) });
+  window.__add = (config) => { const el = document.createElement(config.type.slice(7)); el.setConfig(config); el.hass = app.hass; board.append(el); return el; };
+  if (!params.has("late")) window.__push();
+  window.customCards = [{ type: "andere-karte", name: "Andere", description: "" }];
+  window.__cards = window.customCards;
+  await import("/vzug_panel_files/card.js?v=test");
+  document.body.dataset.ready = "1";
+</script>
+</body>
+</html>
