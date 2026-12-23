@@ -130,6 +130,8 @@ def test_panel_uses_only_known_strings() -> None:
     built |= {f"{prefix}_{name}" for prefix in ("quiet", "quietSummary", "stateSummary") for name in ("end", "start", "for")} | {"step_group", "step_group_text"} | {f"filter_{name}" for name in ("motion", "door", "person", "light", "switch", "cover", "sensor", "media", "other")} | {f"{prefix}_{name}" for prefix in ("after", "afterSummary") for name in ("end", "start")}
     for prefix, names in (("step", STEPS), ("cond", CONDITIONS)):
         built |= {f"{prefix}_{name}" for name in names} | {f"{prefix}_{name}_text" for name in names if name != "after"}
+    built |= {f"{prefix}_{name}" for prefix in ("flowAsk", "flowEvent") for name in EVENTS} | {f"flowSay_{name}" for name in ("remind", "soon", "start", "crease")} | {f"flowStop_{name}" for name in ("unloaded", "finished", "running", "never")} | {f"flowStops_{name}" for name in ("first", "next", "repeat")}
+    built |= {f"{prefix}_{days}" for prefix in ("span", "last") for days in (1, 7, 30, 90, 180, 365)} | {f"{prefix}_{way}" for prefix in ("amount", "time") for way in ("up", "down")}
     assert built <= known, sorted(built - known)
     code = "\n".join(f.read_text(encoding="utf-8") for f in (INTEGRATION / "panel").glob("*.js") if f.stem != "strings")
     literal = set(re.findall(r'\bt\("(\w+)"', code))

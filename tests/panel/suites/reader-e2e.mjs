@@ -18,7 +18,7 @@ for (const mobile of devices) {
   await p.frame.getByRole("button", { name: /Protokoll/ }).first().click();
   const dlg = p.frame.locator(".vz-dlg");
   await dlg.locator(".vz-log tbody tr").first().waitFor();
-  check(`${where}: Protokoll offen, mit Summen und Läufen`, (await dlg.locator(".vz-sums > div").count()) > 1);
+  check(`${where}: Protokoll offen, mit Summen und Läufen`, (await dlg.locator(".vz-sums > button").count()) > 1);
   await dlg.getByRole("button", { name: "Schliessen" }).last().click();
   check(`${where}: ausser dem Protokoll wurde nichts gerufen`, (await p.page.evaluate(() => [...new Set(window.__server.calls.map((c) => c.type))].join())) === "vzug_panel/log");
 

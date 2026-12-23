@@ -105,9 +105,70 @@ b { font-weight: 600; }
 .vz-dev > .vz-tx > b { font-weight: 500; }
 .vz-dev + .vz-dev, .vz-dev + div > .vz-dev:first-child { border-top: 1px solid var(--vz-line); }
 
+/* Ablauf einer Routine */
+.vz-plan { max-width: 640px; margin: 0 auto; }
+.vz-ask { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 18px; border-radius: 16px; background: var(--vz-soft); }
+.vz-ask > :first-child { flex: none; }
+.vz-ask > span:nth-child(2) { flex: 1; min-width: 0; line-height: 1.35; }
+.vz-ask > input { flex: none; width: auto; min-width: 104px; text-align: center; font-weight: 600; }
+.vz-at { --z: #d97706; display: grid; grid-template-columns: 74px 26px minmax(0, 1fr); column-gap: 8px; }
+.vz-at.vz-first { --z: #0d9488; }
+.vz-at.vz-last { --z: #64748b; }
+.vz-time { padding-top: 3px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vz-time small { display: block; color: var(--vz-muted); font-size: 12.5px; font-weight: 400; }
+.vz-rail { position: relative; display: grid; justify-items: center; align-content: start; }
+.vz-rail::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: color-mix(in srgb, var(--z) 45%, transparent); }
+.vz-at:first-child .vz-rail::before { top: 12px; }
+.vz-last .vz-rail::before { bottom: auto; height: 12px; }
+.vz-pause .vz-rail::before { background: repeating-linear-gradient(var(--vz-muted) 0 4px, transparent 4px 9px); opacity: .6; }
+.vz-dot { position: relative; margin-top: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--z); box-shadow: 0 0 0 4px var(--vz-card); }
+.vz-what { min-width: 0; padding: 2px 0 18px; overflow-wrap: anywhere; }
+.vz-what > b { font-size: 16px; }
+.vz-pause .vz-what { padding: 4px 0 16px; color: var(--vz-muted); font-size: 14px; line-height: 1.4; }
+.vz-act { display: flex; align-items: center; gap: 10px; margin-top: 10px; line-height: 1.35; }
+.vz-act small { display: block; color: var(--vz-muted); font-size: 13px; }
+.vz-act.vz-skip { opacity: .62; }
+.vz-act.vz-skip b { text-decoration: line-through; }
+.vz-check { display: flex; gap: 8px; margin-top: 8px; padding: 8px 11px; border-radius: 12px; background: var(--vz-soft); font-size: 14px; line-height: 1.4; }
+.vz-check svg { flex: none; margin-top: 1px; color: var(--vz-muted); }
+.vz-check.vz-no { background: color-mix(in srgb, var(--vz-red) 10%, var(--vz-card)); }
+.vz-check.vz-no svg, .vz-stops svg { color: var(--vz-red); }
+.vz-stops { margin-top: 6px; padding: 14px; border: 1px solid color-mix(in srgb, var(--vz-red) 35%, var(--vz-line)); border-radius: 16px; background: color-mix(in srgb, var(--vz-red) 7%, var(--vz-card)); }
+.vz-stops > b { display: block; margin-bottom: 6px; }
+.vz-stops > div { display: flex; gap: 10px; padding: 4px 0; font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.vz-stops svg { flex: none; }
+.vz-stops > p { margin: 8px 0 0; }
+
+/* Statistik */
+.vz-choose { display: grid; gap: 10px; }
+.vz-choose .vz-seg { max-width: none; }
+.vz-choose .vz-seg:last-child { grid-auto-columns: auto; }
+.vz-choose .vz-seg:last-child button { flex-direction: row; min-height: 44px; white-space: nowrap; }
+.vz-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; min-height: 74px; margin: 12px 2px 8px; }
+.vz-hero b { display: block; font-size: 40px; line-height: 1.1; letter-spacing: -.02em; }
+.vz-hero b small { font-size: 20px; letter-spacing: 0; }
+.vz-hero span { color: var(--vz-muted); font-size: 14.5px; line-height: 1.3; }
+.vz-delta { flex: none; max-width: 48%; text-align: right; }
+.vz-delta strong { display: block; font-size: 16px; font-weight: 600; }
+.vz-plot { border-radius: 8px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.vz-plot svg { display: block; width: 100%; overflow: visible; }
+.vz-plot text { fill: var(--vz-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.vz-lines line { stroke: var(--vz-line); }
+.vz-lines .vz-floor { stroke: color-mix(in srgb, var(--vz-text) 30%, transparent); }
+.vz-mean { stroke: var(--vz-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.vz-bars path { fill: var(--c); transition: opacity .18s; }
+.vz-bars.vz-on path:not(.vz-hit) { opacity: .38; }
+.vz-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; margin: 18px 0; }
+.vz-facts > div { min-width: 0; padding: 10px 12px; border: 1px solid var(--vz-line); border-radius: 16px; overflow-wrap: anywhere; }
+.vz-facts b { display: block; font-size: 17px; }
+.vz-facts span { display: block; color: var(--vz-muted); font-size: 13px; line-height: 1.3; }
+
 /* Protokoll */
 .vz-sums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
-.vz-sums > div { min-width: 0; padding: 10px 14px; border: 1px solid var(--vz-line); border-radius: 16px; overflow-wrap: anywhere; }
+.vz-sums > button { position: relative; min-width: 0; min-height: 44px; padding: 10px 26px 10px 14px; border: 1px solid var(--vz-line); border-radius: 16px; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; transition: transform .1s ease-out, background .15s; }
+.vz-sums > button:active { transform: scale(.97); background: var(--vz-soft); }
+.vz-sums > button::after { content: ""; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border: solid var(--vz-muted); border-width: 2px 2px 0 0; rotate: 45deg; }
+@media (hover: hover) { .vz-sums > button:hover { background: var(--vz-soft); } }
 .vz-sums b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
 .vz-filter { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .vz-filter .vz-search { flex: 1; min-width: 120px; margin: 0; }
@@ -340,6 +401,7 @@ section + .vz-frame { margin-top: 18px; }
   .vz-in { margin-left: 0; padding-left: 8px; }
   .vz-group .vz-pick { grid-template-columns: minmax(0, 1fr); }
   .vz-seg button { flex-direction: column; gap: 2px; min-height: 52px; font-size: 12px; }
+  .vz-choose .vz-seg:last-child { gap: 0; }
   .vz-flow .vz-step[data-step] > .vz-acts, .vz-group > .vz-step > .vz-acts, .vz-flow > .vz-step[data-id] > .vz-acts { width: 100%; justify-content: flex-end; gap: 14px; }
 }
 /* Schmale Telefone: der Name behält eine Zeile, die Knöpfe rücken etwas zusammen */

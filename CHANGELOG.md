@@ -8,6 +8,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Dashboard cards: every appliance has its own card in the card picker of Home Assistant. It shows the same as its tile in the panel, with the name, colour, symbol and display options chosen there. Every user can see it.
 - The panel is now visible to every user. Without administrator rights it is read-only: the tiles and the log, no settings, no routines, no "Unloaded".
+- Statistics: tap runs, electricity, water or average duration in the log. A window opens with bars for 1 day, 7 days, 30 days, 3 months, 6 months or 1 year, the comparison with the period before and the values of each bar. It follows the filters of the log and is open to every user.
+- Routines: the eye next to each routine shows how it runs, as a timeline with clock times. It shows what is checked and when, each repetition, what is skipped because of the time of day and what ends it early. The assumed time can be changed.
 - New entities per appliance: the sensor "Dashboard card" and the button "Unloaded".
 - A little surprise in the panel. Three quick taps in the right place will find it.
 
@@ -15,6 +17,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - The three buttons on each tile are larger and further apart. On narrow phones they stay a little smaller, so that the name keeps its line. The buttons at the top of the panel are further apart too.
 - The list of all routines shows the appliance of each routine with its name, colour and symbol.
+- Log: "30 days" and "3 months" now count whole days, as in the statistics.
 
 ## [0.8.0] - 2026-12-23
 

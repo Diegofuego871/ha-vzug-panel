@@ -43,6 +43,7 @@ What an appliance can do depends on its type:
 - **Look:** name, colour and symbol for each appliance. The name in Home Assistant stays unchanged
 - **Appliance:** everything the appliance offers, such as child lock, brightness, consumption and updates of its software
 - **Log:** every programme of the last year with duration, electricity and water, to search, filter and sort
+- **Statistics:** runs, electricity, water and duration as bars, from 1 day to 1 year, with the comparison to the period before
 
 ### Notifications
 
@@ -52,7 +53,7 @@ What an appliance can do depends on its type:
 
 ### Routines
 
-A routine begins when a machine is finished, is almost finished, starts or crease protection ends. Then its steps run from top to bottom.
+A routine begins when a machine is finished, is almost finished, starts or crease protection ends. Then its steps run from top to bottom. The eye next to a routine shows at which clock time each step happens, what is checked before it and what is skipped.
 
 ![Routine as a flow from top to bottom](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
 
@@ -128,13 +129,13 @@ The button "Start programme" is disabled by default, because it starts the appli
 - **Restart:** A running routine is not continued after a restart of Home Assistant, nor is a group "Repeat".
 - **Repeat:** The first round always runs; the conditions of the group only apply before each repetition. 12 hours after the end an appliance counts as unloaded, after that nothing is repeated. A sensor without connection counts as quiet.
 - **Remaining time in messages:** It applies to the moment of the message and does not count down there. The time of day is therefore next to it.
-- **Log:** It starts with version 0.4.0. From earlier runs only those the appliance still reports are taken over. The duration is missing if the start was not observed.
+- **Log and statistics:** They start with version 0.4.0, so long periods fill up over time. From earlier runs only those the appliance still reports are taken over. The duration is missing if the start was not observed.
 - **Groups:** Notify groups from the configuration file can be chosen. Groups created in the user interface of Home Assistant only accept text and are therefore not offered. The buttons in a push message only work on phones that are chosen individually as recipients.
 - **Live Activity swiped away:** On the iPhone this is recognised once it has been visible for about 20 seconds. If you are faster, you see it again. With a group of phones, the whole group rests after swiping. The message "finished" still arrives.
 
 ## Security
 
-- Every user sees the panel. Without administrator rights it only shows the tiles and the log, read-only. Only administrators may change, test or trigger anything; the server checks this and does not even send recipients and routines to others.
+- Every user sees the panel. Without administrator rights it only shows the tiles, the log and the statistics, read-only. Only administrators may change, test or trigger anything; the server checks this and does not even send recipients and routines to others.
 - The dashboard card only reads the sensor "Dashboard card". Like any state, every signed-in user can read it. It holds what the tile shows, no recipients and no address.
 - You enter user name and password of an appliance in the dialog of Home Assistant. They are only in its configuration, never in the panel or the log.
 - Only the source code of the panel is reachable without login, because browsers load modules without a token. It contains no user data.

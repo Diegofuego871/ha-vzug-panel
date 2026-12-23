@@ -8,6 +8,8 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Dashboard-Karten: Jedes Gerät steht als eigene Karte in der Kartenauswahl von Home Assistant. Sie zeigt dasselbe wie seine Kachel im Panel, mit Name, Farbe, Symbol und Anzeige von dort. Jeder Benutzer kann sie sehen.
 - Das Panel sieht jetzt jeder Benutzer. Ohne Administratorrechte ist es rein lesend: die Kacheln und das Protokoll, keine Einstellungen, keine Routinen, kein "Ausgeräumt".
+- Statistik: Im Protokoll Läufe, Strom, Wasser oder Dauer im Schnitt antippen. Ein Fenster zeigt Balken für 1 Tag, 7 Tage, 30 Tage, 3 Monate, 6 Monate oder 1 Jahr, den Vergleich mit dem Zeitraum davor und die Werte jedes Balkens. Es folgt den Filtern des Protokolls und steht jedem Benutzer offen.
+- Routinen: Das Auge neben jeder Routine zeigt, wie sie abläuft, als Zeitstrahl mit Uhrzeiten: was wann geprüft wird, jede Wiederholung, was wegen der Tageszeit entfällt und was sie vorzeitig beendet. Die angenommene Uhrzeit lässt sich ändern.
 - Neue Entitäten je Gerät: der Sensor "Dashboard-Karte" und der Knopf "Ausgeräumt".
 - Eine kleine Überraschung im Panel. Wer dreimal schnell an die richtige Stelle tippt, findet sie.
 
@@ -15,6 +17,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Die drei Knöpfe auf jeder Kachel sind grösser und haben mehr Abstand. Auf schmalen Telefonen bleiben sie etwas kleiner, damit der Name auf seiner Zeile Platz hat. Auch die Knöpfe oben im Panel haben mehr Abstand.
 - Die Liste aller Routinen zeigt zu jeder Routine das Gerät mit Name, Farbe und Symbol.
+- Protokoll: "30 Tage" und "3 Monate" zählen jetzt ganze Tage, wie in der Statistik.
 
 ## [0.8.0] - 2026-12-23
 

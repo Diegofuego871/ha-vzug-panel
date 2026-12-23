@@ -185,7 +185,7 @@ export function tabs(items, value, onChange) {
         const next = { ArrowRight: e.currentTarget.nextElementSibling, ArrowLeft: e.currentTarget.previousElementSibling }[e.key];
         if (next?.dataset.tab) { next.focus(); next.click(); }
       },
-    }, icon(item.iconName, 18), h("span", {}, item.label)));
+    }, item.iconName && icon(item.iconName, 18), h("span", {}, item.label)));
   }
 
   let drag = null;

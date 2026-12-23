@@ -15,4 +15,6 @@ Wunsch des Nutzers: je Routine eine Ansicht nur zum Lesen (Auge), die genau zeig
 - **Nachteil von A:** Bei 20 Wiederholungen wird es lang. Ab der dritten stünde dort "weitere 17×, zuletzt um …".
 - Ob eine Bedingung zutrifft, weiss die Ansicht nicht im Voraus. Sie zeigt den Ablauf, wenn alles zutrifft, und nennt an jeder Stelle, was geprüft wird.
 
+**Entscheid des Nutzers (2026-12-23): A.** Gebaut in `panel/flow.js`, Version 0.9.0.
+
 Neu zeichnen: `node docs/mockups/ablauf-v1/src/build.mjs`

@@ -1,10 +1,8 @@
 // Routinen: Liste und Editor als Ablauf von oben nach unten (Entscheid "Routinen A").
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, iconButton, badge, toggle, chips, picker, stepper, minuteStepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitChoice, visitPicker }, { lookOf }] = await Promise.all(["ui", "tiles"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, iconButton, badge, toggle, chips, picker, stepper, minuteStepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitChoice, visitPicker }, { lookOf }, { STEPS, CONDITIONS, openFlow }] = await Promise.all(["ui", "tiles", "flow"].map((name) => import(`./${name}.js${V}`)));
 
 const EVENTS = { done: "check", soon: "timer", crease: "hanger", start: "play" };
-const STEPS = { push: ["bell", "#2563eb"], sound: ["speaker", "#9333ea"], action: ["bulb", "#0d9488"], wait: ["timer", "#64748b"], remind: ["repeat", "#d97706"], group: ["repeat", "#d97706"] };
-const CONDITIONS = { time: "clock", home: "home", after: "timer", quiet: "motion", state: "state" };
 // Filter in der Auswahl einer Entität, mit Symbol
 const FILTERS = { motion: "motion", door: "door", person: "home", light: "bulb", switch: "power", cover: undefined, sensor: "state", media: "speaker", other: undefined };
 const CLASSES = { motion: "motion", occupancy: "motion", presence: "motion", moving: "motion", door: "door", window: "door", garage_door: "door", opening: "door" };
@@ -102,7 +100,7 @@ export function routineList(ctx, deviceId) {
       return h("div", { class: "vz-step", "data-id": r.id }, badge(device ? EVENTS[r.event] : "alert"),
         toggle(t("enabledOf", { name: r.name }), r.enabled, (enabled) => save(null, { ...r, enabled }, ctx.data().rev).then((ok) => ok || draw())),
         h("div", { class: "vz-tx" }, h("b", {}, r.name), of, h("span", { class: "vz-sub" }, `${what}${device?.options.paused ? ` · ${t("paused")}` : ""}`)),
-        h("div", { class: "vz-acts" }, iconButton("pen", t("editOf", { name: r.name }), () => edit(r)), iconButton("trash", t("deleteOf", { name: r.name }), async () => {
+        h("div", { class: "vz-acts" }, iconButton("eye", t("flowOf", { name: r.name }), () => openFlow(ctx, r.id, edit)), iconButton("pen", t("editOf", { name: r.name }), () => edit(r)), iconButton("trash", t("deleteOf", { name: r.name }), async () => {
           const { rev } = ctx.data();
           if (await confirm(root, t, { title: t("deleteTitle"), text: t("deleteText", { name: r.name }), ok: t("delete") })) await ctx.busy(null, () => ctx.call("delete_routine", { routine_id: r.id, rev }));
         }, { danger: true })));

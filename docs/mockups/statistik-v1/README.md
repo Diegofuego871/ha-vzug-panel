@@ -16,4 +16,6 @@ Wunsch des Nutzers: Im Protokoll jede der vier Summen antippen. Darüber öffnet
 - **Für alle:** Mit dem Finger über die Grafik fahren zeigt den Wert der Stelle oben an. Ist eine Dauer nicht bekannt, steht das darunter.
 - **Grenze:** Das Protokoll beginnt erst mit Version 0.4.0. Lange Zeiträume füllen sich also mit der Zeit.
 
+**Entscheid des Nutzers (2026-12-23): A (Balken).** Gebaut in `panel/stats.js`, Version 0.9.0.
+
 Neu zeichnen: `FRAMES=/tmp/bilder node docs/mockups/statistik-v1/src/build.mjs`

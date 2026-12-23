@@ -1,9 +1,8 @@
 // Protokoll einer Maschine: Summen des Filters, darunter die Läufe als Tabelle (Entscheid "Protokoll A"). Unbekanntes bleibt "–".
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, openDialog, toast }, { lookOf, timeText }] = await Promise.all(["ui", "tiles"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, openDialog, toast }, { lookOf, timeText }, { openStats, within }] = await Promise.all(["ui", "tiles", "stats"].map((name) => import(`./${name}.js${V}`)));
 
 const MINUTE = 60000;
-const DAY = 24 * 60 * MINUTE;
 const PAGE = 100;
 const COLUMNS = ["finished", "program", "duration", "energy", "water", "emptied"];
 // Für das Telefon, wo es keine Spaltenköpfe gibt
@@ -70,10 +69,21 @@ export async function openLog(ctx, deviceId) {
     return known.length ? `${known.some((e) => e[field].startsWith("<")) ? "≤ " : ""}${number(known.reduce((sum, e) => sum + e[key], 0), digits)} ${unit}` : null;
   };
 
+  const matches = (e) => (!filter.program || e.program === filter.program) && (!filter.result || e.result === filter.result)
+    && filter.words.every((word) => `${e.program || ""} ${e.when} ${t(`result_${e.result}`)}`.toLocaleLowerCase().includes(word));
+  // Jede Summe öffnet darüber die Statistik, mit demselben Zeitraum und denselben Filtern
+  let stats = null;
+  const openMetric = (metric) => {
+    stats = openStats(ctx, {
+      title: device()?.name || "", look: lookOf(device(), t("stats")), metric, period: filter.days, water: entries.some((e) => e.water),
+      entries: () => entries.filter(matches), since: () => (entries.length ? Math.min(...entries.map((e) => e.at)) : null),
+      filtered: () => !!(filter.program || filter.result || filter.words.length), onClose: () => { stats = null; },
+    });
+  };
+
   function draw() {
-    const since = Date.now() - filter.days * DAY;
-    const hits = entries.filter((e) => e.at > since && (!filter.program || e.program === filter.program) && (!filter.result || e.result === filter.result)
-      && filter.words.every((word) => `${e.program || ""} ${e.when} ${t(`result_${e.result}`)}`.toLocaleLowerCase().includes(word)));
+    const inside = within(ctx.format(), filter.days);
+    const hits = entries.filter((e) => inside(e.at) && matches(e));
     const way = sort.desc ? -1 : 1;
     hits.sort((a, b) => {
       const [x, y] = [VALUE[sort.key](a), VALUE[sort.key](b)];
@@ -90,8 +100,8 @@ export async function openLog(ctx, deviceId) {
     table.classList.toggle("vz-nowater", !entries.some((e) => e.water));
     const timed = hits.filter((e) => e.result === "done" && e.minutes !== null);
     const average = timed.length ? `${clock(Math.round(timed.reduce((sum, e) => sum + e.minutes, 0) / timed.length))} ${t("hours")}` : null;
-    sums.replaceChildren(...[[String(hits.length), t(hits.length === 1 ? "runOne" : "runMany")], [total(hits, "energy", "kwh", 1, "kWh"), t("col_energy")], [total(hits, "water", "litres", 0, "l"), t("col_water")], [average, t("average")]]
-      .filter(([value]) => value).map(([value, label]) => h("div", {}, h("b", {}, value), h("span", { class: "vz-sub" }, label))));
+    sums.replaceChildren(...[["runs", String(hits.length), t(hits.length === 1 ? "runOne" : "runMany")], ["energy", total(hits, "energy", "kwh", 1, "kWh"), t("col_energy")], ["water", total(hits, "water", "litres", 0, "l"), t("col_water")], ["duration", average, t("average")]]
+      .filter(([, value]) => value).map(([metric, value, label]) => h("button", { type: "button", "data-metric": metric, title: t("stats"), onclick: () => openMetric(metric) }, h("b", {}, value), h("span", { class: "vz-sub" }, label))));
     body.replaceChildren(...hits.slice(0, shown).map((e) => h("tr", {},
       h("td", { class: "vz-c-finished" }, e.when),
       h("td", { class: "vz-c-program" }, e.program || t("unknownProgram"), e.result === "aborted" && h("span", { class: "vz-aborted" }, ` · ${t("result_aborted")}`)),
@@ -120,6 +130,7 @@ export async function openLog(ctx, deviceId) {
     }
     drawPrograms();
     draw();
+    stats?.draw();
   });
   drawPrograms();
   draw();
