@@ -17,13 +17,14 @@ from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.util import dt as dt_util, slugify
 
 from .calls import async_bounded_call
-from .const import DOMAIN, LIVE_INTERVAL, PANEL_URL_PATH, REMIND_MAX
+from .const import DOMAIN, LIVE_INTERVAL, LIVE_TEST, LIVE_TEST_KEEP, LIVE_TEST_STEP, PANEL_URL_PATH, REMIND_MAX
 from .devices import Machine
 from .settings import Settings
 from .texts import decimal, text
-from .tracker import CREASING, DONE, RUNNING, Tracker, parse
+from .tracker import CREASING, DONE, RUNNING, Tracker, new_cycle, parse
 
 _LOGGER = logging.getLogger(__name__)
+_sleep = asyncio.sleep
 
 ACK, LATER = "VZUG_PANEL_ACK_", "VZUG_PANEL_LATER_"
 EVENT_ACTION = "mobile_app_notification_action"
@@ -75,6 +76,7 @@ class Notifier:
         self.decided_by_routine: Callable[[str, str], set[str]] = lambda device_id, step_type: set()
         # Reihenfolge der Meldungen je Kennung: ein Beenden darf den Start nie überholen
         self._locks: dict[str, asyncio.Lock] = {}
+        self._live_tests: dict[str, asyncio.Task[None]] = {}
 
     @callback
     def async_start(self) -> None:
@@ -87,6 +89,8 @@ class Notifier:
         for unsub in self._unsubs:
             unsub()
         self._unsubs = []
+        for test in list(self._live_tests.values()):
+            test.cancel()
 
     def _background(self, tag: str, targets: list[str], payload: dict[str, Any]) -> None:
         async def run() -> None:
@@ -100,9 +104,13 @@ class Notifier:
     def push_tag(self, device_id: str) -> str:
         return f"{DOMAIN}_{device_id}"[:64]
 
-    def push_payload(self, machine: Machine, message: str, *, buttons: bool = True) -> dict[str, Any]:
-        url = f"/{PANEL_URL_PATH}"
-        data: dict[str, Any] = {"tag": self.push_tag(machine.id), "group": DOMAIN, "url": url, "clickAction": url, "notification_icon": ICONS[self.kind(machine)]}
+    def push_payload(self, machine: Machine, message: str, *, buttons: bool = True, options: dict[str, Any] | None = None) -> dict[str, Any]:
+        url, options = f"/{PANEL_URL_PATH}", options or self.settings.device(machine.id)
+        data: dict[str, Any] = {
+            "tag": self.push_tag(machine.id), "group": DOMAIN, "url": url, "clickAction": url,
+            # iOS: weisses Symbol auf einem Kreis in `color`. Android färbt mit `color` das kleine Symbol
+            "notification_icon": self.symbol(machine, options), "notification_icon_color": "#ffffff", "color": options["color"],
+        }
         if buttons:
             data["actions"] = [
                 {"action": f"{ACK}{machine.id}", "title": text(self.hass, "ack")},
@@ -110,8 +118,8 @@ class Notifier:
             ]
         return {"title": machine.name, "message": message, "data": data}
 
-    def kind(self, machine: Machine) -> str:
-        chosen = self.settings.device(machine.id)["kind"]
+    def kind(self, machine: Machine, options: dict[str, Any] | None = None) -> str:
+        chosen = (options or self.settings.device(machine.id))["kind"]
         return machine.kind if chosen == "auto" else chosen
 
     def done_message(self, machine: Machine, cycle: dict[str, Any]) -> str:
@@ -121,6 +129,28 @@ class Notifier:
         details = ", ".join(part for part in parts if part)
         first = text(self.hass, f"done_{self.kind(machine)}")
         return f"{first} {details}." if details else first
+
+    def symbol(self, machine: Machine, options: dict[str, Any]) -> str:
+        return ICONS[self.kind(machine, options)] if options["symbol"] == "auto" else f"mdi:{options['symbol']}"
+
+    def with_others(self, machine: Machine, message: str, options: dict[str, Any] | None = None) -> str:
+        """Hängt an, wie lange andere Geräte noch laufen, das nächste Ende zuerst. Gerechnet wird beim Senden, nicht beim Ende des Programms."""
+        options = options or self.settings.device(machine.id)
+        if not options["others"]:
+            return message
+        now, found = dt_util.utcnow(), []
+        for key, other in self.tracker.machines.items():
+            cycle = self.tracker.cycles.get(key)
+            if key == machine.id or cycle is None or cycle["phase"] != RUNNING or not (options["others_all"] or key in options["others_devices"]):
+                continue
+            end = parse(cycle["end"])
+            if end is None or end <= now:  # kein Ende gemeldet oder darüber hinaus
+                found.append((dt_util.utc_from_timestamp(2**33), text(self.hass, "left_plain", name=other.name)))
+                continue
+            hours, minutes = divmod(max(1, round((end - now).total_seconds() / 60)), 60)
+            duration = text(self.hass, "hours" if hours else "minutes", h=hours, m=minutes)
+            found.append((end, text(self.hass, "left", name=other.name, duration=duration, time=dt_util.as_local(end).strftime("%H:%M"))))
+        return "\n".join([message, *(line for _, line in sorted(found))])
 
     def event_message(self, event: str, machine: Machine, cycle: dict[str, Any]) -> str:
         if event == "done":
@@ -161,7 +191,7 @@ class Notifier:
             if until := self._quiet_until(options):
                 cycle["push_at"] = until.isoformat()
             else:
-                self._push(machine, options, self.done_message(machine, cycle))
+                self._push(machine, options, self.with_others(machine, self.done_message(machine, cycle), options))
             if options["remind"]:
                 cycle["remind"] = {"at": ((until or now) + timedelta(minutes=options["remind_minutes"])).isoformat(), "count": 0}
             self.tracker.async_save()
@@ -169,7 +199,7 @@ class Notifier:
             if (at := parse(cycle["push_at"])) and now >= at:
                 cycle["push_at"] = None
                 self.tracker.async_save()
-                self._push(machine, options, self.done_message(machine, cycle))
+                self._push(machine, options, self.with_others(machine, self.done_message(machine, cycle), options))
             remind = cycle["remind"]
             if remind and (at := parse(remind["at"])) and now >= at:
                 if set(options["remind_unless"]) & set(cycle["seen"]):
@@ -189,7 +219,7 @@ class Notifier:
         now = dt_util.utcnow()
         url, color = f"/{PANEL_URL_PATH}", options["color"]
         data: dict[str, Any] = {
-            "tag": self.live_tag(machine.id), "live_update": True, "notification_icon": ICONS[self.kind(machine)], "notification_icon_color": color, "color": color,
+            "tag": self.live_tag(machine.id), "live_update": True, "notification_icon": self.symbol(machine, options), "notification_icon_color": color, "color": color,
             "url": url, "clickAction": url, "alert_once": True, "sticky": True,
         }
         if update:
@@ -212,6 +242,43 @@ class Notifier:
 
     def live_tag(self, device_id: str) -> str:
         return f"vzug_live_{device_id}"[:64]
+
+    async def async_test_live(self, machine: Machine, options: dict[str, Any]) -> bool:
+        """
+        Probelauf mit dem Entwurf: ein erfundenes Programm von 30 Sekunden bis "Fertig", danach verschwindet die Anzeige.
+        Eigene Kennung, damit eine echte Live-Aktivität derselben Maschine unberührt bleibt.
+        """
+        if old := self._live_tests.get(machine.id):
+            old.cancel()
+            await asyncio.wait([old])
+        now, targets = dt_util.utcnow(), options["live_recipients"]
+        cycle = {**new_cycle(), "program": text(self.hass, "test_program"), "start": now.isoformat(), "end": (now + timedelta(seconds=LIVE_TEST)).isoformat()}
+        tag = f"vzug_live_test_{machine.id}"[:64]
+
+        async def send(**state: bool) -> int:
+            payload = self.live_payload(machine, cycle, options, **state)
+            payload["data"]["tag"] = tag
+            return await async_send(self.hass, targets, payload)
+
+        async def run() -> None:
+            try:
+                for _ in range(LIVE_TEST_STEP, LIVE_TEST, LIVE_TEST_STEP):
+                    await _sleep(LIVE_TEST_STEP)
+                    if options["live_style"] == "bar":
+                        await send(update=True)
+                await _sleep(LIVE_TEST_STEP)
+                await send(update=True, done=True)
+                await _sleep(LIVE_TEST_KEEP)
+            finally:
+                # Auch beim Abbruch: sonst bliebe die Probe auf dem Telefon stehen
+                self._background(tag, targets, {"message": "clear_notification", "data": {"tag": tag}})
+
+        if not await send(update=False):
+            return False
+        task = self.hass.async_create_background_task(run(), f"{DOMAIN} live test")
+        self._live_tests[machine.id] = task
+        task.add_done_callback(lambda done: self._live_tests.pop(machine.id, None) if self._live_tests.get(machine.id) is done else None)
+        return True
 
     def _live(self, event: str, machine: Machine, cycle: dict[str, Any], options: dict[str, Any]) -> None:
         now, live, tag = dt_util.utcnow(), cycle["live"], self.live_tag(machine.id)

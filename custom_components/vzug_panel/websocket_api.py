@@ -23,7 +23,7 @@ type Msg = dict[str, Any]
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for command in (ws_subscribe, ws_choices, ws_save_device, ws_save_order, ws_save_routine, ws_delete_routine, ws_test_routine, ws_test_step, ws_test_push, ws_acknowledge):
+    for command in (ws_subscribe, ws_choices, ws_save_device, ws_save_order, ws_save_routine, ws_delete_routine, ws_test_routine, ws_test_step, ws_test_push, ws_test_live, ws_log, ws_acknowledge):
         websocket_api.async_register_command(hass, command)
 
 
@@ -173,11 +173,34 @@ async def ws_test_step(hass: HomeAssistant, connection: Connection, msg: Msg) ->
 async def ws_test_push(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
     if (manager := _manager(hass, connection, msg)) is None:
         return
-    payload = manager.notifier.push_payload(manager.tracker.machines[msg["device_id"]], text(hass, "test"), buttons=False)
+    # Mit dem Entwurf statt dem gespeicherten Stand: Farbe, Art und Restlaufzeiten so, wie sie gerade eingestellt sind
+    notifier, machine, options = manager.notifier, manager.tracker.machines[msg["device_id"]], msg["options"]
+    payload = notifier.push_payload(machine, notifier.with_others(machine, text(hass, "test"), options), buttons=False, options=options)
     if await async_send(hass, msg["options"]["recipients"], payload):
         connection.send_result(msg["id"])
     else:
         connection.send_error(msg["id"], "test_failed", "test_failed")
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/test_live", vol.Required("device_id"): str, vol.Required("options"): DEVICE})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_test_live(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    """Antwortet, sobald der Probelauf auf einem Telefon begonnen hat; er läuft danach von selbst zu Ende."""
+    if (manager := _manager(hass, connection, msg)) is None:
+        return
+    if await manager.notifier.async_test_live(manager.tracker.machines[msg["device_id"]], msg["options"]):
+        connection.send_result(msg["id"])
+    else:
+        connection.send_error(msg["id"], "test_failed", "test_failed")
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/log", vol.Required("device_id"): str})
+@websocket_api.require_admin
+@callback
+def ws_log(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    if (manager := _manager(hass, connection, msg)) is not None:
+        connection.send_result(msg["id"], {"entries": manager.log.entries(msg["device_id"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/acknowledge", vol.Required("device_id"): str})

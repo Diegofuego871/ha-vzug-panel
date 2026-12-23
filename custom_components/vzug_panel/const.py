@@ -28,6 +28,9 @@ SIGNAL_CHANGED = f"{DOMAIN}_changed"
 
 STORE_SETTINGS = f"{DOMAIN}.settings"
 STORE_CYCLES = f"{DOMAIN}.cycles"
+STORE_LOG = f"{DOMAIN}.log"
+# So lange bleibt ein Lauf im Protokoll
+LOG_DAYS = 365
 
 # Grenze für einen Aufruf (Telefon, Medienplayer): ein totes Gerät hält nie den Rest auf
 SERVICE_TIMEOUT = 10
@@ -38,4 +41,6 @@ STANDBY_HOLD = 120
 # Geht die Maschine mit mehr Restzeit als dieser in den Standby, wurde das Programm abgebrochen
 ABORT_MINUTES = 15
 REMIND_MAX = 3
+# Probelauf der Live-Aktivität in Sekunden: Dauer, Abstand der Schritte, wie lange "Fertig" stehen bleibt
+LIVE_TEST, LIVE_TEST_STEP, LIVE_TEST_KEEP = 30, 5, 10
 LIVE_INTERVAL = 240

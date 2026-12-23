@@ -118,13 +118,17 @@ async def test_tests_and_acknowledge(hass: HomeAssistant, setup, hass_ws_client)
     client = await hass_ws_client(hass)
     step = {"type": "push", "targets": ["notify.ben"], "message": "Hallo"}
     assert (await ask(client, "test_step", device_id=washer.id, step=step))["success"]
-    assert (await ask(client, "test_push", device_id=washer.id, options={"recipients": ["notify.ben"]}))["success"]
+    assert (await ask(client, "test_push", device_id=washer.id, options={"recipients": ["notify.ben"], "color": "#db2777", "kind": "dish"}))["success"]
+    # Der Test zeigt den Entwurf, nicht den gespeicherten Stand
+    assert (sent[-1]["data"]["color"], sent[-1]["data"]["notification_icon"]) == ("#db2777", "mdi:dishwasher")
     assert (await ask(client, "test_push", device_id=washer.id, options={"recipients": ["notify.weg"]}))["error"]["code"] == "test_failed"
     assert (await ask(client, "test_routine", routine={"name": "x", "device_id": washer.id, "event": "done", "steps": [step, {"type": "wait", "minutes": 200}]}))["success"]
     await hass.async_block_till_done(wait_background_tasks=True)
     assert [call["message"] for call in sent] == ["Hallo", "Test: this is what the message looks like.", "Hallo"]
     await washer.run(5)
     await washer.set(status="Auflockern")
+    entries = (await ask(client, "log", device_id=washer.id))["result"]["entries"]
+    assert [entry["program"] for entry in entries] == ["40°C Buntwäsche"]
     assert (await ask(client, "acknowledge", device_id=washer.id))["success"] and washer.cycle["phase"] == "idle"
 
 

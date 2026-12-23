@@ -185,6 +185,7 @@ async def test_take_over_from_0_2(hass: HomeAssistant, hass_storage) -> None:
     assert await hass.config_entries.async_setup(old_entry.entry_id)
     settings = hass.data[DATA_MANAGER].settings
     await settings.async_save_device(old.id, DEVICE({"color": "#2563eb"}))
+    await settings.async_save_device("andere", DEVICE({"others": True, "others_all": False, "others_devices": [old.id]}))
     await settings.async_save_routine(ROUTINE({"name": "x", "device_id": old.id, "event": "done", "steps": [{"type": "wait", "minutes": 5}]}), 0)
 
     entity = er.async_get(hass).async_get_or_create("switch", "vzug", "1", config_entry=source, device_id=old.id)
@@ -195,6 +196,6 @@ async def test_take_over_from_0_2(hass: HomeAssistant, hass_storage) -> None:
     assert (registry.async_get(old.id), source.as_dict()) == before and er.async_get(hass).async_get(entity.entity_id) == entity
     device = registry.async_get(washer.id)
     assert washer.id != old.id and (device.name_by_user, device.area_id) == ("Wäsche", area)
-    assert settings.device(washer.id)["color"] == "#2563eb" and settings.routines[0]["device_id"] == washer.id
+    assert settings.device("andere")["others_devices"] == [washer.id] and settings.device(washer.id)["color"] == "#2563eb" and settings.routines[0]["device_id"] == washer.id
     assert hass.config_entries.async_entries(DOMAIN) == [washer.entry] and hass.data[DATA_MANAGER].settings is settings
     assert "vzug_panel.settings" in hass_storage and PANEL_URL_PATH in hass.data[DATA_PANELS]

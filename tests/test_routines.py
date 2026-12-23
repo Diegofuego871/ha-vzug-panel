@@ -163,3 +163,29 @@ async def test_routine_reminder_ends_with_a_visit(hass: HomeAssistant, washer: A
         await finish(hass, washer, freezer)
         await hass.async_block_till_done(wait_background_tasks=True)
     assert [call["message"] for call in washer.sent].count("Wartet noch aufs Ausräumen.") == 1
+
+
+@pytest.mark.parametrize(("start", "end", "sounds"), [("07:00", "21:00", 1), ("10:00", "21:00", 0), ("22:00", "07:00", 0)])
+async def test_hours_of_one_step(hass: HomeAssistant, washer: Appliance, freezer, start: str, end: str, sounds: int) -> None:
+    """Um 8 Uhr fertig: nur der Schritt ausserhalb seiner Zeit entfällt, die anderen laufen weiter. Der Test von Hand gilt immer."""
+    await routine(hass, washer, [{**LAMP, "hours": {"from": start, "to": end}}, PUSH])
+    await finish(hass, washer, freezer)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert (len(washer.lamp), len(washer.sent)) == (sounds, 1)
+    manager = hass.data[DATA_MANAGER]
+    manager.routines.async_run(manager.settings.routines[0], manager.tracker.machines[washer.id], washer.cycle, test=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(washer.lamp) == sounds + 1
+
+
+async def test_hours_of_a_reminder_count_at_each_repetition(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await routine(hass, washer, [{"type": "remind", "targets": PUSH["targets"], "minutes": 60, "times": 3, "hours": {"from": "07:00", "to": "10:30"}}])
+
+    async def sleep(seconds: float) -> None:
+        freezer.tick(seconds)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("custom_components.vzug_panel.routines._sleep", sleep)
+        await finish(hass, washer, freezer)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(washer.sent) == 2

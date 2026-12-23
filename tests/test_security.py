@@ -41,6 +41,8 @@ COMMANDS: dict[str, dict] = {
     "vzug_panel/test_routine": {"routine": ROUTINE},
     "vzug_panel/test_step": {"device_id": "x", "step": ROUTINE["steps"][0]},
     "vzug_panel/test_push": {"device_id": "x", "options": {}},
+    "vzug_panel/test_live": {"device_id": "x", "options": {}},
+    "vzug_panel/log": {"device_id": "x"},
     "vzug_panel/acknowledge": {"device_id": "x"},
 }
 

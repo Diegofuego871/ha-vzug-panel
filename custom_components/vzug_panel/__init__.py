@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
-from . import settings, tracker, websocket_api
+from . import log, settings, tracker, websocket_api
 from .api import Client
 from .const import CONF_BASE_URL, DATA_LOCK, DATA_MANAGER, DOMAIN, OLD_DOMAIN
 from .coordinator import Appliance, VZugConfigEntry
@@ -131,3 +131,4 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         await _async_stop_manager(hass, entry)
     await settings.async_remove(hass)
     await tracker.async_remove(hass)
+    await log.async_remove(hass)

@@ -1,0 +1,98 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{--primary-background-color:#f4f6f9;--card-background-color:#fff;--primary-text-color:#1f2328;--secondary-text-color:#6b7280;--divider-color:rgba(15,23,42,.09);color-scheme:light}
+:root.dark{--primary-background-color:#111;--card-background-color:#1c1c1c;--primary-text-color:#e6e6e6;--secondary-text-color:#9ba1a8;--divider-color:rgba(255,255,255,.08);color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--primary-background-color)}vz-mock{display:block;height:100%}</style></head><body><script type="module">
+// Nur gezeichnet, mit den echten Bausteinen des Panels: ?v=kachel-a|kachel-b|symbol-a|symbol-b|einstellung-a|einstellung-a0|einstellung-b|meldung-a|meldung-b, protokoll-a|protokoll-b|zeit-a, &dark
+const P="/custom_components/vzug_panel/panel/";
+const q=new URLSearchParams(location.search),v=q.get("v"),phone=innerWidth<600;
+if(q.has("dark"))document.documentElement.classList.add("dark");
+const [{ICONS},{STYLES},{translate},ui,{createTile}]=await Promise.all(["icons","styles","strings","ui","tiles"].map(n=>import(`${P}${n}.js`)));
+Object.assign(ICONS,await (await fetch("/icons.json")).json());
+const {h,icon,iconButton,button,badge,toggle,toggleRow,chips,picker,section,tabs,openDialog}=ui;
+const SYM=["microwave","toaster-oven","pot-steam","fridge","coffee-maker","fan","tshirt-crew","hanger","basket","iron","shoe-sneaker","water","spray-bottle","silverware-fork-knife","glass-wine","snowflake"];
+const t=(k,x)=>translate("de-CH",k,x),no=()=>{};
+customElements.define("vz-mock",class extends HTMLElement{});
+const root=document.body.appendChild(document.createElement("vz-mock")).attachShadow({mode:"open"});
+const css=document.createElement("style");
+css.textContent=STYLES+`
+.m-pane{padding:0 2px}.m-dev{display:flex;align-items:center;gap:12px;min-height:56px}.m-dev+.m-dev{border-top:1px solid var(--divider-color)}.m-dev b{font-weight:500}
+.m-dev small{color:var(--secondary-text-color);font-size:13px}
+.vz-tile{border-color:color-mix(in srgb,var(--c) 30%,var(--vz-line));background:${v.endsWith("b")&&v.startsWith("kachel")?"radial-gradient(130% 170px at 0% 0%,color-mix(in srgb,var(--c) 38%,var(--vz-card)) 0%,var(--vz-card) 100%)":"linear-gradient(100deg,color-mix(in srgb,var(--c) 22%,var(--vz-card)) 0%,var(--vz-card) 70%)"}}
+.m-av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--c,#2563eb);color:#fff}.vz-tl{align-items:center;gap:10px}.vz-tile .vz-ib{background:none;margin-right:-6px;margin-left:-4px;position:relative;isolation:isolate}.vz-tile .vz-ib+.vz-ib{margin-left:-6px}.vz-tile .vz-ib::before{content:"";position:absolute;inset:4px;border-radius:50%;background:color-mix(in srgb,var(--vz-text) 7%,var(--vz-card));z-index:-1}
+.m-syms{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px;max-width:560px}
+.m-sym{height:48px;border:1px solid var(--divider-color);border-radius:14px;background:none;color:inherit;display:grid;place-items:center;padding:0}
+.m-sym.on{background:#2563eb;border-color:#2563eb;color:#fff}.m-now{display:flex;align-items:center;gap:14px}
+.m-sum{display:grid;grid-template-columns:repeat(${phone?2:4},1fr);gap:10px;margin-bottom:16px}.m-sum div{border:1px solid var(--divider-color);border-radius:16px;padding:10px 14px}
+.m-sum b{display:block;font-size:20px;font-weight:600}.m-sum span{font-size:13px;color:var(--secondary-text-color)}
+.m-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}.m-bar .vz-input{flex:1;min-width:${phone?"100%":"200px"}}
+.m-bar select{font:inherit;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:14px;min-height:44px;padding:0 12px;${phone?"flex:1;min-width:calc(50% - 5px)":""}}
+table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:left;font-size:13px;font-weight:600;color:var(--secondary-text-color);height:44px;white-space:nowrap}th.on{color:var(--primary-text-color)}
+td{height:50px;border-top:1px solid var(--divider-color);font-variant-numeric:tabular-nums}th.r,td.r{text-align:right}td.g{color:var(--secondary-text-color)}
+.m-ab{color:#c2410c;font-weight:600}.dark .m-ab{color:#fb923c}
+.m-run{border-top:1px solid var(--divider-color);padding:11px 2px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:15px}.m-run span{color:var(--secondary-text-color);font-size:13.5px}.m-run>:nth-child(even){text-align:right}
+.m-mon{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 6px}.m-mon b{font-size:16px}.m-mon span{color:var(--secondary-text-color);font-size:13.5px}
+.m-fill{height:6px;border-radius:3px;background:color-mix(in srgb,#2563eb 16%,transparent);margin:0 2px 8px}.m-fill i{display:block;height:100%;border-radius:3px;background:#2563eb}
+.m-wall{min-height:100%;box-sizing:border-box;padding:${phone?"22px 14px":"34px 40px"};display:grid;grid-template-columns:${phone?"1fr":"1fr 1fr"};gap:${phone?"26px":"40px"};align-content:start}
+.m-wall h2{font-size:15px;font-weight:600;margin:0 4px 12px;color:var(--secondary-text-color)}
+.m-n{display:grid;grid-template-columns:44px 1fr auto;gap:0 12px;padding:14px;border-radius:22px;background:var(--card-background-color);box-shadow:0 4px 18px rgba(0,0,0,.12);margin-bottom:12px;font-size:15px;line-height:1.36}
+.m-n .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;position:relative}
+.m-n .av i{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:5px;background:#18bcf2;border:2px solid var(--card-background-color)}
+.m-n .sm{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.m-n b{font-weight:600}.m-n p{margin:0;white-space:pre-line}.m-n time{color:var(--secondary-text-color);font-size:13px}
+`;
+root.append(css);
+const W=["#2563eb","wash","Waschmaschine","Die Wäsche ist fertig. 40°C Buntwäsche, 0.4 kWh, 102 l."],D=["#d97706","dry","Tumbler","Die Wäsche ist trocken. Normal trocken, 0.9 kWh."],G=["#9333ea","dish","Geschirrspüler","Das Geschirr ist sauber. Automatik, 0.8 kWh, 14 l."];
+const ctx={t,number:x=>x,format:()=>({locale:{tag:"de-CH"},timeZone:"Europe/Zurich"})},at=m=>new Date(Date.now()+m*6e4).toISOString();
+const O=c=>({animation:false,show_end:true,show_usage:true,color:c});
+const M=[{name:"Waschmaschine",sym:"wash",kind:"wash",reachable:true,phase:"running",program:"40 °C Buntwäsche",start:at(-75),end:at(41.5),energy:"0.5",water:"46",options:O("#2563eb")},
+{name:"Tumbler",sym:"dry",kind:"dry",reachable:true,phase:"done",program:"Normal trocken",finished:at(-12),energy:"0.4",options:O("#d97706")},
+{name:"Geschirrspüler",sym:"silverware-fork-knife",kind:"dish",reachable:true,phase:"idle",last_program:"Automatik",last_finished:at(-800),energy:"0.8",water:"14",options:O("#9333ea")},
+{name:"Waschmaschine Keller",sym:"tshirt-crew",kind:"wash",reachable:true,phase:"running",program:"60 °C Kochwäsche",start:at(-20),end:at(98.5),energy:"0.3",water:"31",options:O("#0d9488")}];
+const tile=(m,preview)=>{const c=createTile(ctx,{preview,onSettings(){},onDevice(){},onAcknowledge(){}});c.update(m);if(!preview)c.el.querySelector(".vz-tl .vz-ib").before(iconButton("history","Protokoll",()=>{}));c.el.querySelector(".vz-tl").prepend(h("span",{class:"m-av"},icon(m.sym,22)));return c.el};
+if(v.startsWith("kachel")){
+ root.append(h("header",{class:"vz-head"},h("h1",{},"V-ZUG")),h("main",{class:"vz-content"},h("div",{class:"vz-grid"},...M.map(m=>tile(m)))));
+}else if(v.startsWith("protokoll")){
+ const R=[["23. Dez., 10:10","40 °C Buntwäsche","1:55","0.4","102","0:12"],["22. Dez., 18:41","60 °C Kochwäsche","2:18","1.1","94","1:05"],["21. Dez., 09:22","30 °C Feinwäsche","0:52","0.2","61","0:08"],["20. Dez., 20:03","40 °C Buntwäsche","1:55","0.5","99",null],["19. Dez., 14:30","Sprint 20","0:22","0.3","38","0:31"],["18. Dez., 11:47","40 °C Buntwäsche","0:14",null,null,null,1],["17. Dez., 19:15","60 °C Kochwäsche",null,"1.0","96",null],["16. Dez., 08:58","40 °C Buntwäsche","1:55","0.4","101","0:19"]];
+ const sum=h("div",{class:"m-sum"},...[["24","Läufe"],["13.2 kWh","Strom"],["2'104 l","Wasser"],["1:38 Std.","Dauer im Schnitt"]].map(([a,b])=>h("div",{},h("b",{},a),h("span",{},b))));
+ const sel=(l,...o)=>h("select",{"aria-label":l},...o.map(x=>h("option",{},x)));
+ const bar=h("div",{class:"m-bar"},h("input",{class:"vz-input",type:"search",placeholder:"Suchen"}),sel("Zeitraum","Letzte 30 Tage"),sel("Programm","Alle Programme"),phone?sel("Sortieren","Neueste zuerst"):sel("Ergebnis","Alle Ergebnisse"));
+ const un=(x,u)=>x?`${x} ${u}`:"–";
+ const row=(r)=>h("div",{class:"m-run"},h("b",{style:"font-weight:600"},r[1]),h("b",{style:"font-weight:500"},un(r[3],"kWh")+(r[4]?` · ${r[4]} l`:"")),h("span",{},r[0]),r[6]?h("span",{class:"m-ab"},"Abgebrochen nach 0:14"):h("span",{},r[2]?`Dauer ${r[2]}`:"Dauer unbekannt"));
+ const list=v.endsWith("a")?(phone?h("div",{},...R.map(row)):h("table",{},h("thead",{},h("tr",{},...["Beendet ↓","Programm","Dauer","Strom","Wasser","Ausgeräumt nach"].map((x,i)=>h("th",{class:(i>1?"r ":"")+(i?"":"on")},x)))),h("tbody",{},...R.map(r=>h("tr",{},h("td",{},r[0]),h("td",{},r[1],r[6]&&h("span",{class:"m-ab"}," · Abgebrochen")),h("td",{class:"r"},r[2]||"–"),h("td",{class:"r"},un(r[3],"kWh")),h("td",{class:"r"},un(r[4],"l")),h("td",{class:"r g"},r[5]||"–"))))))
+  :h("div",{},h("div",{class:"m-mon"},h("b",{},"Dezember"),h("span",{},"24 Läufe · 13.2 kWh · 2'104 l")),h("div",{class:"m-fill"},h("i",{style:"width:88%"})),...R.slice(0,4).map(row),h("div",{class:"m-mon"},h("b",{},"November"),h("span",{},"19 Läufe · 10.4 kWh · 1'702 l")),h("div",{class:"m-fill"},h("i",{style:"width:69%"})),...R.slice(4).map(row));
+ openDialog(root,t,{title:"Protokoll: Waschmaschine",body:h("div",{},v.endsWith("a")?sum:null,bar,list,h("p",{class:"vz-sub",style:"margin-top:14px"},"Einträge werden nach einem Jahr automatisch gelöscht.")),footer:[button("Schliessen",{iconName:"close"})]});
+}else if(v.startsWith("zeit")){
+ const inp=(x)=>h("input",{type:"time",class:"vz-input",value:x});
+ const hours=toggleRow({iconName:"clock",color:"#6366f1",title:"Nur zu bestimmten Zeiten",text:"Ausserhalb wird nur dieser Schritt übersprungen, die anderen laufen",value:true,onChange:no,extra:h("div",{class:"vz-times"},inp("07:00"),h("span",{},"–"),inp("21:00"))});
+ const card=(ic,c,n,s,more)=>h("div",{class:"vz-step",style:"display:block;margin-bottom:14px"},h("div",{style:"display:flex;gap:12px;align-items:center"},badge(ic,c),h("div",{class:"vz-tx"},h("b",{},n),h("span",{class:"vz-sub"},s))),more);
+ openDialog(root,t,{title:"Routine bearbeiten",body:h("div",{},card("bell","#2563eb","Meldung","iPhone Ben"),card("speaker","#0d9488","Ton","Küche · Glocke · 35 % · 07:00 bis 21:00",h("div",{class:"vz-form"},section("Medienplayer",chips({label:"x",multi:true,value:["k"],onChange:no,items:[{id:"k",label:"Küche",iconName:"speaker"},{id:"b",label:"Bad",iconName:"speaker"}]})),hours,h("div",{class:"vz-actions"},button("Fertig",{iconName:"check"})))),card("bulb","#d97706","Aktion","Licht Waschküche: einschalten")),footer:[button(t("cancel"),{iconName:"close"}),button(t("save"),{iconName:"check",primary:true})]});
+}else if(v.startsWith("symbol")){
+ const colors=["#0d9488","#2563eb","#9333ea","#db2777","#d97706","#64748b"];
+ const names=["wash","dry","dish","other",...SYM];
+ const grid=h("div",{class:"m-syms",role:"radiogroup"},...names.map(n=>h("button",{class:`m-sym${n==="tshirt-crew"?" on":""}`,"aria-label":n},icon(n,26))));
+ const now=h("div",{class:"m-now",style:"--c:#2563eb"},h("span",{class:"m-av",style:"width:48px;height:48px"},icon("tshirt-crew",28)),button("Ändern",{iconName:"pen"}),button("Automatisch",{iconName:"sync"}));
+ openDialog(root,t,{title:"Waschmaschine",body:h("div",{class:"vz-two"},h("div",{class:"vz-prev"},tile({...M[0],sym:"tshirt-crew"},true),h("p",{class:"vz-sub"},t("preview"))),h("div",{class:"vz-tx"},tabs([["look","palette"],["routines","flow"],["push","bell"],["live","cell"]].map(([id,iconName])=>({id,iconName,label:t(`tab_${id}`)})),"look",no),h("div",{class:"vz-pane"},
+  section(t("color"),h("div",{class:"vz-chips"},colors.map(c=>h("button",{class:"vz-swatch",style:`--s:${c}`,"aria-checked":String(c==="#2563eb"),"aria-label":c})))),
+  section("Symbol",v.endsWith("a")?grid:now,h("p",{class:"vz-sub",style:"margin-top:10px"},"Steht auf der Kachel, in der Pushmeldung und in der Live-Aktivität"))))),
+  footer:[button(t("cancel"),{iconName:"close"}),button(t("save"),{iconName:"check",primary:true})]});
+}else if(v.startsWith("meldung")){
+ const a=v.endsWith("a"),x=a?{w:"\nTumbler: noch 25 Min. (10:35)\nGeschirrspüler: noch 1:25 Std. (11:35)",d:"\nGeschirrspüler: noch 1:00 Std. (11:35)",g:""}
+  :{w:"\nLäuft noch: Tumbler 25 Min., Geschirrspüler 1:25 Std.",d:"\nLäuft noch: Geschirrspüler 1:00 Std.",g:""};
+ const note=(ios)=>([c,ic,n,m],more,time)=>h("div",{class:"m-n"},h("span",{class:ios?"av":"sm",style:`background:${c}`},icon(ic,ios?26:20),ios&&h("i",{})),h("div",{},h("b",{},n),h("p",{},m+more)),h("time",{},time));
+ const col=(name,f)=>h("section",{},h("h2",{},name),f(G,x.g,"11:35"),f(D,x.d,"10:35"),f(W,x.w,"10:10"));
+ root.append(h("div",{class:"m-wall"},col("iPhone",note(true)),phone?null:col("Android",note(false))));
+}else{
+ const devs=[["Tumbler","Waschküche",true],["Geschirrspüler","Küche",false],["Backofen","Küche",false]];
+ const title="Restlaufzeit anderer Geräte",text="Zeigt in der Fertig-Meldung, wie lange andere noch laufen";
+ const devRow=([n,area,on])=>h("div",{class:"m-dev"},toggle(n,on,no),h("div",{class:"vz-tx"},h("b",{},n),h("small",{},area)));
+ const all=on=>h("div",{class:"m-dev"},toggle("Alle Geräte",on,no),h("div",{class:"vz-tx"},h("b",{},"Alle Geräte"),h("small",{},"Auch später hinzugefügte")));
+ const extra={"einstellung-a":()=>h("div",{},all(false),...devs.map(devRow)),
+  "einstellung-b":()=>section("Welche",chips({label:"Welche",value:"some",onChange:no,items:[{id:"all",label:"Alle Geräte"},{id:"some",label:"Auswahl"}]}),h("div",{style:"height:10px"}),chips({label:"Geräte",multi:true,value:["0"],onChange:no,items:devs.map(([label],i)=>({id:String(i),label,iconName:["dry","dish","other"][i]}))})),
+ }[v==="einstellung-a0"?"einstellung-a":v];
+ const ex=v==="einstellung-a0"?h("div",{},all(true)):extra();
+ const block=toggleRow({iconName:"clock",color:"#0d9488",title,text,value:true,onChange:no,extra:ex});
+ const push=toggleRow({iconName:"bell",color:"#2563eb",title:t("pushTitle"),text:t("pushText"),value:true,onChange:no,extra:h("div",{},section(t("recipients"),picker(t,{label:t("recipients"),multi:true,items:[{id:"a",name:"iPhone Ben",iconName:"phone"}],value:["a"],onChange:no})),h("div",{class:"vz-actions"},button(t("testPush"),{iconName:"play"})))});
+ const d=openDialog(root,t,{title:"Waschmaschine",body:h("div",{class:"vz-tx"},tabs([["look","palette"],["routines","flow"],["push","bell"],["live","cell"]].map(([id,iconName])=>({id,iconName,label:t(`tab_${id}`)})),"push",no),h("div",{class:"vz-pane"},push,block)),footer:[button(t("cancel"),{iconName:"close"}),button(t("save"),{iconName:"check",primary:true})]});
+}
+await new Promise(r=>setTimeout(r,300));document.body.dataset.ready="";
+</script></body></html>

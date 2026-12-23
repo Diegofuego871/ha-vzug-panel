@@ -105,16 +105,24 @@ class Routines:
             try:
                 if test and step["type"] in ("wait", "remind"):
                     continue  # beim Testen nicht minutenlang warten
-                await self.async_step(step, machine, message, finished)
+                if not test and step["type"] != "remind" and not self._in_hours(step):
+                    continue
+                await self.async_step(step, machine, message, finished, done=routine["event"] == "done")
             except asyncio.CancelledError:
                 raise
             except Exception:
                 _LOGGER.exception("One step of a routine failed; the next one continues")
 
-    async def async_step(self, step: dict[str, Any], machine: Machine, message: str, finished: str | None = None) -> bool:
+    @staticmethod
+    def _in_hours(step: dict[str, Any]) -> bool:
+        hours = step.get("hours")
+        return hours is None or in_window(dt_util.now(), hours["from"], hours["to"])
+
+    async def async_step(self, step: dict[str, Any], machine: Machine, message: str, finished: str | None = None, *, done: bool = False) -> bool:
         kind = step["type"]
         if kind == "push":
-            return await async_send(self.hass, step["targets"], self.notifier.push_payload(machine, step["message"] or message)) > 0
+            message = step["message"] or message
+            return await async_send(self.hass, step["targets"], self.notifier.push_payload(machine, self.notifier.with_others(machine, message) if done else message)) > 0
         if kind == "sound":
             return await self.speakers.async_play(step)
         if kind == "action":
@@ -130,5 +138,6 @@ class Routines:
                     break
                 if set(step["unless"]) & set(cycle["seen"]):
                     break  # jemand war seither da
-                await async_send(self.hass, step["targets"], self.notifier.push_payload(machine, step["message"] or text(self.hass, "remind")))
+                if self._in_hours(step):
+                    await async_send(self.hass, step["targets"], self.notifier.push_payload(machine, step["message"] or text(self.hass, "remind")))
         return True

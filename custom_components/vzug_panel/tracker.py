@@ -136,8 +136,11 @@ class Tracker:
         machine = self.machines.get(key)
         if machine is None:
             return
+        first, note = key not in self._seen, self.cycles[key]["note"]
         try:
             self._evaluate(key, machine, self.cycles[key])
+            if machine.readings is not None and (first or note != self.cycles[key]["note"]):
+                self._emit("notes", key)
         except Exception:
             _LOGGER.exception("The state of one V-ZUG appliance could not be evaluated")
         self._on_change()
@@ -217,6 +220,7 @@ class Tracker:
             return
         if cycle["phase"] in (CREASING, DONE) and not cycle["noted"]:
             cycle["noted"] = True  # die Meldung zum Ende, das der Status schon verraten hat
+            self._emit("noted", key)
             return
         if cycle["phase"] == RUNNING or fresh:
             cycle["program"] = found["program"]

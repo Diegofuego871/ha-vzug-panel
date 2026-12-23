@@ -22,7 +22,7 @@ async def washer(hass: HomeAssistant, freezer, setup) -> Appliance:
     machine = Appliance(hass)
     await setup()
     machine.events = []
-    hass.data[DATA_MANAGER].tracker.async_listen(lambda event, m, c: event != "tick" and machine.events.append(event))
+    hass.data[DATA_MANAGER].tracker.async_listen(lambda event, m, c: event not in ("tick", "notes", "noted") and machine.events.append(event))
     await machine.note("Programm 30°C Ecoprogramm beendet - Energie: 0,3kWh, Wasser: 8ℓ.")
     await machine.standby()
     return machine
@@ -130,7 +130,7 @@ async def test_restart(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     async def reload() -> None:
         assert await hass.config_entries.async_reload(washer.entry.entry_id)
         await hass.async_block_till_done()
-        hass.data[DATA_MANAGER].tracker.async_listen(lambda event, m, c: event != "tick" and washer.events.append(event))
+        hass.data[DATA_MANAGER].tracker.async_listen(lambda event, m, c: event not in ("tick", "notes", "noted") and washer.events.append(event))
 
     await washer.run(30)
     start = washer.cycle["start"]

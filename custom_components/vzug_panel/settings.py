@@ -46,6 +46,11 @@ def _match(pattern: str) -> Any:
 
 CLOCK = _match(r"([01]\d|2[0-3]):[0-5]\d")
 NOTIFY = _match(r"notify\.[a-z0-9_]+")
+# Symbole für Kachel und Meldung, Namen aus Material Design Icons: die App zeichnet sie selbst, eigene Bilder kann sie so nicht färben
+SYMBOLS = (
+    "washing-machine", "tumble-dryer", "dishwasher", "stove", "microwave", "toaster-oven", "pot-steam", "fridge", "coffee-maker", "fan",
+    "tshirt-crew", "hanger", "basket", "iron", "shoe-sneaker", "water", "spray-bottle", "silverware-fork-knife", "glass-wine", "snowflake",
+)
 COLOR = _match(r"#[0-9a-fA-F]{6}")
 IDENT = _match(r"[0-9a-f]{32}")
 NOTIFIES = vol.All([NOTIFY], vol.Length(max=20))
@@ -62,6 +67,7 @@ DEVICE = vol.Schema(
         vol.Optional("show_end", default=True): bool,
         vol.Optional("show_usage", default=True): bool,
         vol.Optional("color", default="#0d9488"): COLOR,
+        vol.Optional("symbol", default="auto"): vol.In(("auto", *SYMBOLS)),
         vol.Optional("push", default=False): bool,
         vol.Optional("recipients", default=list): NOTIFIES,
         vol.Optional("remind", default=False): bool,
@@ -70,6 +76,10 @@ DEVICE = vol.Schema(
         vol.Optional("quiet", default=False): bool,
         vol.Optional("quiet_from", default="22:00"): CLOCK,
         vol.Optional("quiet_to", default="07:00"): CLOCK,
+        # Restlaufzeit anderer Geräte in der Fertig-Meldung: alle, auch später hinzugefügte, oder nur die gewählten
+        vol.Optional("others", default=False): bool,
+        vol.Optional("others_all", default=True): bool,
+        vol.Optional("others_devices", default=list): vol.All([vol.All(str, vol.Length(min=1, max=64))], vol.Length(max=100)),
         vol.Optional("live", default=False): bool,
         vol.Optional("live_recipients", default=list): NOTIFIES,
         vol.Optional("live_style", default="bar"): vol.In(("bar", "time")),
@@ -86,8 +96,10 @@ def _action(step: dict[str, Any]) -> dict[str, Any]:
 
 
 TEXT = vol.All(str, vol.Length(max=300))
+# Nur in dieser Zeit läuft der Schritt, sonst wird er übersprungen; None heisst immer. Gilt über Mitternacht, etwa 22:00 bis 07:00
+HOURS = {vol.Optional("hours", default=None): vol.Any(None, vol.Schema({vol.Required("from"): CLOCK, vol.Required("to"): CLOCK}))}
 STEPS = {
-    "push": vol.Schema({vol.Required("type"): "push", vol.Required("targets"): vol.All(NOTIFIES, vol.Length(min=1)), vol.Optional("message", default=""): TEXT}),
+    "push": vol.Schema({vol.Required("type"): "push", vol.Required("targets"): vol.All(NOTIFIES, vol.Length(min=1)), vol.Optional("message", default=""): TEXT, **HOURS}),
     "sound": vol.Schema(
         {
             vol.Required("type"): "sound",
@@ -95,9 +107,10 @@ STEPS = {
             vol.Required("sound"): vol.In(tuple(SOUNDS)),
             vol.Optional("volume", default=35): vol.All(int, vol.Range(1, 100)),
             vol.Optional("repeat", default=1): vol.All(int, vol.Range(1, 5)),
+            **HOURS,
         }
     ),
-    "action": vol.All(vol.Schema({vol.Required("type"): "action", vol.Required("entity_id"): ENTITY, vol.Required("service"): str}), _action),
+    "action": vol.All(vol.Schema({vol.Required("type"): "action", vol.Required("entity_id"): ENTITY, vol.Required("service"): str, **HOURS}), _action),
     "wait": vol.Schema({vol.Required("type"): "wait", vol.Required("minutes"): vol.All(int, vol.Range(1, 240))}),
     "remind": vol.Schema(
         {
@@ -107,6 +120,7 @@ STEPS = {
             vol.Optional("minutes", default=30): vol.All(int, vol.Range(5, 240)),
             vol.Optional("times", default=3): vol.All(int, vol.Range(1, 10)),
             vol.Optional("unless", default=list): VISITS,
+            **HOURS,
         }
     ),
 }
@@ -197,7 +211,9 @@ class Settings:
             routines = [{**item, "device_id": new} if item["device_id"] == old else item for item in self.routines]
             if new in self.devices or (old not in self.devices and routines == self.routines):
                 return
-            devices = {(new if key == old else key): value for key, value in self.devices.items()}
+            devices = {
+                (new if key == old else key): {**value, "others_devices": [new if item == old else item for item in value["others_devices"]]} for key, value in self.devices.items()
+            }
             await self._save(devices, routines, self.rev + 1)
 
     async def async_save_routine(self, routine: dict[str, Any], rev: int) -> None:

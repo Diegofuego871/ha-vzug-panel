@@ -6,6 +6,7 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+import voluptuous as vol
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry
@@ -219,3 +220,109 @@ async def test_routine_decides_for_its_phone(hass: HomeAssistant, washer: Applia
     hass.states.async_set("input_boolean.melden", "on")
     await finish(hass, washer, freezer)
     assert len(shown(washer)) == 1
+
+
+# ----- Farbe und Restlaufzeit anderer Geräte -----
+
+
+async def test_icon_in_the_color_of_the_appliance(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """iOS: weisses Symbol auf einem Kreis in `color`. Android färbt mit `color` das kleine Symbol."""
+    await options(hass, washer, push=True, recipients=[PHONE], color="#db2777", remind=True)
+    await finish(hass, washer, freezer)
+    await advance(hass, freezer, 1900)
+    pushes = [call["data"] for call in washer.sent if call["message"] != "clear_notification"]
+    assert len(pushes) == 2
+    assert {(data["notification_icon"], data["notification_icon_color"], data["color"]) for data in pushes} == {("mdi:washing-machine", "#ffffff", "#db2777")}
+
+
+@pytest.fixture
+async def others(hass: HomeAssistant, washer: Appliance) -> tuple[Appliance, Appliance]:
+    """Tumbler und Geschirrspüler laufen noch, wenn die Waschmaschine in 10 Minuten fertig wird."""
+    dryer, dish = Appliance(hass, "Tumbler", "AdoraDry V4000"), Appliance(hass, "Geschirrspüler", "AdoraDish V6000")
+    for machine, minutes in ((dish, 95), (dryer, 35)):
+        await machine.setup()
+        await machine.standby()
+        await machine.run(minutes)
+    return dryer, dish
+
+
+DONE_TEXT = "Die Wäsche ist fertig. 40°C Buntwäsche, 0.4 kWh, 102 l."
+
+
+@pytest.mark.parametrize(
+    ("values", "lines"),
+    [
+        ({}, []),
+        ({"others": True}, ["Tumbler: noch 25 Min. (09:35)", "Geschirrspüler: noch 1:25 Std. (10:35)"]),
+        ({"others": True, "others_all": False, "others_devices": ["dish"]}, ["Geschirrspüler: noch 1:25 Std. (10:35)"]),
+        ({"others": True, "others_all": False}, []),
+    ],
+)
+async def test_time_left_of_other_appliances(hass: HomeAssistant, washer: Appliance, others, freezer, values: dict[str, Any], lines: list[str]) -> None:
+    if "others_devices" in values:
+        values = {**values, "others_devices": [others[1].id]}
+    await options(hass, washer, push=True, recipients=[PHONE], remind=True, **values)
+    await finish(hass, washer, freezer)
+    assert shown(washer) == ["\n".join([DONE_TEXT, *lines])]
+    await advance(hass, freezer, 1900)
+    assert shown(washer)[1:] == ["Wartet noch aufs Ausräumen."]
+
+
+async def test_time_left_is_that_of_the_moment_of_sending(hass: HomeAssistant, washer: Appliance, others, freezer) -> None:
+    """In der Ruhezeit kommt die Meldung später: es zählt, was dann noch läuft. Über das angesagte Ende hinaus steht keine Zahl mehr da."""
+    await options(hass, washer, push=True, recipients=[PHONE], others=True, quiet=True, quiet_from="08:00", quiet_to="10:00")
+    await finish(hass, washer, freezer)
+    assert shown(washer) == []
+    await advance(hass, freezer, 51 * 60)
+    assert shown(washer) == [f"{DONE_TEXT}\nGeschirrspüler: noch 35 Min. (10:35)\nTumbler: läuft noch"]
+
+
+@pytest.mark.parametrize(("event", "message", "first"), [("done", "", DONE_TEXT), ("done", "Eigener Text", "Eigener Text"), ("start", "Eigener Text", "Eigener Text")])
+async def test_time_left_in_a_routine(hass: HomeAssistant, washer: Appliance, others, freezer, event: str, message: str, first: str) -> None:
+    """Die Einstellung gilt für jede Fertig-Meldung des Geräts, auch aus Routinen und mit eigenem Text; für andere Ereignisse nicht."""
+    await options(hass, washer, others=True)
+    step = {"type": "push", "targets": [PHONE], "message": message}
+    await hass.data[DATA_MANAGER].settings.async_save_routine(ROUTINE({"name": "x", "device_id": washer.id, "event": event, "steps": [step]}), 0)
+    await finish(hass, washer, freezer)
+    lines = ["Tumbler: noch 25 Min. (09:35)", "Geschirrspüler: noch 1:25 Std. (10:35)"] if event == "done" else []
+    assert shown(washer) == ["\n".join([first, *lines])]
+
+
+async def test_chosen_symbol(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Das gewählte Symbol steht in der Meldung und in der Live-Aktivität; sonst entscheidet die Art des Geräts."""
+    await options(hass, washer, push=True, recipients=[PHONE], live=True, live_recipients=[PHONE], symbol="tshirt-crew")
+    await finish(hass, washer, freezer)
+    assert {call["data"]["notification_icon"] for call in washer.sent if call["message"] != "clear_notification"} == {"mdi:tshirt-crew"}
+    with pytest.raises(vol.Invalid):
+        DEVICE({"symbol": "erfunden"})
+
+
+async def test_live_trial_run(hass: HomeAssistant, washer: Appliance, freezer, monkeypatch) -> None:
+    """30 Sekunden mit dem Entwurf, dann "Fertig", dann weg. Der echte Lauf und seine Live-Aktivität bleiben unberührt."""
+
+    async def sleep(seconds: float) -> None:
+        freezer.tick(seconds)
+
+    monkeypatch.setattr("custom_components.vzug_panel.notifier._sleep", sleep)
+    notifier, before = hass.data[DATA_MANAGER].notifier, dict(washer.cycle)
+    machine = hass.data[DATA_MANAGER].tracker.machines[washer.id]
+    draft = DEVICE({"live_recipients": [PHONE], "color": "#db2777", "symbol": "hanger"})
+    assert await notifier.async_test_live(machine, draft)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    *run, done, clear = washer.sent
+    assert [call["data"]["progress"] for call in run] == [0, 17, 33, 50, 67, 83]
+    assert {(call["data"]["color"], call["data"]["notification_icon"]) for call in run} == {("#db2777", "mdi:hanger")} and len({call["data"]["when"] for call in run}) == 1
+    assert done["message"] == "Test · Fertig" and done["data"]["progress"] == 100 and clear["message"] == "clear_notification"
+    assert {call["data"]["tag"] for call in washer.sent} == {f"vzug_live_test_{washer.id}"} and washer.cycle == before
+    assert not await notifier.async_test_live(machine, DEVICE({"live_recipients": ["notify.weg"]}))
+
+
+async def test_live_trial_run_pressed_twice(hass: HomeAssistant, washer: Appliance) -> None:
+    """Der zweite Druck löst den ersten ab; beim Entladen bleibt nichts auf dem Telefon stehen."""
+    notifier, machine = hass.data[DATA_MANAGER].notifier, hass.data[DATA_MANAGER].tracker.machines[washer.id]
+    draft = DEVICE({"live_recipients": [PHONE]})
+    assert await notifier.async_test_live(machine, draft) and await notifier.async_test_live(machine, draft)
+    assert len(notifier._live_tests) == 1
+    await hass.config_entries.async_unload(washer.entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert not notifier._live_tests and washer.sent[-1]["message"] == "clear_notification"

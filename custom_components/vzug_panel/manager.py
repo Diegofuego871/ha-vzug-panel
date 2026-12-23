@@ -10,6 +10,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import DATA_PANELS_OPEN, SIGNAL_CHANGED
 from .devices import as_dict
+from .log import Log
 from .notifier import Notifier
 from .routines import Routines
 from .settings import Settings
@@ -24,6 +25,7 @@ class Manager:
         self.hass = hass
         self.settings = Settings(hass)
         self.tracker = Tracker(hass, self.async_changed)
+        self.log = Log(hass, self.tracker)
         self.notifier = Notifier(hass, self.tracker, self.settings)
         self.routines = Routines(hass, self.tracker, self.settings, self.notifier)
         self.visits = Visits(hass, self.tracker, self.settings)
@@ -34,6 +36,7 @@ class Manager:
     async def async_start(self) -> None:
         await self.settings.async_load()
         # Zuerst zuhören, dann verfolgen: der erste Stand nach einem Neustart kann schon ein Ende sein
+        await self.log.async_start()
         self.notifier.async_start()
         self.routines.async_start()
         self.visits.async_start()
@@ -45,6 +48,7 @@ class Manager:
         self.visits.async_stop()
         await self.routines.async_stop()
         await self.tracker.async_stop()
+        await self.log.async_stop()
 
     @callback
     def async_subscribe(self, send: Callable[[dict[str, Any]], None]) -> Callable[[], None]:

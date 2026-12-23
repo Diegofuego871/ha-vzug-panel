@@ -57,6 +57,8 @@ class Readings:
     read_at: datetime | None = None
     errors: list[str] = field(default_factory=list)
     zh_mode: int | None = None
+    notes: tuple[tuple[datetime, str], ...] = ()
+    """Die letzten Meldungen der Maschine, neueste zuerst"""
 
 
 def remaining(status: dict[str, Any]) -> timedelta | None:
@@ -121,9 +123,10 @@ class Appliance(DataUpdateCoordinator[Readings]):
         if notes and (at := dt_util.parse_datetime(notes[0]["date"])) and at.tzinfo:
             fresh = at != note_at
             note, note_at = notes[0]["message"], dt_util.as_utc(at)
+        told = tuple((dt_util.as_utc(at), item["message"]) for item in notes if (at := dt_util.parse_datetime(item["date"])) and at.tzinfo)
         # Eine neue Meldung heisst: am Gerät ist etwas geschehen, es ist jetzt ohnehin wach
         if old and self._asleep and self._probed and now - self._probed < PROBE and not (fresh and old.note_at):
-            return replace(old, note=note, note_at=note_at)
+            return replace(old, note=note, note_at=note_at, notes=told)
 
         asked = self._probed is None
         status = await self.client.status()
@@ -146,7 +149,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
         state, selected = await self._program(asked)
         return Readings(
             program, end, str(status.get("Status") or "").strip() or None, state, note, note_at, eco,
-            selected, dt_util.utcnow(), await self.client.errors(), self.client.zh_mode,
+            selected, dt_util.utcnow(), await self.client.errors(), self.client.zh_mode, told,
         )
 
     async def async_probe(self) -> None:
