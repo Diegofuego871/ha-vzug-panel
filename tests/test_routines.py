@@ -210,3 +210,146 @@ async def test_reminder_unloaded_while_waiting_for_its_hours(hass: HomeAssistant
         await finish(hass, washer, freezer)
         await hass.async_block_till_done(wait_background_tasks=True)
     assert [call["message"] for call in washer.sent if call["message"] != "clear_notification"] == []
+
+
+# ----- Gruppe "Wiederholen" -----
+
+MOTION = "binary_sensor.waschkueche"
+QUIET = {"type": "quiet", "entities": [MOTION]}
+REMINDER = "Wartet noch aufs Ausräumen."
+
+
+async def run_group(hass: HomeAssistant, machine: Appliance, freezer, group: dict[str, Any], events: dict[int, Any] | None = None, *, event: str = "done", start: Any = None) -> list[str]:
+    """Führt eine Gruppe aus; `events` geschieht während der soundsovielten Pause. Ergibt die Uhrzeit nach jeder Pause."""
+    clock: list[str] = []
+
+    async def sleep(seconds: float) -> None:
+        freezer.tick(seconds)
+        if action := (events or {}).get(len(clock) + 1):
+            action()
+            await asyncio.sleep(0)
+        clock.append(dt_util.utcnow().strftime("%H:%M"))
+
+    await routine(hass, machine, [{"type": "group", "minutes": 30, "times": 3, "steps": [LAMP], **group}], event)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("custom_components.vzug_panel.routines._sleep", sleep)
+        await (start or finish)(hass, machine, freezer)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    return clock
+
+
+async def test_group_repeats_all_its_steps(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Einmal und dreimal wieder; ohne eigenen Text wird aus der Fertig-Meldung danach eine Erinnerung."""
+    clock = await run_group(hass, washer, freezer, {"steps": [PUSH, LAMP]})
+    assert clock == ["08:31", "09:01", "09:31"] and len(washer.lamp) == 4
+    messages = [call["message"] for call in washer.sent]
+    assert messages[0].startswith("Die Wäsche ist fertig.") and messages[1:] == [REMINDER] * 3
+
+
+async def test_flow_goes_on_after_the_group(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    order: list[str] = []
+    hass.services.async_register("light", "turn_on", lambda call: order.append("light"))
+    hass.services.async_register("notify", "ben", lambda call: order.append("push"))
+
+    async def sleep(seconds: float) -> None:
+        return
+
+    await routine(hass, washer, [{"type": "group", "minutes": 5, "times": 1, "steps": [LAMP]}, PUSH])
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("custom_components.vzug_panel.routines._sleep", sleep)
+        await finish(hass, washer, freezer)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert order[-3:] == ["light", "light", "push"]
+
+
+@pytest.mark.parametrize("minutes", [0, 20])
+async def test_group_ends_with_motion(hass: HomeAssistant, washer: Appliance, freezer, minutes: int) -> None:
+    hass.states.async_set(MOTION, "off", {"device_class": "motion"})
+
+    def visit() -> None:
+        hass.states.async_set(MOTION, "on", {"device_class": "motion"})
+        hass.states.async_set(MOTION, "off", {"device_class": "motion"})
+
+    assert len(await run_group(hass, washer, freezer, {"conditions": [{**QUIET, "minutes": minutes}]}, {2: visit})) == 2
+    assert len(washer.lamp) == 2
+
+
+async def test_motion_right_now_counts(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Der Melder zeigt schon seit vor dem Ende Bewegung: da ist jemand."""
+    hass.states.async_set(MOTION, "on", {"device_class": "motion"})
+    await run_group(hass, washer, freezer, {"conditions": [QUIET]})
+    assert len(washer.lamp) == 1
+
+
+async def test_open_door_is_no_visit(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Eine Tür, die offen steht, heisst nicht, dass jemand da ist."""
+    hass.states.async_set(MOTION, "on", {"device_class": "door"})
+    await run_group(hass, washer, freezer, {"conditions": [QUIET]})
+    assert len(washer.lamp) == 4
+
+
+async def test_dead_sensor_does_not_silence_the_group(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    hass.states.async_set(MOTION, "off", {"device_class": "motion"})
+    events = {1: lambda: hass.states.async_set(MOTION, "unavailable"), 2: lambda: hass.states.async_set(MOTION, "on", {"device_class": "door"})}
+    await run_group(hass, washer, freezer, {"conditions": [QUIET, {**QUIET, "minutes": 5}]}, events)
+    assert len(washer.lamp) == 4
+
+
+async def test_group_ends_when_unloaded(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await run_group(hass, washer, freezer, {}, {2: lambda: hass.data[DATA_MANAGER].tracker.async_acknowledge(washer.id)})
+    assert len(washer.lamp) == 2
+
+
+async def test_unloaded_in_the_middle_of_the_group(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await run_group(hass, washer, freezer, {"steps": [{"type": "wait", "minutes": 5}, LAMP]}, {1: lambda: hass.data[DATA_MANAGER].tracker.async_acknowledge(washer.id)})
+    assert washer.lamp == []
+
+
+async def test_group_waits_for_its_time(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    clock = await run_group(hass, washer, freezer, {"minutes": 60, "conditions": [{"type": "time", "from": "12:00", "to": "14:30"}]})
+    assert clock == ["09:01", "12:00", "13:00", "14:00"] and len(washer.lamp) == 4
+
+
+async def test_two_times_that_never_meet(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Zwei Zeiträume ohne Überschneidung: die Gruppe wartet, endet aber mit dem Ausräumen."""
+    never = [{"type": "time", "from": "10:00", "to": "11:00"}, {"type": "time", "from": "12:00", "to": "13:00"}]
+    await run_group(hass, washer, freezer, {"conditions": never}, {6: lambda: hass.data[DATA_MANAGER].tracker.async_acknowledge(washer.id)})
+    assert len(washer.lamp) == 1
+
+
+async def test_group_while_running(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Auch nach dem Start: solange das Programm läuft und seit dem Start niemand da war."""
+    async def begin(hass: HomeAssistant, machine: Appliance, freezer) -> None:
+        await machine.run(600)
+
+    hass.states.async_set(MOTION, "off", {"device_class": "motion"})
+    await run_group(hass, washer, freezer, {"conditions": [QUIET]}, {3: lambda: hass.states.async_set(MOTION, "on", {"device_class": "motion"})}, event="start", start=begin)
+    assert len(washer.lamp) == 3
+
+
+async def test_trial_run_of_a_group(hass: HomeAssistant, washer: Appliance) -> None:
+    """Beim Testen läuft die Gruppe einmal, ohne Bedingungen und ohne zu warten."""
+    group = {"type": "group", "conditions": [{"type": "home"}], "steps": [{"type": "wait", "minutes": 200}, LAMP]}
+    manager = hass.data[DATA_MANAGER]
+    manager.routines.async_run(ROUTINE({"name": "x", "device_id": washer.id, "event": "done", "steps": [group]}), manager.tracker.machines[washer.id], washer.cycle, test=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(washer.lamp) == 1
+
+
+async def test_state_for_a_while(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    hass.states.async_set("light.flur", "off")
+    await routine(hass, washer, [LAMP], conditions=[{"type": "state", "entity_id": "light.flur", "state": "off", "minutes": 30}])
+    await finish(hass, washer, freezer)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert washer.lamp == []
+    freezer.tick(1800)
+    await finish(hass, washer, freezer)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(washer.lamp) == 1
+
+
+async def test_group_decides_for_its_phone(hass: HomeAssistant, washer: Appliance) -> None:
+    """Eine Meldung in einer Gruppe erinnert schon: weder die allgemeine Meldung noch die allgemeine Erinnerung kommt dazu."""
+    await routine(hass, washer, [{"type": "group", "steps": [PUSH]}])
+    routines = hass.data[DATA_MANAGER].routines
+    assert routines.decided(washer.id, "push") == routines.decided(washer.id, "remind") == routines.targets(washer.id) == {"notify.ben"}

@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.6.0] - 2026-12-23
+
+### Hinzugefügt
+
+- Routinen: die Gruppe "Wiederholen". Die Schritte darin laufen einmal und danach nach jedem Abstand nochmals, höchstens so oft wie gewählt und nur, solange ihre Bedingungen gelten. "Ausgeräumt" beendet sie. Schritte lassen sich in die Gruppe hinein- und wieder hinausziehen.
+- Routinen: die Bedingung "Niemand da". Bewegungsmelder und Türen blieben ruhig, entweder seit dem Programmende oder seit einer wählbaren Dauer.
+- Routinen: Bei der Bedingung "Zustand" lässt sich wählen, wie lange der Wert schon gelten muss.
+
+### Geändert
+
+- Routinen: Beim Ziehen eines Schritts leuchtet jetzt die Stelle, an die er kommt. Bisher wichen die anderen Schritte aus.
+
 ## [0.5.0] - 2026-12-23
 
 ### Hinzugefügt

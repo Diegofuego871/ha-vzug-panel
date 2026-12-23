@@ -2,6 +2,18 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.6.0] - 2026-12-23
+
+### Added
+
+- Routines: the group "Repeat". The steps in it run once and then again after each interval, at most as often as chosen and only while its conditions are met. "Unloaded" ends it. Steps can be dragged into the group and out of it.
+- Routines: the condition "Nobody there". Motion sensors and doors stayed quiet, either since the end of the programme or for a chosen time.
+- Routines: with the condition "State" you can choose how long the value must have applied.
+
+### Changed
+
+- Routines: while dragging a step, the place where it will go now lights up, instead of the other steps moving aside.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added

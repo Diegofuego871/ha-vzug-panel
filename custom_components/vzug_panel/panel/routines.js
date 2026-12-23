@@ -3,8 +3,10 @@ const V = new URL(import.meta.url).search;
 const { h, icon, button, iconButton, badge, toggle, chips, picker, stepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitPicker } = await import(`./ui.js${V}`);
 
 const EVENTS = { done: "check", soon: "timer", crease: "hanger", start: "play" };
-const STEPS = { push: ["bell", "#2563eb"], sound: ["speaker", "#9333ea"], action: ["bulb", "#0d9488"], wait: ["timer", "#64748b"], remind: ["repeat", "#d97706"] };
-const CONDITIONS = { time: "clock", home: "home", state: "state" };
+const STEPS = { push: ["bell", "#2563eb"], sound: ["speaker", "#9333ea"], action: ["bulb", "#0d9488"], wait: ["timer", "#64748b"], remind: ["repeat", "#d97706"], group: ["repeat", "#d97706"] };
+const CONDITIONS = { time: "clock", home: "home", quiet: "motion", state: "state" };
+// "Erinnern" wiederholt sich schon selbst, und eine Gruppe in einer Gruppe versteht niemand mehr
+const NOT_IN_GROUP = ["remind", "group"];
 
 const newStep = (type, choices) => ({
   push: { type, targets: [], message: "" },
@@ -12,8 +14,9 @@ const newStep = (type, choices) => ({
   action: { type, entity_id: "", service: "" },
   wait: { type, minutes: 30 },
   remind: { type, targets: [], message: "", minutes: 30, times: 3, unless: [] },
+  group: { type, minutes: 30, times: 3, conditions: [], steps: [] },
 })[type];
-const newCondition = (type) => ({ time: { type, from: "07:00", to: "22:00" }, home: { type }, state: { type, entity_id: "", state: "" } })[type];
+const newCondition = (type) => ({ time: { type, from: "07:00", to: "22:00" }, home: { type }, quiet: { type, entities: [], minutes: 0 }, state: { type, entity_id: "", state: "", minutes: 0 } })[type];
 
 // Einen Ton auf diesem Gerät anhören, nicht auf dem Medienplayer. Er kommt mit der Anmeldung von Home Assistant und wird vorausgeladen: das iPhone
 // spielt nur, was direkt beim Tippen startet.
@@ -117,6 +120,14 @@ async function openEditor(ctx, routine, deviceId) {
   const draft = routine ? structuredClone(routine) : { name: "", enabled: true, device_id: deviceId || (devices.length === 1 ? devices[0].id : ""), event: "done", minutes: 10, conditions: [], steps: [] };
   const original = JSON.stringify(draft);
   let { rev } = ctx.data();
+  // Ein Schritt heisst nach seiner Stelle: "2" ist der dritte, "2.0" der erste in der Gruppe an dieser Stelle. "" ist der Ablauf selbst.
+  const stepsOf = (list) => (list ? draft.steps[Number(list)].steps : draft.steps);
+  const pathOf = (list, index) => (list ? `${list}.${index}` : `${index}`);
+  const split = (path) => { const at = path.lastIndexOf("."); return [at < 0 ? "" : path.slice(0, at), Number(path.slice(at + 1))]; };
+  const stepAt = (path) => { const [list, index] = split(path); return stepsOf(list)[index]; };
+  // Bedingungen: "" sind jene der Routine, sonst die der Gruppe an dieser Stelle; eine einzelne heisst "0" oder "2:0"
+  const conditionsOf = (scope) => (scope ? draft.steps[Number(scope)].conditions : draft.conditions);
+  const conditionKey = (scope, index) => (scope ? `${scope}:${index}` : `${index}`);
   // Was gerade offen ist: ein Schritt, eine Bedingung oder eine Auswahl hinter einem Plus
   let open = null;
   const isOpen = (kind, index) => open?.kind === kind && open.index === index;
@@ -128,6 +139,8 @@ async function openEditor(ctx, routine, deviceId) {
   const flow = h("div", { class: "vz-flow" });
   const go = (next, focus) => { open = next; draw(focus); };
 
+  // Vor dem Ende gibt es noch kein Programmende: dann zählt der Start
+  const sinceWhat = () => (["done", "crease"].includes(draft.event) ? "end" : "start");
   const describe = {
     push: (s) => s.targets.length && `${phoneNames(s.targets)}${s.message ? `: "${s.message}"` : ""}`,
     sound: (s) => s.players.length && `${s.players.map(nameOf).join(", ")} · ${t(`sound_${s.sound}`)} · ${s.volume} %${s.repeat > 1 ? ` · ${s.repeat}×` : ""}`,
@@ -136,7 +149,9 @@ async function openEditor(ctx, routine, deviceId) {
     remind: (s) => s.targets.length && t(s.unless.length ? "remindSummaryUnless" : "remindSummary", { names: phoneNames(s.targets), count: s.minutes, times: s.times, visits: s.unless.map(nameOf).join(", ") }),
     time: (c) => t("fromTo", { from: c.from, to: c.to }),
     home: () => t("cond_home"),
-    state: (c) => c.entity_id && c.state && `${nameOf(c.entity_id)} = ${c.state}`,
+    quiet: (c) => c.entities.length && t(`quietSummary_${c.minutes ? "for" : sinceWhat()}`, { names: c.entities.map((id) => choices.visits.find((v) => v.id === id)?.name || nameOf(id)).join(", "), count: c.minutes }),
+    state: (c) => { const text = c.entity_id && c.state && `${nameOf(c.entity_id)} = ${c.state}`; return text && c.minutes ? t("stateSummary", { text, count: c.minutes }) : text; },
+    group: (s) => s.steps.length && [t("groupSummary", { count: s.minutes, times: s.times }), s.conditions.length && t("groupWhile", { list: s.conditions.map((c) => describe[c.type](c) || t("incomplete")).join(", ") })].filter(Boolean).join(" · "),
   };
   // Nur die Zusammenfassung nachführen: ein Neuzeichnen nähme dem Eingabefeld den Fokus
   const summary = (item) => { const text = describe[item.type](item); return text && item.hours ? `${text} · ${describe.time(item.hours)}` : text; };
@@ -187,52 +202,79 @@ async function openEditor(ctx, routine, deviceId) {
     remind: (s, changed) => [targets(s, changed), message(s, changed), count(s, "minutes", "every", 5, 240, 5, t("minutes"), changed), count(s, "times", "atMost", 1, 10, 1, "×", changed), visitPicker(t, choices.visits, s.unless, (v) => { s.unless = v; changed(); })],
     time: (c, changed) => [times(c, changed)],
     home: () => [h("p", { class: "vz-sub" }, t("homeText"))],
+    quiet: (c, changed) => {
+      const length = stepper(t, { label: t("quiet_for"), value: c.minutes || 30, min: 1, max: 240, step: 5, unit: t("minutes"), onChange: (v) => { c.minutes = v; changed(); } });
+      length.hidden = !c.minutes;
+      return [
+        picker(t, { label: t("cond_quiet"), multi: true, items: choices.visits.map((i) => ({ ...i, iconName: i.kind })), value: c.entities, onChange: (v) => { c.entities = v; changed(); } }),
+        section(t("quietSince"), chips({ label: t("quietSince"), value: c.minutes ? "for" : "since", items: [{ id: "since", label: t(`quiet_${sinceWhat()}`) }, { id: "for", label: t("quiet_for") }],
+          onChange: (v) => { length.hidden = v !== "for"; c.minutes = v === "for" ? Number(length.querySelector("input").value) : 0; changed(); } })), length,
+      ];
+    },
     state: (c, changed) => {
+      const length = stepper(t, { label: t("stateFor"), value: c.minutes || 30, min: 1, max: 240, step: 5, unit: t("minutes"), onChange: (v) => { c.minutes = v; changed(); } });
       const value = h("input", { class: "vz-input", maxlength: 100, value: c.state, oninput: (e) => { c.state = e.target.value.trim(); changed(); } });
       return [section(t("entity"), picker(t, { label: t("entity"), items: Object.keys(states()).map((id) => ({ id, name: nameOf(id) })).sort((a, b) => a.name.localeCompare(b.name)), value: c.entity_id, onChange: (id) => {
         c.entity_id = id;
         c.state = value.value = states()[id]?.state ?? "";
         changed();
-      } })), field(t("mustBe"), value)];
+      } })), field(t("mustBe"), value), toggleRow({ iconName: "timer", color: "#64748b", title: t("stateFor"), text: t("stateForText"), value: !!c.minutes, key: "stateFor",
+        extra: length, onChange: (on) => { c.minutes = on ? Number(length.querySelector("input").value) : 0; changed(); } })];
     },
   };
-  const form = (item, changed, key) => h("div", { class: "vz-form" }, forms[item.type](item, changed), item.type in STEPS && item.type !== "wait" && hoursPart(item, changed), h("div", { class: "vz-actions" }, button(t("ready"), { iconName: "check", onclick: () => go(null, key) })));
+  const form = (item, changed, key, after = null) => h("div", { class: "vz-form" }, forms[item.type](item, changed), item.type in STEPS && item.type !== "wait" && hoursPart(item, changed), h("div", { class: "vz-actions" }, button(t("ready"), { iconName: "check", onclick: () => go(after, key) })));
 
-  const pick = (types, label, add, cancelKey) => h("div", { class: "vz-pick" }, types.map(([type, iconName, color]) => h("button", { type: "button", "data-type": type, onclick: () => add(type) }, badge(iconName, color),
-    h("span", {}, h("b", {}, t(`${label}_${type}`)), h("span", { class: "vz-sub" }, t(`${label}_${type}_text`))))), button(t("cancel"), { onclick: () => go(null, cancelKey) }));
+  const pick = (types, label, add, cancelKey, after = null) => h("div", { class: "vz-pick" }, types.map(([type, iconName, color]) => h("button", { type: "button", "data-type": type, onclick: () => add(type) }, badge(iconName, color),
+    h("span", {}, h("b", {}, t(`${label}_${type}`)), h("span", { class: "vz-sub" }, t(`${label}_${type}_text`))))), button(t("cancel"), { onclick: () => go(after, cancelKey) }));
 
-  const plus = (index) => (isOpen("add", index)
-    ? h("div", { class: "vz-gap" }, pick(Object.entries(STEPS).map(([type, look]) => [type, ...look]), "step", (type) => { draft.steps.splice(index, 0, newStep(type, choices)); go({ kind: "step", index }, `step${index}`); }, `plus${index}`))
-    : h("div", { class: "vz-plus" }, h("button", { type: "button", "aria-label": t("addStep"), "data-key": `plus${index}`, onclick: () => go({ kind: "add", index }) }, h("span", {}, icon("plus", 18)))));
-
-  const move = (from, to) => {
-    if (to < 0 || to >= draft.steps.length || to === from) return draw();
-    draft.steps.splice(to, 0, ...draft.steps.splice(from, 1));
-    go(null, `grip${to}`);
+  // Jedes Plus ist auch eine Stelle, an die sich ein Schritt ziehen lässt
+  const plus = (list, index) => {
+    const path = pathOf(list, index);
+    const slot = { "data-slot": list, "data-at": index };
+    const types = Object.entries(STEPS).filter(([type]) => !list || !NOT_IN_GROUP.includes(type));
+    return isOpen("add", path)
+      ? h("div", { class: "vz-gap", ...slot }, pick(types.map(([type, look]) => [type, ...look]), "step", (type) => { stepsOf(list).splice(index, 0, newStep(type, choices)); go({ kind: "step", index: path }, `step${path}`); }, `plus${path}`))
+      : h("div", { class: "vz-plus", ...slot }, h("button", { type: "button", "aria-label": t("addStep"), "data-key": `plus${path}`, onclick: () => go({ kind: "add", index: path }) }, h("span", {}, icon("plus", 18))));
   };
-  // Ziehen am Griff: der Schritt folgt dem Finger, die anderen weichen aus; erst beim Loslassen wird umsortiert. Mit der Tastatur: Pfeiltasten.
-  const drag = (event, index) => {
+
+  const place = (slot) => [slot.dataset.slot, Number(slot.dataset.at)];
+  const slotsFor = (path) => [...flow.querySelectorAll("[data-slot]")].filter((el) => !el.dataset.slot || !NOT_IN_GROUP.includes(stepAt(path).type));
+  // Die Stellen direkt über und unter dem Schritt ändern nichts
+  const stays = (path, slot) => { const [[from, index], [list, at]] = [split(path), place(slot)]; return from === list && (at === index || at === index + 1); };
+  const move = (path, slot) => {
+    if (!slot || stays(path, slot)) return draw(`grip${path}`);
+    const [[from, index], [list, at]] = [split(path), place(slot)];
+    // Zuerst beide Listen holen: entfernt man vor einer Gruppe etwas, rückt diese nach oben
+    const [source, target, group] = [stepsOf(from), stepsOf(list), list ? draft.steps[Number(list)] : null];
+    target.splice(source === target && at > index ? at - 1 : at, 0, ...source.splice(index, 1));
+    go(null, `grip${pathOf(group ? draft.steps.indexOf(group) : "", source === target && at > index ? at - 1 : at)}`);
+  };
+  const moveByKey = (path, down) => {
+    const slots = slotsFor(path);
+    const own = slots.map((slot, i) => (stays(path, slot) ? i : -1)).filter((i) => i >= 0);
+    move(path, slots[down ? own.at(-1) + 1 : own[0] - 1]);
+  };
+  // Ziehen am Griff: der Schritt folgt dem Finger, die nächste Stelle leuchtet; erst beim Loslassen wird umsortiert. Mit der Tastatur: Pfeiltasten.
+  const drag = (event, path) => {
     if (event.button) return;
-    const cards = [...flow.querySelectorAll(".vz-step[data-step]")];
-    const boxes = cards.map((el) => el.getBoundingClientRect());
     const scroller = dialog.content;
-    const [grip, card, startY, startScroll] = [event.currentTarget, cards[index], event.clientY, scroller.scrollTop];
-    let to = index;
+    const [grip, card, startY, startScroll] = [event.currentTarget, event.currentTarget.closest("[data-step]"), event.clientY, scroller.scrollTop];
+    const slots = slotsFor(path);
+    let target = null;
     let y = startY;
     grip.setPointerCapture(event.pointerId);
     card.classList.add("vz-drag");
     const follow = () => {
-      const dy = y - startY + scroller.scrollTop - startScroll;
-      const middle = boxes[index].top + boxes[index].height / 2 + dy;
-      card.style.transform = `translateY(${dy}px)`;
-      to = boxes.filter((b, i) => i !== index && b.top + b.height / 2 < middle).length;
-      const gap = boxes.length > 1 ? (index ? boxes[index].bottom - boxes[index - 1].bottom : boxes[1].top - boxes[0].top) : 0;
-      cards.forEach((el, i) => { if (i !== index) el.style.transform = i > index && i <= to ? `translateY(${-gap}px)` : i < index && i >= to ? `translateY(${gap}px)` : ""; });
+      card.style.transform = `translateY(${y - startY + scroller.scrollTop - startScroll}px) scale(.82)`;
+      const away = (slot) => { const box = slot.getBoundingClientRect(); return Math.abs(box.top + box.height / 2 - y); };
+      const nearest = slots.reduce((best, slot) => (away(slot) < away(best) ? slot : best));
+      target = y === startY || stays(path, nearest) ? null : nearest;
+      slots.forEach((slot) => slot.classList.toggle("vz-drop", slot === target));
     };
-    // Nahe am Rand rollt der Dialog mit
+    // Nahe am Rand rollt der Dialog mit, je näher, desto schneller
     const roll = setInterval(() => {
       const area = scroller.getBoundingClientRect();
-      const by = y < area.top + 50 ? -10 : y > area.bottom - 50 ? 10 : 0;
+      const by = Math.round(Math.min(10, Math.max(-10, Math.min(0, (y - area.top - 50) / 5) + Math.max(0, (y - area.bottom + 50) / 5))));
       if (by) { scroller.scrollTop += by; follow(); }
     }, 16);
     const onMove = (e) => { y = e.clientY; follow(); };
@@ -241,7 +283,7 @@ async function openEditor(ctx, routine, deviceId) {
       grip.removeEventListener("pointermove", onMove);
       grip.removeEventListener("pointerup", end);
       grip.removeEventListener("pointercancel", end);
-      if (e.type === "pointerup") move(index, to);
+      if (e.type === "pointerup") move(path, target);
       else draw();
     };
     grip.addEventListener("pointermove", onMove);
@@ -249,9 +291,14 @@ async function openEditor(ctx, routine, deviceId) {
     grip.addEventListener("pointercancel", end);
   };
 
-  const stepCard = (s, index) => {
+  const gripOf = (path, title) => h("button", { type: "button", class: "vz-grip", "aria-label": t("moveOf", { name: title }), "data-key": `grip${path}`, onpointerdown: (e) => drag(e, path), onkeydown: (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); moveByKey(path, e.key === "ArrowDown"); }
+  } }, icon("drag", 22));
+  const stepCard = (s, path) => {
+    if (s.type === "group") return groupCard(s, path);
     const [iconName, color] = STEPS[s.type];
     const title = t(`step_${s.type}`);
+    const [list, index] = split(path);
     const sub = h("span", { class: "vz-sub" });
     const changed = () => summarise(s, sub);
     changed();
@@ -260,30 +307,57 @@ async function openEditor(ctx, routine, deviceId) {
       if (!draft.device_id) return toast(root, t("needDevice"), true);
       return ctx.busy(test, async () => { await ctx.call("test_step", { device_id: draft.device_id, step: s }); toast(root, t("testDone")); });
     });
-    return h("div", { class: `vz-step${isOpen("step", index) ? " vz-openstep" : ""}`, "data-step": index, style: `--z:${color}` },
-      h("button", { type: "button", class: "vz-grip", "aria-label": t("moveOf", { name: title }), "data-key": `grip${index}`, onpointerdown: (e) => drag(e, index), onkeydown: (e) => {
-        const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
-        if (by) { e.preventDefault(); move(index, index + by); }
-      } }, icon("drag", 22)),
-      badge(iconName, color), h("div", { class: "vz-tx" }, h("b", {}, title), sub),
+    return h("div", { class: `vz-step${isOpen("step", path) ? " vz-openstep" : ""}`, "data-step": path, style: `--z:${color}` },
+      gripOf(path, title), badge(iconName, color), h("div", { class: "vz-tx" }, h("b", {}, title), sub),
       h("div", { class: "vz-acts" }, s.type === "wait" ? null : test,
-        iconButton("pen", t("editOf", { name: title }), () => go(isOpen("step", index) ? null : { kind: "step", index }, `step${index}`), { "data-key": `step${index}`, "aria-expanded": String(isOpen("step", index)) }),
-        iconButton("trash", t("deleteOf", { name: title }), () => { draft.steps.splice(index, 1); go(null, `plus${index}`); }, { danger: true })),
-      isOpen("step", index) && form(s, changed, `step${index}`));
+        iconButton("pen", t("editOf", { name: title }), () => go(isOpen("step", path) ? null : { kind: "step", index: path }, `step${path}`), { "data-key": `step${path}`, "aria-expanded": String(isOpen("step", path)) }),
+        iconButton("trash", t("deleteOf", { name: title }), () => { stepsOf(list).splice(index, 1); go(null, `plus${path}`); }, { danger: true })),
+      isOpen("step", path) && form(s, changed, `step${path}`));
   };
 
-  const conditionPart = () => {
-    const box = h("div", { class: "vz-chips" }, draft.conditions.map((c, index) => {
-      const label = h("span");
-      summarise(c, label);
-      return h("span", { class: "vz-chip vz-cond" }, h("button", { type: "button", "data-key": `cond${index}`, onclick: () => go(isOpen("cond", index) ? null : { kind: "cond", index }, `cond${index}`) }, icon(CONDITIONS[c.type], 18), label),
-        h("button", { type: "button", "aria-label": t("deleteOf", { name: t(`cond_${c.type}`) }), onclick: () => { draft.conditions.splice(index, 1); go(null, "addCond"); } }, icon("close", 18)));
-    }), h("button", { type: "button", class: "vz-chip", "data-key": "addCond", onclick: () => go({ kind: "addCond" }) }, icon("plus", 18), h("span", {}, t("addCondition"))));
-    if (open?.kind === "addCond") return [box, h("div", { class: "vz-gap" }, pick(Object.entries(CONDITIONS), "cond", (type) => { draft.conditions.push(newCondition(type)); const index = draft.conditions.length - 1; go(type === "home" ? null : { kind: "cond", index }, `cond${index}`); }, "addCond"))];
-    if (open?.kind !== "cond") return [box];
-    const c = draft.conditions[open.index];
-    const label = box.children[open.index].querySelector("button > span:last-child");
-    return [box, h("div", { class: "vz-step vz-openstep" }, form(c, () => summarise(c, label), `cond${open.index}`))];
+  // Gruppe: oben Abstand, Anzahl und Bedingungen, darin ihre Schritte
+  const groupCard = (s, path) => {
+    const [iconName, color] = STEPS.group;
+    const title = t("step_group");
+    const sub = h("span", { class: "vz-sub" });
+    const back = h("span");
+    const changed = () => { summarise(s, sub); back.textContent = t("groupBack", { count: s.minutes }); };
+    changed();
+    // Offen bleibt sie auch, während eine ihrer Bedingungen bearbeitet wird
+    const opened = isOpen("step", path) || isOpen("addCond", path) || (open?.kind === "cond" && open.index.startsWith(`${path}:`));
+    const remove = async () => {
+      if (s.steps.length && !(await confirm(root, t, { title: t("groupDeleteTitle"), text: t("groupDeleteText"), ok: t("delete") }))) return;
+      draft.steps.splice(draft.steps.indexOf(s), 1);
+      go(null, `plus${path}`);
+    };
+    return h("div", { class: "vz-group", "data-step": path, style: `--z:${color}` },
+      h("div", { class: "vz-step" }, gripOf(path, title), badge(iconName, color), h("div", { class: "vz-tx" }, h("b", {}, title), sub),
+        h("div", { class: "vz-acts" }, iconButton("pen", t("editOf", { name: title }), () => go(opened ? null : { kind: "step", index: path }, `step${path}`), { "data-key": `step${path}`, "aria-expanded": String(opened) }),
+          iconButton("trash", t("deleteOf", { name: title }), remove, { danger: true })),
+        opened && h("div", { class: "vz-form" }, h("div", { class: "vz-pair" }, count(s, "minutes", "every", 5, 240, 5, t("minutes"), changed), count(s, "times", "atMost", 1, 10, 1, "×", changed)),
+          section(t("onlyWhile"), h("p", { class: "vz-sub vz-why" }, t("onlyWhileText")), ...conditionPart(path, changed)),
+          h("div", { class: "vz-actions" }, button(t("ready"), { iconName: "check", onclick: () => go(null, `step${path}`) })))),
+      h("div", { class: "vz-in" }, plus(path, 0), s.steps.flatMap((inner, i) => [stepCard(inner, pathOf(path, i)), plus(path, i + 1)])),
+      h("div", { class: "vz-again" }, icon("repeat", 18), back));
+  };
+
+  // Bedingungen der Routine oder, mit scope, einer Gruppe
+  const conditionPart = (scope, onChange = () => {}) => {
+    const items = conditionsOf(scope);
+    const adder = `addCond${scope}`;
+    const label = (c) => { const el = h("span"); summarise(c, el); return el; };
+    const labels = items.map(label);
+    const box = h("div", { class: "vz-chips" }, items.map((c, index) => {
+      const key = conditionKey(scope, index);
+      return h("span", { class: "vz-chip vz-cond" }, h("button", { type: "button", "data-key": `cond${key}`, onclick: () => go(isOpen("cond", key) ? back() : { kind: "cond", index: key }, `cond${key}`) }, icon(CONDITIONS[c.type], 18), labels[index]),
+        h("button", { type: "button", "aria-label": t("deleteOf", { name: t(`cond_${c.type}`) }), onclick: () => { items.splice(index, 1); go(back(), adder); } }, icon("close", 18)));
+    }), h("button", { type: "button", class: "vz-chip", "data-key": adder, onclick: () => go({ kind: "addCond", index: scope }, adder) }, icon("plus", 18), h("span", {}, t("addCondition"))));
+    // Danach bleibt die Gruppe offen
+    const back = () => (scope ? { kind: "step", index: scope } : null);
+    if (isOpen("addCond", scope)) return [box, h("div", { class: "vz-gap" }, pick(Object.entries(CONDITIONS), "cond", (type) => { items.push(newCondition(type)); const key = conditionKey(scope, items.length - 1); go(type === "home" ? back() : { kind: "cond", index: key }, `cond${key}`); }, adder, back()))];
+    const index = items.findIndex((_, i) => isOpen("cond", conditionKey(scope, i)));
+    if (index < 0) return [box];
+    return [box, h("div", { class: "vz-step vz-openstep" }, form(items[index], () => { summarise(items[index], labels[index]); onChange(); }, `cond${conditionKey(scope, index)}`, back()))];
   };
 
   const minutes = section(t("howLongBefore"), stepper(t, { label: t("howLongBefore"), value: draft.minutes, min: 1, max: 60, step: 5, unit: t("minutes"), onChange: (v) => { draft.minutes = v; } }));
@@ -291,14 +365,19 @@ async function openEditor(ctx, routine, deviceId) {
     h("div", { class: "vz-lab" }, t("when")),
     h("div", { class: "vz-step vz-openstep" }, h("div", { class: "vz-form" },
       !deviceId && picker(t, { label: t("machine"), items: devices.map((d) => ({ id: d.id, name: d.name, iconName: d.kind })), value: draft.device_id, onChange: (v) => { draft.device_id = v; } }),
-      chips({ label: t("when"), value: draft.event, items: Object.entries(EVENTS).map(([id, iconName]) => ({ id, iconName, label: t(`event_${id}`) })), onChange: (v) => { draft.event = v; minutes.hidden = v !== "soon"; } }), minutes)));
+      chips({ label: t("when"), value: draft.event, items: Object.entries(EVENTS).map(([id, iconName]) => ({ id, iconName, label: t(`event_${id}`) })), onChange: (v) => {
+        const before = sinceWhat();
+        draft.event = v;
+        minutes.hidden = v !== "soon";
+        if (sinceWhat() !== before) draw();
+      } }), minutes)));
   minutes.hidden = draft.event !== "soon";
 
   function draw(focus) {
     tone.stop();
-    flow.replaceChildren(head, h("div", { class: "vz-lab" }, t("onlyIf")), ...conditionPart(), h("div", { class: "vz-lab" }, t("then")), plus(0), ...draft.steps.flatMap((s, i) => [stepCard(s, i), plus(i + 1)]), h("p", { class: "vz-sub vz-end" }, t("end")));
+    flow.replaceChildren(head, h("div", { class: "vz-lab" }, t("onlyIf")), ...conditionPart(""), h("div", { class: "vz-lab" }, t("then")), plus("", 0), ...draft.steps.flatMap((s, i) => [stepCard(s, `${i}`), plus("", i + 1)]), h("p", { class: "vz-sub vz-end" }, t("end")));
     if (focus) flow.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
-    flow.querySelector(".vz-pick, .vz-step[data-step] .vz-form")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    flow.querySelector(".vz-pick, [data-step] .vz-step .vz-form, [data-step] .vz-form")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   // Was noch fehlt, als Schlüssel; öffnet die unfertige Stelle
@@ -306,9 +385,15 @@ async function openEditor(ctx, routine, deviceId) {
     if (!draft.name.trim()) return "needName";
     if (!draft.device_id) return "needDevice";
     if (!draft.steps.length) return "needStep";
-    for (const [kind, items] of [["cond", draft.conditions], ["step", draft.steps]]) {
+    // Bedingungen und Schritte der Routine, dann je Gruppe dasselbe
+    const parts = [["cond", "", draft.conditions], ["step", "", draft.steps], ...draft.steps.flatMap((s, i) => (s.type === "group" ? [["cond", `${i}`, s.conditions], ["step", `${i}`, s.steps]] : []))];
+    for (const [kind, where, items] of parts) {
       const index = items.findIndex((item) => !describe[item.type](item));
-      if (index >= 0) { go({ kind, index }, `${kind}${index}`); return "incomplete"; }
+      if (index < 0) continue;
+      const key = kind === "cond" ? conditionKey(where, index) : pathOf(where, index);
+      // Eine leere Gruppe zeigt gleich die Auswahl für ihren ersten Schritt
+      go(items[index].type === "group" ? { kind: "add", index: pathOf(key, 0) } : { kind, index: key }, items[index].type === "group" ? undefined : `${kind}${key}`);
+      return "incomplete";
     }
     return null;
   };

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Iterator
 import logging
 import re
 from typing import Any
@@ -130,7 +131,15 @@ STEPS = {
 CONDITIONS = {
     "time": vol.Schema({vol.Required("type"): "time", vol.Required("from"): CLOCK, vol.Required("to"): CLOCK}),
     "home": vol.Schema({vol.Required("type"): "home"}),
-    "state": vol.Schema({vol.Required("type"): "state", vol.Required("entity_id"): ENTITY, vol.Required("state"): vol.All(str, vol.Length(min=1, max=100))}),
+    # Niemand da: Melder und Türen blieben ruhig, seit so vielen Minuten oder mit 0 seit dem Ende des Programms
+    "quiet": vol.Schema({vol.Required("type"): "quiet", vol.Required("entities"): vol.All(VISITS, vol.Length(min=1)), vol.Optional("minutes", default=0): vol.All(int, vol.Range(0, 240))}),
+    # Mit minutes muss der Wert schon so lange gelten
+    "state": vol.Schema(
+        {
+            vol.Required("type"): "state", vol.Required("entity_id"): ENTITY, vol.Required("state"): vol.All(str, vol.Length(min=1, max=100)),
+            vol.Optional("minutes", default=0): vol.All(int, vol.Range(0, 240)),
+        }
+    ),
 }
 
 
@@ -144,7 +153,19 @@ def _by_type(schemas: dict[str, Any]) -> Any:
     return check
 
 
+# Ein einzelner Schritt, wie ihn der Knopf "Testen" ausführt
 STEP = _by_type(STEPS)
+CONDITION_LIST = vol.All([_by_type(CONDITIONS)], vol.Length(max=10))
+# Gruppe: ihre Schritte laufen einmal und danach, solange die Bedingungen gelten, höchstens times Mal wieder. "Erinnern" wiederholt sich schon selbst
+GROUP = vol.Schema(
+    {
+        vol.Required("type"): "group",
+        vol.Optional("minutes", default=30): vol.All(int, vol.Range(5, 240)),
+        vol.Optional("times", default=3): vol.All(int, vol.Range(1, 10)),
+        vol.Optional("conditions", default=list): CONDITION_LIST,
+        vol.Required("steps"): vol.All([_by_type({kind: schema for kind, schema in STEPS.items() if kind != "remind"})], vol.Length(min=1, max=10)),
+    }
+)
 ROUTINE = vol.Schema(
     {
         vol.Optional("id", default=lambda: uuid4().hex): IDENT,
@@ -153,10 +174,17 @@ ROUTINE = vol.Schema(
         vol.Required("device_id"): vol.All(str, vol.Length(min=1, max=64)),
         vol.Required("event"): vol.In(EVENTS),
         vol.Optional("minutes", default=10): vol.All(int, vol.Range(1, 60)),
-        vol.Optional("conditions", default=list): vol.All([_by_type(CONDITIONS)], vol.Length(max=10)),
-        vol.Required("steps"): vol.All([STEP], vol.Length(min=1, max=20)),
+        vol.Optional("conditions", default=list): CONDITION_LIST,
+        vol.Required("steps"): vol.All([_by_type({**STEPS, "group": GROUP})], vol.Length(min=1, max=20)),
     }
 )
+
+
+def flat_steps(routine: dict[str, Any]) -> Iterator[dict[str, Any]]:
+    """Alle Schritte einer Routine, auch jene in Gruppen."""
+    for step in routine["steps"]:
+        yield step
+        yield from step.get("steps", ())
 
 
 class Conflict(Exception):

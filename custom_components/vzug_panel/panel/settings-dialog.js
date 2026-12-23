@@ -104,7 +104,7 @@ export async function openSettings(ctx, deviceId) {
     push: () => {
       const test = button(t("testPush"), { iconName: "play", onclick: () => (draft.recipients.length ? ctx.busy(test, async () => { await ctx.call("test_push", { device_id: deviceId, options: draft }); toast(root, t("testSent")); }) : toast(root, t("needRecipient"), true)) });
       // Für diese Telefone entscheidet eine Routine (gleiche Regel wie in routines.py)
-      const decided = [...new Set(ctx.data().routines.filter((r) => r.device_id === deviceId && r.enabled && r.event === "done").flatMap((r) => r.steps.filter((s) => s.type === "push").flatMap((s) => s.targets)))];
+      const decided = [...new Set(ctx.data().routines.filter((r) => r.device_id === deviceId && r.enabled && r.event === "done").flatMap((r) => r.steps.flatMap((s) => (s.type === "group" ? s.steps : [s])).filter((s) => s.type === "push").flatMap((s) => s.targets)))];
       const targets = h("div", {}, section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: draft.recipients, onChange: set("recipients") })), decided.length ? h("p", { class: "vz-sub vz-lead" }, t("routineDecides", { names: decided.map((id) => phones.find((p) => p.id === id)?.name || id).join(", ") })) : null,
         h("div", { class: "vz-actions" }, test),
         row("remind", "repeat", h("div", {}, h("div", { class: "vz-pair" },

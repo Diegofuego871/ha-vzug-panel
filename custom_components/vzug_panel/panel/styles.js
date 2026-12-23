@@ -223,9 +223,21 @@ section + .vz-frame { margin-top: 18px; }
 
 /* Ablauf */
 .vz-flow { max-width: 640px; margin: 0 auto; }
-.vz-step { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--vz-line); border-radius: 16px; background: var(--vz-card); transition: transform .2s; }
+.vz-step { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--vz-line); border-radius: 16px; background: var(--vz-card); }
 :is(.vz-step, .vz-chips) + .vz-step { margin-top: 10px; }
-.vz-step.vz-drag { position: relative; z-index: 2; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); transition: none; }
+.vz-group { padding: 12px; border: 1.5px solid color-mix(in srgb, var(--z) 55%, var(--vz-card)); border-radius: 22px; background: color-mix(in srgb, var(--z) 6%, var(--vz-card)); }
+.vz-group > .vz-step { padding: 0 0 8px; border: 0; background: none; }
+.vz-group > .vz-step > .vz-form { padding: 4px 4px 0; }
+.vz-in { margin-left: 4px; padding-left: 14px; border-left: 3px solid var(--z); }
+.vz-again { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: color-mix(in srgb, var(--z) 70%, var(--vz-text)); font-size: 13px; font-weight: 600; }
+.vz-plus.vz-drop button > span { width: 100%; height: 8px; border: 0; border-radius: 8px; background: var(--vz-accent); }
+.vz-plus.vz-drop button { width: 100%; }
+.vz-plus.vz-drop svg { display: none; }
+:is(.vz-step, .vz-group).vz-drag { position: relative; z-index: 2; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); opacity: .88; transform-origin: 20px 34px; }
+/* Beim Ziehen nur die Kopfzeile: sonst müsste man eine Gruppe an ihrem ganzen Inhalt vorbeiziehen */
+.vz-drag :is(.vz-form, .vz-in, .vz-again) { display: none; }
+/* Die gezogene Karte ist schmaler: rechts bleibt sichtbar, wo sie hinkommt */
+.vz-group:has(.vz-drop) { border-color: var(--vz-accent); box-shadow: 0 0 0 2px var(--vz-accent); }
 .vz-openstep { border-color: color-mix(in srgb, var(--z, var(--vz-accent)) 60%, var(--vz-card)); }
 .vz-form { flex: 0 0 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .vz-acts { display: flex; gap: 8px; }
@@ -284,8 +296,10 @@ section + .vz-frame { margin-top: 18px; }
   .vz-log td.vz-c-finished { grid-area: f; }
   .vz-log td.vz-c-duration { grid-area: d; }
   .vz-log td.vz-c-duration::before { content: attr(data-label) " "; }
+  .vz-in { margin-left: 0; padding-left: 8px; }
+  .vz-group .vz-pick { grid-template-columns: minmax(0, 1fr); }
   .vz-seg button { flex-direction: column; gap: 2px; min-height: 52px; font-size: 12px; }
-  .vz-flow > .vz-step[data-step] > .vz-acts, .vz-flow > .vz-step[data-id] > .vz-acts { width: 100%; justify-content: flex-end; gap: 14px; }
+  .vz-flow .vz-step[data-step] > .vz-acts, .vz-group > .vz-step > .vz-acts, .vz-flow > .vz-step[data-id] > .vz-acts { width: 100%; justify-content: flex-end; gap: 14px; }
 }
 @media (max-width: 385px) { .vz-tile h3 { font-size: 15px; } .vz-tl .vz-sym { width: 28px; height: 28px; } }
 @media (max-width: 360px) { .vz-ringrow { flex-wrap: wrap; } .vz-pick { grid-template-columns: minmax(0, 1fr); } }

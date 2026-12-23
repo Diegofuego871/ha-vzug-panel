@@ -127,6 +127,7 @@ def test_panel_uses_only_known_strings() -> None:
     built = {f"sound_{name}" for name in SOUNDS} | {f"event_{name}" for name in EVENTS} | {f"domain_{name}" for name in ACTIONS}
     built |= {f"service_{name}" for services in ACTIONS.values() for name in services}
     built |= {f"symbol_{name}" for name in SYMBOLS}
+    built |= {f"{prefix}_{name}" for prefix in ("quiet", "quietSummary") for name in ("end", "start", "for")} | {"step_group", "step_group_text"}
     for prefix, names in (("step", STEPS), ("cond", CONDITIONS)):
         built |= {f"{prefix}_{name}" for name in names} | {f"{prefix}_{name}_text" for name in names}
     assert built <= known, sorted(built - known)

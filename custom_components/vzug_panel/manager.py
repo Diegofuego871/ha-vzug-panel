@@ -27,8 +27,8 @@ class Manager:
         self.tracker = Tracker(hass, self.async_changed)
         self.log = Log(hass, self.tracker)
         self.notifier = Notifier(hass, self.tracker, self.settings)
-        self.routines = Routines(hass, self.tracker, self.settings, self.notifier)
         self.visits = Visits(hass, self.tracker, self.settings)
+        self.routines = Routines(hass, self.tracker, self.settings, self.notifier, self.visits)
         # Überlebt ein Neuladen der Integration: offene Panels bleiben sonst still auf dem alten Stand stehen
         self._panels: set[Callable[[dict[str, Any]], None]] = hass.data.setdefault(DATA_PANELS_OPEN, set())
         self._scheduled = False

@@ -16,6 +16,7 @@ from .notifier import async_send, notify_targets
 from .settings import ACTIONS, DEVICE, ROUTINE, STEP, VISIT_DOMAINS, Conflict
 from .sounds import SOUNDS
 from .texts import text
+from .visits import is_motion
 
 type Connection = websocket_api.ActiveConnection
 type Msg = dict[str, Any]
@@ -62,7 +63,7 @@ VISIT_CLASSES = (None, "door", "garage_door", "garage", "gate", "motion", "movin
 
 def _visits(hass: HomeAssistant, domain: str) -> list[dict[str, str]]:
     return [
-        {"id": s.entity_id, "name": s.name, "kind": "motion" if s.attributes.get("device_class") in ("motion", "moving", "occupancy", "presence", "vibration") else "door"}
+        {"id": s.entity_id, "name": s.name, "kind": "motion" if is_motion(s) else "door"}
         for s in hass.states.async_all(domain)
         if domain == "cover" or s.attributes.get("device_class") in VISIT_CLASSES
     ]
@@ -144,7 +145,7 @@ async def ws_delete_routine(hass: HomeAssistant, connection: Connection, msg: Ms
 @websocket_api.require_admin
 @callback
 def ws_test_routine(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
-    """Auch ungespeichert testbar. Bedingungen gelten nicht, Warten und Erinnern werden übersprungen."""
+    """Auch ungespeichert testbar. Bedingungen gelten nicht, Warten und Erinnern werden übersprungen, eine Gruppe läuft einmal."""
     if (manager := _manager(hass, connection, msg)) is not None:
         key = msg["routine"]["device_id"]
         manager.routines.async_run(msg["routine"], manager.tracker.machines[key], manager.tracker.cycles[key], test=True)

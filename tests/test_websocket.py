@@ -110,6 +110,12 @@ async def test_save_and_reload(hass: HomeAssistant, setup, hass_ws_client) -> No
         {"type": "action", "entity_id": "lock.x", "service": "unlock"},
         {"type": "wait", "minutes": 100000},
         {"type": "remind", "targets": ["notify.x"], "unless": ["light.x"]},
+        {"type": "group", "steps": []},
+        {"type": "group", "steps": [{"type": "remind", "targets": ["notify.x"]}]},
+        {"type": "group", "steps": [{"type": "group", "steps": [{"type": "wait", "minutes": 5}]}]},
+        {"type": "group", "steps": [{"type": "action", "entity_id": "lock.x", "service": "unlock"}]},
+        {"type": "group", "steps": [{"type": "wait", "minutes": 5}], "conditions": [{"type": "quiet", "entities": []}]},
+        {"type": "group", "steps": [{"type": "wait", "minutes": 5}], "conditions": [{"type": "quiet", "entities": ["light.x"]}]},
     ],
 )
 async def test_invalid_steps(hass: HomeAssistant, setup, hass_ws_client, step: dict) -> None:

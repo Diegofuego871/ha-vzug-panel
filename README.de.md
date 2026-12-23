@@ -22,7 +22,7 @@ Ein Seitenpanel für V-ZUG-Geräte in Home Assistant. Es spricht direkt mit den 
 - **Protokoll:** jedes Programm des letzten Jahres mit Dauer, Strom und Wasser über das Uhr-Symbol, zum Suchen, Filtern und Sortieren
 - **Pushmeldung:** wenn die Maschine fertig ist, mit Erinnerung, Ruhezeit und den Knöpfen "Ausgeräumt" und "Später erinnern", in der Farbe und mit dem Symbol des Geräts. Auf Wunsch mit der Restlaufzeit anderer Geräte
 - **Live-Aktivität:** Restzeit auf dem Sperrbildschirm von iPhone und Android, unabhängig von der Pushmeldung, ab Werk aus, mit einem Test von 30 Sekunden
-- **Routinen:** Wenn eine Maschine fertig ist, bald fertig ist, startet oder der Knitterschutz endet: Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Auf Wunsch nur, wenn Bedingungen erfüllt sind, und jeder Schritt nur zu bestimmten Zeiten
+- **Routinen:** Wenn eine Maschine fertig ist, bald fertig ist, startet oder der Knitterschutz endet: Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Mehrere Schritte lassen sich als Gruppe wiederholen, zum Beispiel alle 30 Minuten, solange niemand in der Waschküche war. Auf Wunsch nur, wenn Bedingungen erfüllt sind, und jeder Schritt nur zu bestimmten Zeiten
 - **Töne:** Glocke, Klangspiel, Marimba und Pieps sind dabei und lassen sich im Browser oder in der App anhören. Ein Ton spielt in der Lautstärke, die in der Routine steht; danach stellt sich der Medienplayer von selbst auf die vorherige zurück
 - **Erinnern nur, wenn niemand da war:** Türkontakte und Bewegungsmelder beenden die Erinnerung
 - **Alles als Entitäten:** Jede Einstellung, jeder Wert und jede Aktion ist eine Entität von Home Assistant. Automationen, Dashboards und andere Integrationen können sie nutzen
@@ -74,7 +74,8 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 - **WLAN einrichten:** Das Gerät muss schon im Heimnetz sein. Die Aufnahme über Bluetooth gibt es hier nicht.
 - **Verzögerung:** Die Geräte werden abgefragt. "Fertig" kommt rund 30 bis 60 Sekunden später an, ein von Hand gestarteter Lauf wird bis zu 5 Minuten später bemerkt.
 - **Sprache des Geräts:** Die Fertig-Meldung der Maschine wird nur auf Deutsch erkannt. In anderen Sprachen gilt der Lauf als fertig, wenn die Maschine zwei Minuten im Standby ist.
-- **Neustart:** Eine laufende Routine wird nach einem Neustart von Home Assistant nicht fortgesetzt.
+- **Neustart:** Eine laufende Routine wird nach einem Neustart von Home Assistant nicht fortgesetzt, auch keine Gruppe "Wiederholen".
+- **Wiederholen:** Der erste Durchgang läuft immer, die Bedingungen der Gruppe gelten erst vor jeder Wiederholung. 12 Stunden nach dem Ende gilt eine Maschine als ausgeräumt, danach wiederholt sich nichts mehr. Ein Melder ohne Verbindung zählt als ruhig.
 - **Restlaufzeit in Meldungen:** Sie gilt für den Moment der Meldung und zählt dort nicht weiter. Darum steht die Uhrzeit dabei.
 - **Protokoll:** Es beginnt mit Version 0.4.0. Von früheren Läufen kommen nur jene dazu, die das Gerät noch meldet. Die Dauer fehlt, wenn der Beginn nicht beobachtet wurde.
 - **Gruppen:** Notify-Gruppen aus der Konfigurationsdatei lassen sich wählen. Gruppen, die in der Oberfläche von Home Assistant angelegt sind, nehmen nur Text an und stehen deshalb nicht zur Wahl. Die Knöpfe in einer Pushmeldung wirken nur auf Telefonen, die einzeln als Empfänger gewählt sind.

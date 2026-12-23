@@ -14,10 +14,11 @@ from .calls import async_bounded_call
 from .const import DOMAIN
 from .devices import Machine
 from .notifier import Notifier, async_send, in_window, window_end
-from .settings import Settings
+from .settings import Settings, flat_steps
 from .sounds import Speakers
 from .texts import text
-from .tracker import CREASING, DONE, RUNNING, Tracker, parse
+from .tracker import CREASING, DONE, IDLE, RUNNING, Tracker, parse
+from .visits import Visits
 
 _LOGGER = logging.getLogger(__name__)
 # Eigener Name, damit Tests nur diese Pausen verkürzen
@@ -25,22 +26,24 @@ _sleep = asyncio.sleep
 
 
 class Routines:
-    def __init__(self, hass: HomeAssistant, tracker: Tracker, settings: Settings, notifier: Notifier) -> None:
-        self.hass, self.tracker, self.settings, self.notifier = hass, tracker, settings, notifier
+    def __init__(self, hass: HomeAssistant, tracker: Tracker, settings: Settings, notifier: Notifier, visits: Visits) -> None:
+        self.hass, self.tracker, self.settings, self.notifier, self.visits = hass, tracker, settings, notifier, visits
         self.speakers = Speakers(hass)
         self._runs: dict[str, asyncio.Task[None]] = {}
         notifier.routine_targets = self.targets
         notifier.decided_by_routine = self.decided
 
     def targets(self, device_id: str) -> set[str]:
-        return {t for r in self.settings.routines if r["device_id"] == device_id for s in r["steps"] if s["type"] in ("push", "remind") for t in s["targets"]}
+        return {t for r in self.settings.routines if r["device_id"] == device_id for s in flat_steps(r) if s["type"] in ("push", "remind") for t in s["targets"]}
 
     def decided(self, device_id: str, step_type: str) -> set[str]:
         """Empfänger, für die eine eingeschaltete Fertig-Routine entscheidet: ihre Bedingungen sollen gelten, also schweigt die allgemeine Meldung."""
-        return {
-            t for r in self.settings.routines if r["device_id"] == device_id and r["enabled"] and r["event"] == "done"
-            for s in r["steps"] if s["type"] == step_type for t in s["targets"]
-        }
+        routines = [r for r in self.settings.routines if r["device_id"] == device_id and r["enabled"] and r["event"] == "done"]
+        found = {t for r in routines for s in flat_steps(r) if s["type"] == step_type for t in s["targets"]}
+        if step_type == "remind":
+            # Eine Meldung in einer Gruppe wiederholt sich und erinnert damit schon
+            found |= {t for r in routines for group in r["steps"] if group["type"] == "group" for s in group["steps"] if s["type"] == "push" for t in s["targets"]}
+        return found
 
     @callback
     def async_start(self) -> None:
@@ -72,19 +75,28 @@ class Routines:
                 self.tracker.async_save()
             elif routine["event"] != event:
                 continue
-            if self.conditions_met(routine):
+            if self.conditions_met(routine["conditions"], cycle):
                 self.async_run(routine, machine, cycle)
 
-    def conditions_met(self, routine: dict[str, Any]) -> bool:
-        for item in routine["conditions"]:
+    def conditions_met(self, conditions: list[dict[str, Any]], cycle: dict[str, Any]) -> bool:
+        now = dt_util.utcnow()
+        for item in conditions:
             if item["type"] == "time":
                 met = in_window(dt_util.now(), item["from"], item["to"])
             elif item["type"] == "home":
                 met = any(state.state == "home" for state in self.hass.states.async_all("person"))
+            elif item["type"] == "quiet":
+                # Ein ausgefallener Melder zählt als ruhig: lieber einmal zu viel melden als stumm bleiben
+                if item["minutes"]:
+                    met = not self.visits.anyone_since(item["entities"], now - timedelta(minutes=item["minutes"]))
+                elif cycle["phase"] == RUNNING and (start := parse(cycle["start"])):
+                    met = not self.visits.anyone_since(item["entities"], start)
+                else:
+                    met = not set(item["entities"]) & set(cycle["seen"]) and not self.visits.anyone_now(item["entities"])
             else:
                 # Fehlt die Entität oder ist sie nicht erreichbar, gilt die Bedingung als nicht erfüllt
                 state = self.hass.states.get(item["entity_id"])
-                met = state is not None and state.state == item["state"]
+                met = state is not None and state.state == item["state"] and now - state.last_changed >= timedelta(minutes=item["minutes"])
             if not met:
                 return False
         return True
@@ -96,22 +108,55 @@ class Routines:
         if old := self._runs.get(key):
             old.cancel()
         message = text(self.hass, "test") if test else self.notifier.event_message(routine["event"], machine, cycle)
-        task = self.hass.async_create_background_task(self._steps(routine, machine, message, cycle["finished"], test), f"{DOMAIN} routine")
+        task = self.hass.async_create_background_task(self._steps(routine, routine["steps"], machine, message, cycle["finished"], test), f"{DOMAIN} routine")
         self._runs[key] = task
         task.add_done_callback(lambda done: self._runs.pop(key, None) if self._runs.get(key) is done else None)
 
-    async def _steps(self, routine: dict[str, Any], machine: Machine, message: str, finished: str | None, test: bool) -> None:
-        for step in routine["steps"]:
+    async def _steps(self, routine: dict[str, Any], steps: list[dict[str, Any]], machine: Machine, message: str, finished: str | None, test: bool, *, group: bool = False, again: bool = False) -> None:
+        for step in steps:
+            if group and not test and self._over(machine, finished):
+                return
             try:
+                if step["type"] == "group":
+                    await self._group(routine, step, machine, message, finished, test)
+                    continue
                 if test and step["type"] in ("wait", "remind"):
                     continue  # beim Testen nicht minutenlang warten
                 if not test and step["type"] != "remind" and not self._in_hours(step):
                     continue
-                await self.async_step(step, machine, message, finished, done=routine["event"] == "done")
+                await self.async_step(step, machine, message, finished, done=routine["event"] == "done" and not again)
             except asyncio.CancelledError:
                 raise
             except Exception:
                 _LOGGER.exception("One step of a routine failed; the next one continues")
+
+    async def _group(self, routine: dict[str, Any], group: dict[str, Any], machine: Machine, message: str, finished: str | None, test: bool) -> None:
+        """Einmal, danach immer wieder: nach jedem Abstand, solange die Bedingungen gelten und noch dieselbe Wäsche wartet."""
+        await self._steps(routine, group["steps"], machine, message, finished, test, group=True)
+        if test:
+            return
+        for _ in range(group["times"]):
+            await _sleep(group["minutes"] * 60)
+            # Ausserhalb eines Zeitraums verfällt nichts, wie bei "Erinnern": die Gruppe wartet bis zu dessen Beginn
+            while not self._over(machine, finished) and (later := next((c for c in group["conditions"] if c["type"] == "time" and not in_window(dt_util.now(), c["from"], c["to"])), None)):
+                await self._until(later["from"])
+            if self._over(machine, finished):
+                return
+            cycle = self.tracker.cycles[machine.id]
+            if not self.conditions_met(group["conditions"], cycle):
+                return
+            message = text(self.hass, "remind") if cycle["phase"] != RUNNING else self.notifier.event_message(routine["event"], machine, cycle)
+            await self._steps(routine, group["steps"], machine, message, finished, test, group=True, again=True)
+
+    def _over(self, machine: Machine, finished: str | None) -> bool:
+        """Ausgeräumt, abgebrochen oder schon beim nächsten Abschnitt: was für den alten galt, ist erledigt."""
+        cycle = self.tracker.cycles.get(machine.id)
+        return cycle is None or cycle["phase"] == IDLE or cycle["finished"] != finished
+
+    @staticmethod
+    async def _until(clock: str) -> None:
+        now = dt_util.now()
+        await _sleep(max(1, (dt_util.as_utc(window_end(now, clock)) - dt_util.as_utc(now)).total_seconds()))
 
     @staticmethod
     def _in_hours(step: dict[str, Any]) -> bool:
@@ -134,8 +179,7 @@ class Routines:
                 await _sleep(step["minutes"] * 60)
                 # Ausserhalb der Stunden verfällt nichts: die Erinnerung wartet bis zu deren Beginn
                 while not self._in_hours(step):
-                    now = dt_util.now()
-                    await _sleep(max(1, (dt_util.as_utc(window_end(now, step["hours"]["from"])) - dt_util.as_utc(now)).total_seconds()))
+                    await self._until(step["hours"]["from"])
                 cycle = self.tracker.cycles.get(machine.id)
                 # Ausgeräumt oder schon der nächste Lauf: nicht mehr erinnern
                 if cycle is None or cycle["phase"] not in (CREASING, DONE) or cycle["finished"] != finished:

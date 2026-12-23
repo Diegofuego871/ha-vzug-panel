@@ -2,14 +2,22 @@
 
 from __future__ import annotations
 
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
-from homeassistant.helpers.event import async_track_state_change_event
+from datetime import datetime
 
-from .settings import Settings
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, State, callback
+from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.util import dt as dt_util
+
+from .settings import Settings, flat_steps
 from .tracker import CREASING, DONE, Tracker
 
 ACTIVE = ("on", "open", "opening")
+MOTION_CLASSES = ("motion", "moving", "occupancy", "presence", "vibration")
+
+
+def is_motion(state: State) -> bool:
+    return state.attributes.get("device_class") in MOTION_CLASSES
 
 
 class Visits:
@@ -17,6 +25,15 @@ class Visits:
         self.hass, self.tracker, self.settings = hass, tracker, settings
         self._unsub: CALLBACK_TYPE | None = None
         self._watched: dict[str, set[str]] = {}
+        # Letzte beobachtete Regung je Entität. Nicht last_changed: das beginnt nach jedem Neustart und nach jedem Ausfall des Melders neu
+        self._last: dict[str, datetime] = {}
+
+    def anyone_now(self, entities: list[str]) -> bool:
+        """Meldet gerade einer Bewegung? Eine offene Tür heisst nichts, sie kann seit Stunden offen stehen."""
+        return any((state := self.hass.states.get(entity)) and state.state in ACTIVE and is_motion(state) for entity in entities)
+
+    def anyone_since(self, entities: list[str], since: datetime) -> bool:
+        return self.anyone_now(entities) or any(entity in self._last and self._last[entity] > since for entity in entities)
 
     @callback
     def async_start(self) -> None:
@@ -38,9 +55,10 @@ class Visits:
             for entity in options["remind_unless"]:
                 watched.setdefault(entity, set()).add(key)
         for routine in self.settings.routines:
-            for step in routine["steps"]:
-                for entity in step.get("unless", ()):
-                    watched.setdefault(entity, set()).add(routine["device_id"])
+            steps = list(flat_steps(routine))
+            conditions = [*routine["conditions"], *(item for step in steps for item in step.get("conditions", ()))]
+            for entity in (*(e for step in steps for e in step.get("unless", ())), *(e for item in conditions for e in item.get("entities", ()))):
+                watched.setdefault(entity, set()).add(routine["device_id"])
         self._watched = watched
         if self._unsub:
             self._unsub()
@@ -50,9 +68,13 @@ class Visits:
     def _changed(self, event: Event[EventStateChangedData]) -> None:
         old, new = event.data["old_state"], event.data["new_state"]
         # Nur ein echter Übergang: die Rückkehr eines Melders nach einem Ausfall ist kein Besuch
-        if new is None or new.state not in ACTIVE or old is None or old.state in (*ACTIVE, STATE_UNAVAILABLE, STATE_UNKNOWN):
+        unknown = (STATE_UNAVAILABLE, STATE_UNKNOWN)
+        if new is None or old is None or old.state in unknown or new.state in unknown or (new.state in ACTIVE) == (old.state in ACTIVE):
             return
         entity = event.data["entity_id"]
+        self._last[entity] = dt_util.utcnow()  # auch das Ende einer Bewegung: bis dahin war jemand da
+        if new.state not in ACTIVE:
+            return
         for key in self._watched.get(entity, ()):
             cycle = self.tracker.cycles.get(key)
             if cycle and cycle["phase"] in (CREASING, DONE) and entity not in cycle["seen"]:
