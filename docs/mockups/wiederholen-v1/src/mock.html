@@ -1,0 +1,73 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{--primary-background-color:#f4f6f9;--card-background-color:#fff;--primary-text-color:#1f2328;--secondary-text-color:#6b7280;--divider-color:rgba(15,23,42,.09);color-scheme:light}
+:root.dark{--primary-background-color:#111;--card-background-color:#1c1c1c;--primary-text-color:#e6e6e6;--secondary-text-color:#9ba1a8;--divider-color:rgba(255,255,255,.08);color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--primary-background-color)}vz-mock{display:block;height:100%}</style></head><body><script type="module">
+// Nur gezeichnet, mit den echten Bausteinen des Panels: ?v=gruppe-a|gruppe-a-offen|schritt-b|routine-c|bedingung-a, &dark
+const P = "/custom_components/vzug_panel/panel/";
+const q = new URLSearchParams(location.search), v = q.get("v");
+if (q.has("dark")) document.documentElement.classList.add("dark");
+const [{ STYLES }, { translate }, ui] = await Promise.all(["styles", "strings", "ui"].map((n) => import(`${P}${n}.js`)));
+const { h, icon, iconButton, button, badge, toggleRow, picker, stepper, section, openDialog } = ui;
+const t = (k, x) => translate("de-CH", k, x), no = () => {};
+customElements.define("vz-mock", class extends HTMLElement {});
+const root = document.body.appendChild(document.createElement("vz-mock")).attachShadow({ mode: "open" });
+const css = document.createElement("style");
+css.textContent = `${STYLES}
+.m-two { display: flex; flex-wrap: wrap; column-gap: 36px; }
+.m-group { padding: 12px; border: 1.5px solid color-mix(in srgb, #d97706 55%, var(--vz-card)); border-radius: 22px; background: color-mix(in srgb, #d97706 6%, var(--vz-card)); }
+.m-group > .vz-step { border: 0; padding: 0 0 8px; background: none; }
+.m-group > .vz-step > .vz-form { padding: 4px 4px 0; }
+.m-in { padding-left: 14px; border-left: 3px solid #d97706; margin-left: 4px; }
+.m-back { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: color-mix(in srgb, #d97706 70%, var(--vz-text)); font-size: 13px; font-weight: 600; }
+@media (max-width: 600px) { .m-in { padding-left: 8px; margin-left: 0; } .m-group .vz-acts { flex: 0 0 100%; justify-content: flex-end; } .m-group .vz-tx { flex: 1; min-width: 0; } }
+@media (min-width: 601px) { .vz-dlg { max-height: 1000px !important; height: auto !important; } }`;
+root.append(css);
+
+const VISITS = [["Bewegung Waschküche", "motion"], ["Tür Waschküche", "door"], ["Bewegung Flur", "motion"]].map(([name, iconName], i) => ({ id: `v${i}`, name, iconName }));
+const two = (every = "Alle") => h("div", { class: "m-two" },
+  section(every, stepper(t, { label: every, value: 30, min: 5, max: 240, step: 5, unit: "Min.", onChange: no })),
+  section("Höchstens", stepper(t, { label: "Höchstens", value: 3, min: 1, max: 10, unit: "×", onChange: no })));
+const until = () => section("Bis jemand da war", h("p", { class: "vz-sub vz-why" }, "Sobald einer dieser Melder auslöst oder eine Tür aufgeht, ist Schluss. Auch \"Ausgeräumt\" beendet das Wiederholen."),
+  picker(t, { label: "Bis jemand da war", multi: true, items: VISITS, value: ["v0"], onChange: no }));
+const LOOK = { sound: ["speaker", "#9333ea", "Ton abspielen", "Küche · Glocke · 35 %"], action: ["bulb", "#0d9488", "Aktion", "Licht Waschküche · Einschalten"], push: ["bell", "#2563eb", "Pushmeldung", "Anna, Ben"], repeat: ["repeat", "#d97706", "Wiederholen", "alle 30 Minuten · höchstens 3 × · bis Bewegung Waschküche"] };
+const step = (type, form, sub) => {
+  const [iconName, color, name, text] = LOOK[type];
+  return h("div", { class: `vz-step${form ? " vz-openstep" : ""}`, style: `--z:${color}` }, h("button", { type: "button", class: "vz-grip" }, icon("drag", 22)), badge(iconName, color),
+    h("div", { class: "vz-tx" }, h("b", {}, name), h("span", { class: "vz-sub" }, sub || text)),
+    h("div", { class: "vz-acts" }, type === "repeat" ? null : iconButton("play", "Testen", no), iconButton("pen", "Bearbeiten", no), iconButton("trash", "Löschen", no, { danger: true })),
+    form && h("div", { class: "vz-form" }, form));
+};
+const plus = () => h("div", { class: "vz-plus" }, h("button", { type: "button", "aria-label": "Schritt" }, h("span", {}, icon("plus", 18))));
+const lab = (text) => h("div", { class: "vz-lab" }, text);
+const when = () => [lab("Wenn"), h("div", { class: "vz-chips" }, h("span", { class: "vz-chip", role: "radio", "aria-checked": "true" }, icon("check", 18), h("span", {}, "ist fertig")))];
+const hours = () => toggleRow({ iconName: "clock", color: "#6366f1", title: t("hoursTitle"), text: t("hoursText"), value: false, onChange: no });
+const row = (text) => toggleRow({ iconName: "repeat", color: "#d97706", title: "Wiederholen, bis jemand da war", text, value: true, onChange: no, extra: h("div", {}, two(), until()) });
+const end = () => h("p", { class: "vz-sub vz-end" }, "Ende");
+
+const cond = (iconName, text) => h("span", { class: "vz-chip vz-cond" }, h("button", { type: "button" }, icon(iconName, 18), h("span", {}, text)), h("button", { type: "button", "aria-label": "Löschen" }, icon("close", 18)));
+const add = () => h("button", { type: "button", class: "vz-chip" }, icon("plus", 18), h("span", {}, "Bedingung"));
+const group = (open) => h("div", { class: "m-group" }, h("div", { class: "vz-step", style: "--z:#d97706" }, h("button", { type: "button", class: "vz-grip" }, icon("drag", 22)), badge("repeat", "#d97706"),
+  h("div", { class: "vz-tx" }, h("b", {}, "Wiederholen"), h("span", { class: "vz-sub" }, "alle 30 Minuten · höchstens 3 × · solange keine Bewegung in der Waschküche")),
+  h("div", { class: "vz-acts" }, iconButton("pen", "Bearbeiten", no), iconButton("trash", "Löschen", no, { danger: true })),
+  open && h("div", { class: "vz-form" }, two(), section("Nur solange", h("p", { class: "vz-sub vz-why" }, "Vor jeder Wiederholung geprüft. Stimmt etwas nicht mehr, ist Schluss. Ausserhalb der Uhrzeit wartet die Gruppe. Auch \"Ausgeräumt\" beendet die Gruppe."), h("div", { class: "vz-chips" }, cond("motion", "Waschküche: niemand da seit dem Ende"), cond("clock", "07:00 bis 20:00"), add())),
+    h("div", { class: "vz-actions" }, button("Fertig", { iconName: "check", onclick: no })))),
+  h("div", { class: "m-in" }, plus(), step("sound"), plus(), step("action"), plus()), h("div", { class: "m-back" }, icon("repeat", 18), "nach 30 Minuten nochmals von oben"));
+const kinds = [["clock", "Uhrzeit", "Nur in einem Zeitraum"], ["home", "Jemand zuhause", "Mindestens eine Person"], ["motion", "Niemand da", "Melder und Türen blieben ruhig"], ["state", "Zustand", "Eine Entität hat einen bestimmten Wert"]];
+const pages = {
+  "gruppe-a": () => [...when(), lab("Nur wenn"), h("div", { class: "vz-chips" }, cond("clock", "07:00 bis 20:00"), add()), lab("Dann"), plus(), step("push"), plus(), group(false), plus(), end()],
+  "gruppe-a-offen": () => [lab("Dann"), group(true), plus(), end()],
+  "schritt-b": () => [lab("Dann"), plus(), step("sound", [row("Nur dieser Schritt"), hours()], "Küche · Glocke · 35 % · alle 30 Min., höchstens 3 ×"), plus(), step("action"), plus(), end()],
+  "routine-c": () => [lab("Dann"), step("sound"), plus(), step("action"), plus(), end(), lab("Danach"), h("div", { class: "vz-step vz-openstep", style: "--z:#d97706" }, h("div", { class: "vz-form" }, row("Der ganze Ablauf beginnt nochmals von oben")))],
+  "bedingung-a": () => [lab("Bedingung wählen"), h("div", { class: "vz-pick" }, kinds.map(([i, name, text]) => h("button", { type: "button" }, badge(i), h("span", {}, h("b", {}, name), h("span", { class: "vz-sub" }, text)))), button("Abbrechen", {})),
+    lab("Neu: Niemand da"), h("div", { class: "vz-step vz-openstep" }, h("div", { class: "vz-form" }, picker(t, { label: "Melder", multi: true, items: VISITS, value: ["v0"], onChange: no }),
+      section("Seit wann", h("div", { class: "vz-chips" }, h("button", { type: "button", class: "vz-chip", role: "radio", "aria-checked": "false" }, h("span", {}, "Seit dem Programmende")), h("button", { type: "button", class: "vz-chip", role: "radio", "aria-checked": "true" }, h("span", {}, "Seit einer bestimmten Dauer")))),
+      stepper(t, { label: "Minuten", value: 30, min: 1, max: 240, step: 5, unit: "Min.", onChange: no }))),
+    lab("Erweitert: Zustand"), h("div", { class: "vz-step vz-openstep" }, h("div", { class: "vz-form" }, h("div", { class: "vz-tx" }, h("b", {}, "Licht Waschküche = Aus")),
+      toggleRow({ iconName: "timer", color: "#64748b", title: "Schon eine Weile", text: "Gilt seit mindestens dieser Zeit", value: true, onChange: no, extra: stepper(t, { label: "Minuten ", value: 30, min: 1, max: 240, step: 5, unit: "Min.", onChange: no }) })))],
+};
+openDialog(root, t, { title: "Erinnerung Waschmaschine", body: h("div", { class: "vz-flow" }, ...pages[v]()), footer: [button("Ablauf testen", { iconName: "play", extra: "vz-left" }), button("Abbrechen", { iconName: "close" }), button("Speichern", { iconName: "check", primary: true })] });
+if (v === "gruppe-a" && innerWidth < 600) root.querySelector(".m-group").scrollIntoView();
+document.activeElement?.blur();
+root.activeElement?.blur();
+document.body.dataset.ready = "1";
+</script></body></html>
