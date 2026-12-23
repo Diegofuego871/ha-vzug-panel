@@ -318,7 +318,7 @@ class Notifier:
             if options["live_keep"] == "0" or event == "ended":
                 end()
                 return
-            minutes = 10 if options["live_keep"] == "10" else 240
+            minutes = options["live_minutes"] if options["live_keep"] == "for" else 240
             live.update(at=now.isoformat(), until=(now + timedelta(minutes=minutes)).isoformat())
             self.tracker.async_save()
             self._background(tag, targets, self.live_payload(machine, cycle, options, update=True, done=True))

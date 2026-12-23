@@ -12,6 +12,9 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 ### Geändert
 
+- Jede Dauer ist frei wählbar, von 1 Minute bis 12 Stunden: Erinnern, Warten, Wiederholen, "Bald fertig" und wie lange eine Live-Aktivität nach dem Ende bleibt. Bisher begannen einige erst bei 5 Minuten, und "Fertig" blieb fest 10 Minuten.
+- Erinnerungen und Wiederholungen sind bis zu 100-mal möglich statt 10-mal.
+- Erinnerungen und "Bald fertig" kommen auf 10 Sekunden genau, bisher bis zu einer Minute später.
 - Routinen: Beim Ziehen eines Schritts leuchtet jetzt die Stelle, an die er kommt. Bisher wichen die anderen Schritte aus.
 
 ## [0.5.0] - 2026-12-23

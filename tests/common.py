@@ -164,7 +164,7 @@ class Appliance:
 
 
 async def advance(hass: HomeAssistant, freezer: Any, seconds: float) -> None:
-    """Zeit in Minutenschritten vorstellen, damit auch der Minutentakt läuft."""
+    """Zeit in Minutenschritten vorstellen, damit auch der Takt läuft."""
     while seconds > 0:
         step = min(60, seconds)
         freezer.tick(step)

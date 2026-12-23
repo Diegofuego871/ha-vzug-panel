@@ -182,7 +182,14 @@ for (const mobile of devices) {
   const live = (await calls(p.page, "test_live"))[0];
   check(`${where}: Live-Test mit dem Entwurf`, live.device_id === "d3" && live.options.color === "#db2777" && live.options.symbol === "silverware-fork-knife");
   await dlg.locator('[data-id="time"]').click();
+  // Jede Dauer lässt sich eintippen; unter 10 gehen die Knöpfe in Einerschritten
+  const keep = dlg.getByLabel('Eine Weile "Fertig"', { exact: true });
+  await keep.fill("3");
+  await keep.press("Tab");
+  await dlg.getByLabel('Eine Weile "Fertig": weniger').click();
+  check(`${where}: Dauer nach dem Ende frei wählbar`, (await keep.inputValue()) === "2");
   await dlg.locator('[data-id="ack"]').click();
+  check(`${where}: ohne Dauer kein Zahlenfeld`, !(await keep.isVisible()));
   await layout("live");
   // Ein neuer Stand vom Server darf den Entwurf nicht überschreiben
   await p.page.evaluate("window.__publish()");
@@ -194,7 +201,7 @@ for (const mobile of devices) {
   await dlg.getByText("Speichern", { exact: true }).click();
   await dlg.waitFor({ state: "detached" });
   const { options } = (await calls(p.page, "save_device")).at(-1);
-  const want = { name: "Spüler oben", kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], remind: true, remind_minutes: 35, remind_times: 5, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna", "notify.familie"], live_style: "time", live_keep: "ack", paused: false };
+  const want = { name: "Spüler oben", kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], remind: true, remind_minutes: 35, remind_times: 5, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna", "notify.familie"], live_style: "time", live_keep: "ack", live_minutes: 2, paused: false };
   check(`${where}: alles gespeichert`, JSON.stringify(options) === JSON.stringify(want), JSON.stringify(options));
 
   await gear(1);

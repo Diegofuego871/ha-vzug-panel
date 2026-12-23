@@ -89,9 +89,40 @@ async def test_reminders_stop_after_the_chosen_number(hass: HomeAssistant, washe
     await finish(hass, washer, freezer)
     await advance(hass, freezer, 4 * 3600)
     assert shown(washer)[1:] == ["Wartet noch aufs Ausräumen."] * count
-    for bad in (0, 11, "3"):
+    for bad in (0, 101, "3"):
         with pytest.raises(vol.Invalid):
             DEVICE({"remind_times": bad})
+
+
+@pytest.mark.parametrize("minutes", [1, 2, 7])
+async def test_short_reminders_come_on_time(hass: HomeAssistant, washer: Appliance, freezer, minutes: int) -> None:
+    """Jede Zeit ab einer Minute ist wählbar und kommt höchstens einen Takt zu spät."""
+    await options(hass, washer, push=True, recipients=[PHONE], remind=True, remind_minutes=minutes, remind_times=3)
+    await washer.run(5)
+    await advance(hass, freezer, 90)  # das Ende fällt nicht auf eine volle Minute
+    await washer.note()
+    await washer.standby()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    count, last = len(shown(washer)), dt_util.parse_datetime(washer.cycle["finished"])
+    for _ in range(3):
+        while len(shown(washer)) == count:
+            await advance(hass, freezer, 5)
+            assert (dt_util.utcnow() - last).total_seconds() < minutes * 60 + 20
+        assert (dt_util.utcnow() - last).total_seconds() >= minutes * 60
+        count, last = count + 1, dt_util.utcnow()
+
+
+async def test_finished_stays_as_long_as_chosen(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await options(hass, washer, live=True, live_recipients=[PHONE], live_keep="for", live_minutes=2)
+    await finish(hass, washer, freezer)
+    assert washer.cycle["live"]
+    await advance(hass, freezer, 60)
+    assert washer.cycle["live"]
+    await advance(hass, freezer, 80)
+    assert not washer.cycle["live"] and washer.sent[-1]["message"] == "clear_notification"
+    # Bis 0.5.0 gab es nur feste 10 Minuten
+    old = DEVICE({"live_keep": "10"})
+    assert (old["live_keep"], old["live_minutes"]) == ("for", 10)
 
 
 async def test_buttons(hass: HomeAssistant, washer: Appliance, freezer, caplog: pytest.LogCaptureFixture) -> None:

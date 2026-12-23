@@ -1,6 +1,6 @@
 // Routinen: Liste und Editor als Ablauf von oben nach unten (Entscheid "Routinen A").
 const V = new URL(import.meta.url).search;
-const { h, icon, button, iconButton, badge, toggle, chips, picker, stepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitPicker } = await import(`./ui.js${V}`);
+const { h, icon, button, iconButton, badge, toggle, chips, picker, stepper, minuteStepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitPicker } = await import(`./ui.js${V}`);
 
 const EVENTS = { done: "check", soon: "timer", crease: "hanger", start: "play" };
 const STEPS = { push: ["bell", "#2563eb"], sound: ["speaker", "#9333ea"], action: ["bulb", "#0d9488"], wait: ["timer", "#64748b"], remind: ["repeat", "#d97706"], group: ["repeat", "#d97706"] };
@@ -159,6 +159,7 @@ async function openEditor(ctx, routine, deviceId) {
 
   const message = (s, changed) => field(t("message"), h("input", { class: "vz-input", maxlength: 300, value: s.message, placeholder: t(s.type === "remind" ? "messageRemind" : "messageAuto"), oninput: (e) => { s.message = e.target.value; changed(); } }));
   const targets = (s, changed) => section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: s.targets, onChange: (v) => { s.targets = v; changed(); } }));
+  const lasting = (s, label, changed) => section(t(label), minuteStepper(t, { label: t(label), value: s.minutes, onChange: (v) => { s.minutes = v; changed(); } }));
   const count = (s, key, label, min, max, step, unit, changed) => section(t(label), stepper(t, { label: t(label), value: s[key], min, max, step, unit, onChange: (v) => { s[key] = v; changed(); } }));
   const times = (c, changed) => h("div", { class: "vz-times" }, ["from", "to"].map((key, i) => [i ? h("span", {}, "–") : null, h("input", {
     type: "time", class: "vz-input", value: c[key], "aria-label": t(key), onchange: (e) => { if (e.target.value) c[key] = e.target.value.slice(0, 5); else e.target.value = c[key]; changed(); },
@@ -198,12 +199,12 @@ async function openEditor(ctx, routine, deviceId) {
       drawServices();
       return [section(t("target"), picker(t, { label: t("target"), items, value: s.entity_id, onChange: (v) => { s.entity_id = v; drawServices(); changed(); } })), services];
     },
-    wait: (s, changed) => [count(s, "minutes", "duration", 1, 240, 5, t("minutes"), changed)],
-    remind: (s, changed) => [targets(s, changed), message(s, changed), count(s, "minutes", "every", 5, 240, 5, t("minutes"), changed), count(s, "times", "atMost", 1, 10, 1, "×", changed), visitPicker(t, choices.visits, s.unless, (v) => { s.unless = v; changed(); })],
+    wait: (s, changed) => [lasting(s, "duration", changed)],
+    remind: (s, changed) => [targets(s, changed), message(s, changed), lasting(s, "every", changed), count(s, "times", "atMost", 1, 100, 1, "×", changed), visitPicker(t, choices.visits, s.unless, (v) => { s.unless = v; changed(); })],
     time: (c, changed) => [times(c, changed)],
     home: () => [h("p", { class: "vz-sub" }, t("homeText"))],
     quiet: (c, changed) => {
-      const length = stepper(t, { label: t("quiet_for"), value: c.minutes || 30, min: 1, max: 240, step: 5, unit: t("minutes"), onChange: (v) => { c.minutes = v; changed(); } });
+      const length = minuteStepper(t, { label: t("quiet_for"), value: c.minutes || 30, onChange: (v) => { c.minutes = v; changed(); } });
       length.hidden = !c.minutes;
       return [
         picker(t, { label: t("cond_quiet"), multi: true, items: choices.visits.map((i) => ({ ...i, iconName: i.kind })), value: c.entities, onChange: (v) => { c.entities = v; changed(); } }),
@@ -212,7 +213,7 @@ async function openEditor(ctx, routine, deviceId) {
       ];
     },
     state: (c, changed) => {
-      const length = stepper(t, { label: t("stateFor"), value: c.minutes || 30, min: 1, max: 240, step: 5, unit: t("minutes"), onChange: (v) => { c.minutes = v; changed(); } });
+      const length = minuteStepper(t, { label: t("stateFor"), value: c.minutes || 30, onChange: (v) => { c.minutes = v; changed(); } });
       const value = h("input", { class: "vz-input", maxlength: 100, value: c.state, oninput: (e) => { c.state = e.target.value.trim(); changed(); } });
       return [section(t("entity"), picker(t, { label: t("entity"), items: Object.keys(states()).map((id) => ({ id, name: nameOf(id) })).sort((a, b) => a.name.localeCompare(b.name)), value: c.entity_id, onChange: (id) => {
         c.entity_id = id;
@@ -334,7 +335,7 @@ async function openEditor(ctx, routine, deviceId) {
       h("div", { class: "vz-step" }, gripOf(path, title), badge(iconName, color), h("div", { class: "vz-tx" }, h("b", {}, title), sub),
         h("div", { class: "vz-acts" }, iconButton("pen", t("editOf", { name: title }), () => go(opened ? null : { kind: "step", index: path }, `step${path}`), { "data-key": `step${path}`, "aria-expanded": String(opened) }),
           iconButton("trash", t("deleteOf", { name: title }), remove, { danger: true })),
-        opened && h("div", { class: "vz-form" }, h("div", { class: "vz-pair" }, count(s, "minutes", "every", 5, 240, 5, t("minutes"), changed), count(s, "times", "atMost", 1, 10, 1, "×", changed)),
+        opened && h("div", { class: "vz-form" }, h("div", { class: "vz-pair" }, lasting(s, "every", changed), count(s, "times", "atMost", 1, 100, 1, "×", changed)),
           section(t("onlyWhile"), h("p", { class: "vz-sub vz-why" }, t("onlyWhileText")), ...conditionPart(path, changed)),
           h("div", { class: "vz-actions" }, button(t("ready"), { iconName: "check", onclick: () => go(null, `step${path}`) })))),
       h("div", { class: "vz-in" }, plus(path, 0), s.steps.flatMap((inner, i) => [stepCard(inner, pathOf(path, i)), plus(path, i + 1)])),
@@ -360,7 +361,7 @@ async function openEditor(ctx, routine, deviceId) {
     return [box, h("div", { class: "vz-step vz-openstep" }, form(items[index], () => { summarise(items[index], labels[index]); onChange(); }, `cond${conditionKey(scope, index)}`, back()))];
   };
 
-  const minutes = section(t("howLongBefore"), stepper(t, { label: t("howLongBefore"), value: draft.minutes, min: 1, max: 60, step: 5, unit: t("minutes"), onChange: (v) => { draft.minutes = v; } }));
+  const minutes = section(t("howLongBefore"), minuteStepper(t, { label: t("howLongBefore"), value: draft.minutes, onChange: (v) => { draft.minutes = v; } }));
   const head = h("div", {}, field(t("name"), h("input", { class: "vz-input", maxlength: 60, value: draft.name, placeholder: t("namePlaceholder"), oninput: (e) => { draft.name = e.target.value; } })),
     h("div", { class: "vz-lab" }, t("when")),
     h("div", { class: "vz-step vz-openstep" }, h("div", { class: "vz-form" },

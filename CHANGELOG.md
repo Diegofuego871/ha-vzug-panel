@@ -12,6 +12,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- Every duration can be chosen freely from 1 minute to 12 hours: reminders, waiting, repeating, "Almost finished" and the time a Live Activity stays after the end. Until now some started at 5 minutes, and "Finished" stayed for a fixed 10 minutes.
+- Reminders and repetitions can run up to 100 times instead of 10.
+- Reminders and "Almost finished" come within 10 seconds of the chosen time, before it was up to a minute.
 - Routines: while dragging a step, the place where it will go now lights up, instead of the other steps moving aside.
 
 ## [0.5.0] - 2026-12-23

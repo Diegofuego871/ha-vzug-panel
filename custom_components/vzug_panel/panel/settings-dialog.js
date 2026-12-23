@@ -1,6 +1,6 @@
 // Einstellungen einer Maschine: vier Reiter, die Vorschau nur unter "Anzeige" und dort zuunterst (Wunsch des Nutzers).
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, symbolOf }, { routineList }] = await Promise.all(["ui", "tiles", "routines"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, symbolOf }, { routineList }] = await Promise.all(["ui", "tiles", "routines"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 // Dieselben wie SYMBOLS in settings.py (Test)
@@ -108,8 +108,8 @@ export async function openSettings(ctx, deviceId) {
       const targets = h("div", {}, section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: draft.recipients, onChange: set("recipients") })), decided.length ? h("p", { class: "vz-sub vz-lead" }, t("routineDecides", { names: decided.map((id) => phones.find((p) => p.id === id)?.name || id).join(", ") })) : null,
         h("div", { class: "vz-actions" }, test),
         row("remind", "repeat", h("div", {}, h("div", { class: "vz-pair" },
-          section(t("every"), stepper(t, { label: t("every"), value: draft.remind_minutes, min: 5, max: 240, step: 5, unit: t("minutes"), onChange: set("remind_minutes") })),
-          section(t("atMost"), stepper(t, { label: t("atMost"), value: draft.remind_times, min: 1, max: 10, unit: "×", onChange: set("remind_times") }))),
+          section(t("every"), minuteStepper(t, { label: t("every"), value: draft.remind_minutes, onChange: set("remind_minutes") })),
+          section(t("atMost"), stepper(t, { label: t("atMost"), value: draft.remind_times, min: 1, max: 100, unit: "×", onChange: set("remind_times") }))),
           visitPicker(t, choices.visits, draft.remind_unless, set("remind_unless"))), "#d97706"),
         row("quiet", "moon", h("div", { class: "vz-times" }, time("quiet_from"), h("span", {}, "–"), time("quiet_to")), "#6366f1"));
       return [row("push", "bell", targets, "#2563eb"), othersPart()].filter(Boolean);
@@ -117,10 +117,12 @@ export async function openSettings(ctx, deviceId) {
     live: () => {
       const test = button(t("testLive"), { iconName: "play", onclick: () => (draft.live_recipients.length
         ? ctx.busy(test, async () => { await ctx.call("test_live", { device_id: deviceId, options: draft }); toast(root, t("testLiveSent")); }) : toast(root, t("needRecipient"), true)) });
+      const keep = minuteStepper(t, { label: t("keep_for"), value: draft.live_minutes, onChange: set("live_minutes") });
+      keep.hidden = draft.live_keep !== "for";
       return [row("live", "cell", h("div", {},
       section(t("phones"), picker(t, { label: t("phones"), multi: true, items: [...phones].sort((a, b) => (b.iconName === "phone") - (a.iconName === "phone")), value: draft.live_recipients, onChange: set("live_recipients") }), phones.some((p) => p.iconName !== "phone") && h("p", { class: "vz-sub vz-lead" }, t("liveGroups"))),
       section(t("liveStyle"), chips({ label: t("liveStyle"), value: draft.live_style, onChange: set("live_style"), items: ["bar", "time"].map((id) => ({ id, label: t(`live_${id}`) })) })),
-      section(t("liveKeep"), chips({ label: t("liveKeep"), value: draft.live_keep, onChange: set("live_keep"), items: ["0", "10", "ack"].map((id) => ({ id, label: t(`keep_${id}`) })) })),
+      section(t("liveKeep"), chips({ label: t("liveKeep"), value: draft.live_keep, onChange: (v) => { set("live_keep")(v); keep.hidden = v !== "for"; }, items: ["0", "for", "ack"].map((id) => ({ id, label: t(`keep_${id}`) })) })), keep,
       h("div", { class: "vz-actions" }, test), h("p", { class: "vz-sub" }, t("testLiveText")),
       h("p", { class: "vz-sub vz-lead" }, t("liveNeeds"))))];
     },

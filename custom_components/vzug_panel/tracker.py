@@ -1,5 +1,5 @@
 """
-Verfolgt den Lauf jeder Maschine und meldet Start, Ende, Knitterschutz-Ende und Minutentakt.
+Verfolgt den Lauf jeder Maschine und meldet Start, Ende, Knitterschutz-Ende und einen Takt.
 
 Regeln (docs/CONCEPT.md "Laufverfolgung"):
 - Fertig heisst: neue Meldung der Maschine mit "beendet" (am Zeitstempel erkannt), oder Status Knitterschutz, oder ein bestätigter Lauf bleibt im Standby.
@@ -28,6 +28,8 @@ from .coordinator import Readings
 from .devices import Machine, async_machines
 
 _LOGGER = logging.getLogger(__name__)
+# So genau kommen Erinnerungen und "bald fertig": im Minutentakt käme "alle 2 Minuten" bis zu eine Minute zu spät
+TICK = timedelta(seconds=10)
 
 # Texte der Maschine. Nur Deutsch ist belegt (Berichte von Nutzern); in anderen Sprachen bleibt der Standby als Rückfall
 FINISHED = re.compile(r"^Programm\s+(?P<program>.+?)\s+beendet\b", re.IGNORECASE)
@@ -86,7 +88,7 @@ class Tracker:
         self._unsubs = [
             self.hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, self._registry_changed),
             self.hass.bus.async_listen(ar.EVENT_AREA_REGISTRY_UPDATED, self._registry_changed),
-            async_track_time_interval(self.hass, self._minute, timedelta(minutes=1)),
+            async_track_time_interval(self.hass, self._tick, TICK),
         ]
 
     async def async_stop(self) -> None:
@@ -283,7 +285,7 @@ class Tracker:
         return True
 
     @callback
-    def _minute(self, now: datetime) -> None:
+    def _tick(self, now: datetime) -> None:
         for key in list(self.machines):
             cycle = self.cycles[key]
             finished, end = parse(cycle["finished"]), parse(cycle["end"])

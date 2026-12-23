@@ -114,6 +114,9 @@ export function picker(t, { label, items, value, multi, onChange }) {
     h("input", { type: "search", placeholder: t("search"), "aria-label": `${label}: ${t("search")}`, oninput: (e) => { query = e.target.value; list.scrollTop = 0; draw(); } })), top, list);
 }
 
+// Dauer in Minuten: jede ganze Zahl lässt sich eintippen, die Knöpfe gehen unter 10 in Einerschritten (gleiche Grenzen wie MINUTES in settings.py)
+export const minuteStepper = (t, options) => stepper(t, { min: 1, max: 720, step: 5, unit: t("minutes"), ...options });
+
 export function stepper(t, { label, value, min, max, step = 1, unit, onChange, key }) {
   const input = h("input", { type: "number", inputmode: "numeric", min, max, value, "aria-label": label, "data-key": key });
   const set = (next) => {
@@ -123,7 +126,7 @@ export function stepper(t, { label, value, min, max, step = 1, unit, onChange, k
   };
   input.addEventListener("change", () => set(input.value));
   return h("div", { class: "vz-stepper" },
-    iconButton("minus", `${label}: ${t("less")}`, () => set(value - step)), input, h("span", { class: "vz-sub" }, unit), iconButton("plus", `${label}: ${t("more")}`, () => set(value + step)));
+    iconButton("minus", `${label}: ${t("less")}`, () => set(value - (value <= 10 ? 1 : step))), input, h("span", { class: "vz-sub" }, unit), iconButton("plus", `${label}: ${t("more")}`, () => set(value + (value < 10 ? 1 : step))));
 }
 
 export const phoneItems = (services) => services.map((id) => {

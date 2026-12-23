@@ -118,6 +118,18 @@ async def test_soon_fires_once_per_run(hass: HomeAssistant, washer: Appliance, f
     assert [call["message"] for call in washer.sent] == ["In 10 Min. fertig."]
 
 
+async def test_soon_comes_close_to_the_chosen_time(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Bei "2 Minuten vor dem Ende" zählt nicht erst die nächste volle Minute."""
+    await routine(hass, washer, [PUSH], "soon", minutes=2)
+    freezer.tick(85)
+    await advance(hass, freezer, 5)  # der Takt läuft neben den vollen Minuten
+    await washer.run(10)
+    end = dt_util.parse_datetime(washer.cycle["end"])
+    while not washer.sent:
+        await advance(hass, freezer, 5)
+    assert 100 <= (end - dt_util.utcnow()).total_seconds() <= 120
+
+
 async def test_disabled_and_paused(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     await routine(hass, washer, [LAMP], enabled=False)
     await routine(hass, washer, [LAMP])

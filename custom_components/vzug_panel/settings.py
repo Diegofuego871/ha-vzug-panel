@@ -61,6 +61,10 @@ ENTITY = vol.All(str, cv.entity_id)
 VISIT_DOMAINS = ("binary_sensor", "cover")
 VISITS = vol.All([vol.All(str, cv.entity_id, cv.entity_domain(list(VISIT_DOMAINS)))], vol.Length(max=20))
 
+# Jede Dauer ist frei wählbar. Nach 12 Stunden gilt ein Gerät als ausgeräumt (tracker.py), länger wartet nichts
+MINUTES = vol.All(int, vol.Range(1, 720))
+TIMES = vol.All(int, vol.Range(1, 100))
+
 DEVICE = vol.Schema(
     {
         # Anzeigename für Panel und Meldungen; leer heisst: der Name aus Home Assistant
@@ -74,8 +78,8 @@ DEVICE = vol.Schema(
         vol.Optional("push", default=False): bool,
         vol.Optional("recipients", default=list): NOTIFIES,
         vol.Optional("remind", default=False): bool,
-        vol.Optional("remind_minutes", default=30): vol.All(int, vol.Range(5, 240)),
-        vol.Optional("remind_times", default=3): vol.All(int, vol.Range(1, 10)),
+        vol.Optional("remind_minutes", default=30): MINUTES,
+        vol.Optional("remind_times", default=3): TIMES,
         vol.Optional("remind_unless", default=list): VISITS,
         vol.Optional("quiet", default=False): bool,
         vol.Optional("quiet_from", default="22:00"): CLOCK,
@@ -87,7 +91,9 @@ DEVICE = vol.Schema(
         vol.Optional("live", default=False): bool,
         vol.Optional("live_recipients", default=list): NOTIFIES,
         vol.Optional("live_style", default="bar"): vol.In(("bar", "time")),
-        vol.Optional("live_keep", default="10"): vol.In(("0", "10", "ack")),
+        # Nach dem Ende: sofort weg, noch live_minutes lang oder bis ausgeräumt. "10" stammt aus Versionen bis 0.5.0
+        vol.Optional("live_keep", default="for"): vol.All(vol.In(("0", "10", "for", "ack")), lambda value: "for" if value == "10" else value),
+        vol.Optional("live_minutes", default=10): MINUTES,
         vol.Optional("paused", default=False): bool,
     }
 )
@@ -115,14 +121,14 @@ STEPS = {
         }
     ),
     "action": vol.All(vol.Schema({vol.Required("type"): "action", vol.Required("entity_id"): ENTITY, vol.Required("service"): str, **HOURS}), _action),
-    "wait": vol.Schema({vol.Required("type"): "wait", vol.Required("minutes"): vol.All(int, vol.Range(1, 240))}),
+    "wait": vol.Schema({vol.Required("type"): "wait", vol.Required("minutes"): MINUTES}),
     "remind": vol.Schema(
         {
             vol.Required("type"): "remind",
             vol.Required("targets"): vol.All(NOTIFIES, vol.Length(min=1)),
             vol.Optional("message", default=""): TEXT,
-            vol.Optional("minutes", default=30): vol.All(int, vol.Range(5, 240)),
-            vol.Optional("times", default=3): vol.All(int, vol.Range(1, 10)),
+            vol.Optional("minutes", default=30): MINUTES,
+            vol.Optional("times", default=3): TIMES,
             vol.Optional("unless", default=list): VISITS,
             **HOURS,
         }
@@ -132,12 +138,12 @@ CONDITIONS = {
     "time": vol.Schema({vol.Required("type"): "time", vol.Required("from"): CLOCK, vol.Required("to"): CLOCK}),
     "home": vol.Schema({vol.Required("type"): "home"}),
     # Niemand da: Melder und Türen blieben ruhig, seit so vielen Minuten oder mit 0 seit dem Ende des Programms
-    "quiet": vol.Schema({vol.Required("type"): "quiet", vol.Required("entities"): vol.All(VISITS, vol.Length(min=1)), vol.Optional("minutes", default=0): vol.All(int, vol.Range(0, 240))}),
+    "quiet": vol.Schema({vol.Required("type"): "quiet", vol.Required("entities"): vol.All(VISITS, vol.Length(min=1)), vol.Optional("minutes", default=0): vol.Any(0, MINUTES)}),
     # Mit minutes muss der Wert schon so lange gelten
     "state": vol.Schema(
         {
             vol.Required("type"): "state", vol.Required("entity_id"): ENTITY, vol.Required("state"): vol.All(str, vol.Length(min=1, max=100)),
-            vol.Optional("minutes", default=0): vol.All(int, vol.Range(0, 240)),
+            vol.Optional("minutes", default=0): vol.Any(0, MINUTES),
         }
     ),
 }
@@ -160,8 +166,8 @@ CONDITION_LIST = vol.All([_by_type(CONDITIONS)], vol.Length(max=10))
 GROUP = vol.Schema(
     {
         vol.Required("type"): "group",
-        vol.Optional("minutes", default=30): vol.All(int, vol.Range(5, 240)),
-        vol.Optional("times", default=3): vol.All(int, vol.Range(1, 10)),
+        vol.Optional("minutes", default=30): MINUTES,
+        vol.Optional("times", default=3): TIMES,
         vol.Optional("conditions", default=list): CONDITION_LIST,
         vol.Required("steps"): vol.All([_by_type({kind: schema for kind, schema in STEPS.items() if kind != "remind"})], vol.Length(min=1, max=10)),
     }
@@ -173,7 +179,7 @@ ROUTINE = vol.Schema(
         vol.Optional("enabled", default=True): bool,
         vol.Required("device_id"): vol.All(str, vol.Length(min=1, max=64)),
         vol.Required("event"): vol.In(EVENTS),
-        vol.Optional("minutes", default=10): vol.All(int, vol.Range(1, 60)),
+        vol.Optional("minutes", default=10): MINUTES,
         vol.Optional("conditions", default=list): CONDITION_LIST,
         vol.Required("steps"): vol.All([_by_type({**STEPS, "group": GROUP})], vol.Length(min=1, max=20)),
     }

@@ -80,6 +80,13 @@ for (const mobile of devices) {
   await at("step1").click();
   await edit.locator('.vz-group [aria-label="Alle: mehr"]').click();
   await edit.locator('.vz-group [aria-label="Höchstens: weniger"]').click();
+  // Jede Zahl ab einer Minute lässt sich eintippen, auch ausserhalb der Schritte der Knöpfe
+  const every = edit.locator(".vz-group").getByLabel("Alle", { exact: true });
+  for (const [typed, want] of [["2", "2"], ["137", "137"], ["0", "1"], ["9999", "720"], ["35", "35"]]) {
+    await every.fill(typed);
+    await every.press("Tab");
+    check(`${where}: ${typed} Minuten eingetippt`, (await every.inputValue()) === want, await every.inputValue());
+  }
   await at("addCond1").click();
   check(`${where}: Bedingungen passen in die Kacheln`, !(await cut()), await cut());
   await layout("bedingungen");
