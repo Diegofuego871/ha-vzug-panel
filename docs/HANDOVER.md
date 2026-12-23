@@ -1,6 +1,6 @@
 # Stand
 
-2026-12-23, Version 0.2.0, noch nicht veröffentlicht.
+2026-12-23, Version 0.2.0, bereit für den Tag `v0.2.0` auf "main".
 
 **Fertig:** Entscheid zu den Mockups umgesetzt (Kacheln B, Einstellungen A, Routinen A, Meldungen A): Laufverfolgung, Pushmeldung, Live-Aktivität, Routinen, Töne, Panel auf Deutsch und Englisch, Tests für Python und Browser.
 
@@ -10,4 +10,3 @@
 
 1. In einem echten Home Assistant installieren und einen ganzen Waschgang beobachten: Programm, Status, Programmende, letzte Benachrichtigung
 2. Entscheide aus [CONCEPT.md](CONCEPT.md) ("Offen") einholen
-3. Version veröffentlichen (Tag setzt der Nutzer)

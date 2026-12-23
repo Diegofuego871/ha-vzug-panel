@@ -4,7 +4,7 @@
 
 Ein Seitenpanel für V-ZUG-Geräte in Home Assistant. Es baut auf der Integration [siku2/hass-vzug](https://github.com/siku2/hass-vzug) auf, die mit den Geräten spricht.
 
-> **Frühe Entwicklung.** Version 0.2.0 ist nur im Simulator und mit nachgestellten Geräten geprüft, noch nicht an echten Maschinen. Eine Veröffentlichung gibt es noch nicht.
+> **Frühe Entwicklung.** Version 0.2.0 ist nur im Simulator und mit nachgestellten Geräten geprüft, noch nicht an echten Maschinen.
 
 ![Kacheln von Waschmaschine, Tumbler und Geschirrspüler](docs/images/panel.png)
 

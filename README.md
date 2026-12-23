@@ -4,7 +4,7 @@
 
 A sidebar panel for V-ZUG appliances in Home Assistant. It builds on the integration [siku2/hass-vzug](https://github.com/siku2/hass-vzug), which talks to the appliances.
 
-> **Early development.** Version 0.2.0 has only been checked in a simulator and with simulated appliances, not yet on real ones. There is no release yet.
+> **Early development.** Version 0.2.0 has only been checked in a simulator and with simulated appliances, not yet on real ones.
 
 ![Tiles of a washing machine, a dryer and a dishwasher](docs/images/panel.png)
 
