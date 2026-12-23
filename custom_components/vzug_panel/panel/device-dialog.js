@@ -25,7 +25,7 @@ export function openDevice(ctx, deviceId) {
 
   const nameOf = (entry) => {
     const full = stateOf(entry.entity_id).attributes.friendly_name || entry.entity_id;
-    const prefix = `${device()?.name} `;
+    const prefix = `${device()?.ha_name} `; // Home Assistant kennt den Anzeigenamen nicht
     return entry.name || (full.startsWith(prefix) ? full.slice(prefix.length) : full);
   };
 

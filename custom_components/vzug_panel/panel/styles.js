@@ -160,17 +160,29 @@ section + .vz-frame { margin-top: 18px; }
 .vz-dlg::backdrop { background: rgba(8, 14, 18, .5); }
 .vz-dh { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px 22px; }
 .vz-dh h2 { flex: 1; min-width: 0; font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
-.vz-db { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px 22px 20px; }
+.vz-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.vz-name h2 { flex: 0 1 auto; }
+.vz-name .vz-ib { background: none; }
+.vz-name .vz-input { max-width: 420px; font-size: 18px; font-weight: 600; }
+.vz-name .vz-sub { margin-top: 4px; }
+.vz-db { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; --vz-dt: 6px; padding: var(--vz-dt) 22px 20px; }
 .vz-df { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--vz-line); }
 .vz-left { margin-right: auto; }
-.vz-two { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 26px; }
-.vz-prev { position: sticky; top: 0; align-self: start; }
-.vz-prev > .vz-sub { margin-top: 8px; text-align: center; }
-.vz-pane { margin-top: 8px; }
-.vz-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 3px; border-radius: 14px; background: var(--vz-soft); isolation: isolate; }
-.vz-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 6px; border: 0; border-radius: 11px; background: none; color: var(--vz-muted); font-size: 13.5px; }
-.vz-seg button[aria-selected="true"] { color: var(--vz-accent); font-weight: 600; }
-.vz-pill { position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 0; border-radius: 11px; background: var(--vz-card); box-shadow: 0 1px 4px rgba(0, 0, 0, .16); transition: transform .3s cubic-bezier(.3, 1.2, .5, 1), width .3s; }
+.vz-prev { max-width: 360px; }
+.vz-pane .vz-flow { max-width: none; margin: 0; }
+/* Reiter kleben oben; der Innenabstand des Dialogs läge sonst offen darüber */
+.vz-tabs { position: sticky; z-index: 2; top: calc(-1 * var(--vz-dt)); margin-top: calc(-1 * var(--vz-dt)); padding: var(--vz-dt) 0 8px; background: var(--vz-card); }
+.vz-seg { position: relative; max-width: 540px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 14px; background: var(--vz-soft); isolation: isolate; user-select: none; -webkit-user-select: none; }
+.vz-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 6px; border: 0; border-radius: 11px; background: none; color: color-mix(in srgb, var(--vz-text) 72%, transparent); font-size: 13.5px; transition: color .22s ease; }
+.vz-seg button:hover { color: var(--vz-text); }
+.vz-seg button[aria-selected="true"] { color: var(--vz-accent); font-weight: 500; touch-action: pan-y; }
+.vz-seg:not(.vz-dragging) button:active { transform: scale(.97); }
+.vz-seg.vz-dragging button[aria-selected="true"]:not(.vz-near) { color: var(--vz-muted); font-weight: 400; }
+.vz-seg.vz-dragging .vz-near { color: var(--vz-accent); }
+.vz-pill { position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 0; border-radius: 11px; background: var(--primary-background-color, #fafafa); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vz-text) 7%, transparent); pointer-events: none;
+  transition: transform .46s cubic-bezier(.3, 1.35, .5, 1), width .46s cubic-bezier(.3, 1.35, .5, 1), opacity .46s ease; }
+.vz-pill.vz-go { opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .vz-pill, .vz-seg button { transition: none; } }
 .vz-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
 .vz-pane > * + * { border-top: 1px solid var(--vz-line); }
 .vz-extra { padding: 0 0 12px 4px; }
@@ -204,6 +216,7 @@ section + .vz-frame { margin-top: 18px; }
 .vz-search { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding-left: 14px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 22px; color: var(--vz-muted); }
 .vz-search:focus-within { outline: 2px solid var(--vz-accent); outline-offset: 1px; }
 .vz-search input { flex: 1; min-width: 0; height: 42px; border: 0; outline: 0; background: none; color: var(--vz-text); font-size: 16px; }
+.vz-chosen { position: relative; z-index: 1; padding: 2px 2px 10px; }
 .vz-hits { max-height: 230px; overflow: auto; padding: 2px; }
 
 /* Ablauf */
@@ -244,17 +257,15 @@ section + .vz-frame { margin-top: 18px; }
   .vz-grid { gap: 14px; }
   .vz-dlg:not(.vz-small) { width: 100vw; height: 100dvh; margin: 0; border-radius: 0; padding: var(--safe-area-inset-top, 0px) 0 var(--safe-area-inset-bottom, 0px); }
   .vz-dh { padding-left: 16px; }
-  .vz-db { padding: 4px 16px 16px; }
+  .vz-db { --vz-dt: 4px; padding: var(--vz-dt) 16px 16px; }
   .vz-df { flex-wrap: wrap; padding: 12px 16px; }
   .vz-df .vz-btn { flex: 1; }
   .vz-df .vz-left { flex: 1 0 100%; }
-  .vz-two { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .vz-cols { grid-template-columns: minmax(0, 1fr); }
   .vz-cols > div + div > h3:first-child { margin-top: 20px; }
   .vz-frame { padding: 6px 10px 10px; }
   .vz-ordering .vz-frame { padding: 5.5px 9.5px 9.5px; }
   .vz-num input[type="range"] { width: 104px; }
-  .vz-prev { position: static; }
   .vz-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vz-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vz-filter .vz-search { grid-column: 1 / -1; }

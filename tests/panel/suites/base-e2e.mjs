@@ -53,17 +53,12 @@ for (const mobile of devices) {
   }
 
   if (mobile) {
-    // Übliche Namen brechen neben drei Knöpfen nicht mitten im Wort um
+    // Übliche Namen brechen neben drei Knöpfen nicht mitten im Wort um. "Waschmaschine" braucht fett in Arial 7.84 em; gemessen wird der Platz, die Schrift ist auf jedem Rechner eine andere
     const size = p.page.viewportSize();
     for (const width of [390, 360]) {
       await p.page.setViewportSize({ width, height: 844 });
-      const broken = await tile(0).locator("h3").evaluate((el) => {
-        const before = el.textContent;
-        const lines = ["Waschmaschine", "Geschirrspüler"].filter((name) => { el.textContent = name; return el.getBoundingClientRect().height > 30; });
-        el.textContent = before;
-        return lines.join();
-      });
-      check(`${where}: Namen bei ${width} px auf einer Zeile`, !broken, broken);
+      const room = await tile(0).locator("h3").evaluate((el) => el.clientWidth / parseFloat(getComputedStyle(el).fontSize));
+      check(`${where}: Platz für "Waschmaschine" bei ${width} px`, room >= 7.9, room.toFixed(2));
     }
     await p.page.setViewportSize(size);
   }

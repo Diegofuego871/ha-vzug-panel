@@ -23,7 +23,7 @@
   window.__case = params.get("case") || "devices";
   window.__menu = 0;
   const at = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
-  const OPTIONS = { kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", symbol: "auto", push: false, recipients: [], remind: false, remind_minutes: 30, remind_unless: [], quiet: false,
+  const OPTIONS = { name: "", kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", symbol: "auto", push: false, recipients: [], remind: false, remind_minutes: 30, remind_unless: [], quiet: false,
     quiet_from: "22:00", quiet_to: "07:00", others: false, others_all: true, others_devices: [], live: false, live_recipients: [], live_style: "bar", live_keep: "10", paused: false };
   const base = { area: "Waschküche", area_id: "waschkueche", sw_version: null, reachable: true, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null };
   const devices = [
@@ -64,12 +64,12 @@
   };
   window.__publish = () => {
     const none = window.__case !== "devices";
-    for (const send of server.subscribers) send(structuredClone({ devices: none ? [] : server.devices, routines: server.routines, rev: server.rev }));
+    for (const send of server.subscribers) send(structuredClone({ devices: none ? [] : server.devices.map((d) => ({ ...d, ha_name: d.name, name: d.options.name || d.name })), routines: server.routines, rev: server.rev }));
   };
   const entity = (domain, names) => names.map((name) => ({ id: `${domain}.${name.toLowerCase().replaceAll(" ", "_")}`, name }));
   const TURN = ["turn_on", "turn_off", "toggle"];
   const answers = {
-    choices: () => ({ notify: ["notify.familie", "notify.mobile_app_anna", "notify.mobile_app_ben"], players: entity("media_player", ["Bad", "Kueche"]), visits: [{ id: "binary_sensor.flur", name: "Bewegung Flur", kind: "motion" }, { id: "binary_sensor.waschkueche", name: "Tür Waschküche", kind: "door" }], sounds: ["bell", "chime", "marimba", "pip"],
+    choices: () => ({ notify: ["notify.familie", "notify.mobile_app_anna", "notify.mobile_app_ben"], players: entity("media_player", ["Bad", "Kueche"]), visits: [{ id: "binary_sensor.flur", name: "Bewegung Flur", kind: "motion" }, { id: "binary_sensor.waschkueche", name: "Tür Waschküche", kind: "door" }, ...(server.visits || [])], sounds: ["bell", "chime", "marimba", "pip"],
       actions: { light: { services: TURN, entities: entity("light", ["Bad", "Esstisch", "Flur", "Garten", "Keller", "Kueche", "Lese", "Stube", "Treppe", "Waschkueche"]) }, scene: { services: ["turn_on"], entities: entity("scene", ["Abend"]) } } }),
     save_order: (m) => { const own = m.device_ids.map((id) => server.devices.find((d) => d.id === id)); server.devices = server.devices.map((d) => (m.device_ids.includes(d.id) ? own.shift() : d)); },
     save_device: (m) => { server.devices.find((d) => d.id === m.device_id).options = m.options; },

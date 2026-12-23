@@ -40,6 +40,9 @@ Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten 
 - `hass` kommt ständig: Setter billig halten, nur bei geänderter Signatur zeichnen.
 - Home Assistant setzt Eigenschaften oft vor dem Ende des `await` im Einstieg: `connectedCallback` muss sie nachholen (hier am 2026-12-23 nachgestellt, das Panel blieb leer).
 - `append` macht aus einer verschachtelten Liste still Text ("[object HTMLInputElement]"). So war das Zeitfenster in 0.3.0 nicht verstellbar, und kein Test hatte es geöffnet. `h()` löst jetzt jede Tiefe auf, die Bildprüfungen suchen nach "[object".
+- Reiterleiste: Werte und Gesten von `seg.js` aus Alarmageddon (0.46 s, `cubic-bezier(.3, 1.35, .5, 1)`, Ziehen nur mit Finger oder Stift). Ein Fehler dort oder hier betrifft beide.
+- Lange Auswahl (ab neun): Gewähltes steht fest über der rollenden Liste, sonst verschwindet es.
+- Tests messen Platz in `em`, nicht den Umbruch: jeder Rechner hat eine andere Schrift (die CI war deshalb rot).
 - Sehr breite Bildschirme: Inhalt höchstens 1680 px und mittig (`--vz-px`), wie Alarmageddon.
 - Entwürfe nie still verwerfen. Während einer Geste oder Eingabe nichts neu aufbauen.
 - Runde Knöpfe 44 px, Schalter links vom Text, ein Bestätigungsdialog für jedes Löschen.

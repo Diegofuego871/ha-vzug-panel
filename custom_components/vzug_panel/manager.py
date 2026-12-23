@@ -82,6 +82,8 @@ class Manager:
             devices.append(
                 {
                     **as_dict(machine),
+                    "name": self.notifier.name(machine),
+                    "ha_name": machine.name,
                     "kind": self.notifier.kind(machine),
                     "guess": machine.kind,
                     "reachable": self.tracker.reachable(key),

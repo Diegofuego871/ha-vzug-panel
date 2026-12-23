@@ -17,7 +17,7 @@ Ein Seitenpanel für V-ZUG-Geräte in Home Assistant. Es spricht direkt mit den 
 ## Funktionen
 
 - **Kacheln:** nach den Bereichen von Home Assistant gruppiert, darin durch Ziehen geordnet; Programm, Restzeit, Fortschritt als Ring und eine Trommel, die sich dreht, solange die Maschine läuft
-- **Einstellungen:** Meldungen, Anzeige und Routinen je Maschine über das Zahnrad, mit Vorschau
+- **Einstellungen:** Meldungen, Anzeige und Routinen je Maschine über das Zahnrad, mit Vorschau. Name, Farbe und Symbol sind wählbar, der Name in Home Assistant bleibt unverändert
 - **Gerät:** alles, was das Gerät anbietet, über das Regler-Symbol: etwa Kindersicherung, Helligkeit, Verbrauch und Aktualisierungen seiner Software
 - **Protokoll:** jedes Programm des letzten Jahres mit Dauer, Strom und Wasser über das Uhr-Symbol, zum Suchen, Filtern und Sortieren
 - **Pushmeldung:** wenn die Maschine fertig ist, mit Erinnerung, Ruhezeit und den Knöpfen "Ausgeräumt" und "Später erinnern", in der Farbe und mit dem Symbol des Geräts. Auf Wunsch mit der Restlaufzeit anderer Geräte

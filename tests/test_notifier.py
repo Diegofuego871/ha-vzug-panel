@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 import voluptuous as vol
 from homeassistant.core import Context, HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -60,6 +61,19 @@ async def test_push(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     assert shown(washer) == ["Die Wäsche ist fertig. 40°C Buntwäsche, 0.4 kWh, 102 l."]
     data = washer.sent[-1]["data"]
     assert data["url"] == data["clickAction"] == "/vzug-panel" and len(data["tag"]) <= 64 and len(data["actions"]) == 2
+
+
+async def test_own_name(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Der Anzeigename steht in jeder Meldung, auch im Test mit dem Entwurf. Home Assistant behält seinen."""
+    await options(hass, washer, name=" Waschturm unten ", push=True, recipients=[PHONE], live=True, live_recipients=[PHONE], live_keep="0")
+    await finish(hass, washer, freezer)
+    titles = {call["title"] for call in washer.sent if call["message"] != "clear_notification"}
+    assert titles == {"Waschturm unten"} and len(shown(washer)) > 1
+    notifier = hass.data[DATA_MANAGER].notifier
+    machine = hass.data[DATA_MANAGER].tracker.machines[washer.id]
+    assert notifier.push_payload(machine, "x", options=DEVICE({"name": "Entwurf"}))["title"] == "Entwurf"
+    assert notifier.push_payload(machine, "x", options=DEVICE({}))["title"] == "Waschmaschine"
+    assert dr.async_get(hass).async_get(washer.id).name_by_user is None
 
 
 async def test_paused(hass: HomeAssistant, washer: Appliance, freezer) -> None:

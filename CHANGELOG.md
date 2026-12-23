@@ -9,6 +9,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - Log per appliance: new button on each tile. It lists every programme with end, duration, energy, water and how long it took until it was unloaded, with totals, search, filters and sorting. Entries are deleted automatically after one year.
 - The finished message can show how long other appliances are still running. Choose all appliances or each one separately. This also applies to messages from routines.
 - 20 symbols to choose from, next to the colour. The symbol appears on the tile, in the push message and in the Live Activity.
+- Display name per appliance: pen next to the name in the settings. It applies in the panel, in messages and in the log. The name in Home Assistant stays as it is.
 - Test for the Live Activity: it runs through an invented programme for 30 seconds and ends with "Finished".
 - Each step of a routine can have its own hours. Outside of them only this step is skipped, for instance no tone at night while the push message still comes.
 
@@ -16,6 +17,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - The icon in the push message and in the Live Activity has the colour of the appliance.
 - Tiles have a subtle gradient in the colour of the appliance.
+- Settings of an appliance: the tabs stay at the top while scrolling, their marker glides and can be dragged with the finger. The preview is only in the tab "Display", at the bottom, so all tabs have the full width.
+- In long lists to choose from, what is chosen moves to the top and stays visible while searching and scrolling.
 - On very wide screens the panel is at most 1680 pixels wide and centered.
 
 ### Fixed

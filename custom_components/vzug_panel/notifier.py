@@ -116,7 +116,11 @@ class Notifier:
                 {"action": f"{ACK}{machine.id}", "title": text(self.hass, "ack")},
                 {"action": f"{LATER}{machine.id}", "title": text(self.hass, "later")},
             ]
-        return {"title": machine.name, "message": message, "data": data}
+        return {"title": self.name(machine, options), "message": message, "data": data}
+
+    def name(self, machine: Machine, options: dict[str, Any] | None = None) -> str:
+        """Der eigene Anzeigename, sonst der aus Home Assistant."""
+        return (options or self.settings.device(machine.id))["name"] or machine.name
 
     def kind(self, machine: Machine, options: dict[str, Any] | None = None) -> str:
         chosen = (options or self.settings.device(machine.id))["kind"]
@@ -145,11 +149,11 @@ class Notifier:
                 continue
             end = parse(cycle["end"])
             if end is None or end <= now:  # kein Ende gemeldet oder darüber hinaus
-                found.append((dt_util.utc_from_timestamp(2**33), text(self.hass, "left_plain", name=other.name)))
+                found.append((dt_util.utc_from_timestamp(2**33), text(self.hass, "left_plain", name=self.name(other))))
                 continue
             hours, minutes = divmod(max(1, round((end - now).total_seconds() / 60)), 60)
             duration = text(self.hass, "hours" if hours else "minutes", h=hours, m=minutes)
-            found.append((end, text(self.hass, "left", name=other.name, duration=duration, time=dt_util.as_local(end).strftime("%H:%M"))))
+            found.append((end, text(self.hass, "left", name=self.name(other), duration=duration, time=dt_util.as_local(end).strftime("%H:%M"))))
         return "\n".join([message, *(line for _, line in sorted(found))])
 
     def event_message(self, event: str, machine: Machine, cycle: dict[str, Any]) -> str:
@@ -238,7 +242,7 @@ class Notifier:
                 data |= {"progress": round((now - start) / (end - start) * 100), "progress_max": 100}
         if cycle["program"]:
             message = f"{cycle['program']} · {message}"
-        return {"title": machine.name, "message": message, "data": data}
+        return {"title": self.name(machine, options), "message": message, "data": data}
 
     def live_tag(self, device_id: str) -> str:
         return f"vzug_live_{device_id}"[:64]

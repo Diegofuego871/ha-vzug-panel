@@ -1,6 +1,6 @@
-// Einstellungen einer Maschine: links Vorschau, rechts vier Reiter (Entscheid "Einstellungen A").
+// Einstellungen einer Maschine: vier Reiter, die Vorschau nur unter "Anzeige" und dort zuunterst (Wunsch des Nutzers).
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle }, { createTile, symbolOf }, { routineList }] = await Promise.all(["ui", "tiles", "routines"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, symbolOf }, { routineList }] = await Promise.all(["ui", "tiles", "routines"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 // Dieselben wie SYMBOLS in settings.py (Test)
@@ -25,12 +25,14 @@ export async function openSettings(ctx, deviceId) {
   const preview = createTile(ctx, { preview: true });
   const kind = () => (draft.kind === "auto" ? device().guess : draft.kind);
 
+  const shownName = () => draft.name || device()?.ha_name || "";
+
   // Vorschau: im Ruhezustand ein erfundener Lauf, sonst sähe man von Animation, Farbe und Ende nichts
   const demo = () => {
     const live = device();
-    if (!live || live.phase !== "idle") return live;
+    if (!live || live.phase !== "idle") return live && { ...live, name: shownName() };
     const at = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
-    return { ...live, tracked: true, reachable: true, phase: "running", program: t("demoProgram"), start: at(-75), end: at(42), energy: live.energy || "0.5", water: live.water || "46", status: null };
+    return { ...live, name: shownName(), tracked: true, reachable: true, phase: "running", program: t("demoProgram"), start: at(-75), end: at(42), energy: live.energy || "0.5", water: live.water || "46", status: null };
   };
   const paint = () => {
     const shown = demo();
@@ -91,6 +93,7 @@ export async function openSettings(ctx, deviceId) {
       })))),
       symbolPart(),
       section(t("kind"), chips({ label: t("kind"), value: draft.kind, onChange: (value) => { set("kind")(value); redraw(); }, items: [{ id: "auto", label: t("kindAuto", { kind: t(`kind_${device().guess}`) }) }, ...KINDS.map((id) => ({ id, label: t(`kind_${id}`), iconName: id }))] })),
+      section(t("preview"), h("div", { class: "vz-prev" }, preview.el)),
     ],
     // Routinen speichern sofort und unabhängig vom Entwurf
     routines: () => {
@@ -123,7 +126,7 @@ export async function openSettings(ctx, deviceId) {
 
   const pane = h("div", { class: "vz-pane" });
   let leave = () => {};
-  const show = (id) => { redraw = () => {}; leave(); leave = () => {}; pane.replaceChildren(...panes[id]()); dialog && (dialog.content.scrollTop = 0); };
+  const show = (id) => { redraw = () => {}; leave(); leave = () => {}; pane.replaceChildren(...panes[id]()); if (dialog) dialog.content.scrollTop = 0; };
   let dialog;
   show("look");
   const pause = button("", { iconName: "pause", extra: "vz-left", onclick: () => { draft.paused = !draft.paused; paintPause(); paint(); } });
@@ -153,13 +156,43 @@ export async function openSettings(ctx, deviceId) {
   });
   const clock = setInterval(paint, 10000);
   dialog = openDialog(root, t, {
-    title: device().name,
-    body: h("div", { class: "vz-two" }, h("div", { class: "vz-prev" }, preview.el, h("p", { class: "vz-sub" }, t("preview"))),
-      h("div", { class: "vz-tx" }, tabs([["look", "palette"], ["routines", "flow"], ["push", "bell"], ["live", "cell"]].map(([id, iconName]) => ({ id, iconName, label: t(`tab_${id}`) })), "look", show), pane)),
+    title: shownName(),
+    body: h("div", {}, h("div", { class: "vz-tabs" }, tabs([["look", "palette"], ["routines", "flow"], ["push", "bell"], ["live", "cell"]].map(([id, iconName]) => ({ id, iconName, label: t(`tab_${id}`) })), "look", show)), pane),
     footer: [pause, button(t("cancel"), { iconName: "close", onclick: () => dialog.ask() }), save],
     canClose: async () => JSON.stringify(draft) === original || confirm(root, t, { title: t("discardTitle"), text: t("discardText"), ok: t("discard") }),
     onClose: () => { clearInterval(clock); leave(); },
   });
+  // Stift neben dem Titel: Anzeigename nur für Panel und Meldungen. Leer gilt wieder der Name aus Home Assistant.
+  const title = h("div", { class: "vz-name" });
+  dialog.heading.replaceWith(title);
+  const pen = iconButton("pen", t("displayName"), () => {
+    const input = h("input", { class: "vz-input", maxlength: 60, value: shownName(), placeholder: device()?.ha_name || "", "aria-label": t("displayName"), autocomplete: "off", onblur: () => finish(true), onkeydown: (e) => {
+      if (!["Enter", "Escape"].includes(e.key) || e.isComposing) return;
+      // Escape verwirft nur die Eingabe, nicht das ganze Fenster
+      e.preventDefault();
+      e.stopPropagation();
+      finish(e.key === "Enter");
+      pen.focus();
+    } });
+    let open = true;
+    const finish = (keep) => {
+      if (!open) return;
+      open = false;
+      const name = input.value.trim();
+      if (keep) draft.name = name === device()?.ha_name ? "" : name;
+      paintTitle();
+      paint();
+    };
+    title.replaceChildren(h("div", { class: "vz-tx" }, input, h("span", { class: "vz-sub" }, t("displayNameText"))));
+    input.focus();
+    input.select();
+  });
+  const paintTitle = () => {
+    dialog.heading.textContent = shownName();
+    dialog.el.setAttribute("aria-label", shownName());
+    title.replaceChildren(dialog.heading, pen);
+  };
+  paintTitle();
   paintPause();
   paint();
 }

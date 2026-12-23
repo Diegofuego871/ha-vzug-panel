@@ -17,7 +17,7 @@ A sidebar panel for V-ZUG appliances in Home Assistant. It talks directly to the
 ## Features
 
 - **Tiles:** grouped by the areas of Home Assistant, in the order you drag them into; programme, remaining time, progress as a ring and a drum that turns while the appliance is running
-- **Settings:** messages, display and routines per appliance through the gear icon, with a preview
+- **Settings:** messages, display and routines per appliance through the gear icon, with a preview. Name, colour and symbol can be chosen, the name in Home Assistant stays unchanged
 - **Appliance:** everything the appliance offers through the slider icon, such as child lock, brightness, consumption and updates of its software
 - **Log:** every programme of the last year with duration, energy and water through the clock icon, to search, filter and sort
 - **Push message:** when the appliance is finished, with reminder, quiet time and the buttons "Unloaded" and "Remind me later", in the colour and with the symbol of the appliance. If you like, with the remaining time of other appliances

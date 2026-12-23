@@ -46,6 +46,18 @@ async def test_subscribe(hass: HomeAssistant, setup, hass_ws_client, freezer) ->
     assert data["devices"][1]["program"] == "40°C Buntwäsche" and data["devices"][1]["end"]
 
 
+async def test_own_name(hass: HomeAssistant, setup, hass_ws_client) -> None:
+    """Der Anzeigename gilt im Panel. Der aus Home Assistant bleibt bekannt und kommt mit einem leeren Feld zurück."""
+    washer = Appliance(hass)
+    await setup()
+    client, manager = await hass_ws_client(hass), hass.data[DATA_MANAGER]
+    for sent, shown in ((" Waschturm ", "Waschturm"), ("  ", "Waschmaschine")):
+        assert (await ask(client, "save_device", device_id=washer.id, options={"name": sent}))["success"]
+        assert [(item["name"], item["ha_name"]) for item in manager.snapshot()["devices"]] == [(shown, "Waschmaschine")]
+    for bad in ("x" * 61, None, 5):
+        assert not (await ask(client, "save_device", device_id=washer.id, options={"name": bad}))["success"]
+
+
 async def test_no_appliance_yet(hass: HomeAssistant, entry, hass_ws_client) -> None:
     client = await hass_ws_client(hass)
     await ask(client, "subscribe")

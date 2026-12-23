@@ -93,4 +93,7 @@ Regeln:
 
 ## Panel
 
+- **Anzeigename:** eigene Einstellung (`name`), nur für Panel, Meldungen und Protokoll. Das Panel bekommt dazu `ha_name`; Home Assistant wird nie umbenannt.
+- **Einstellungen (Wunsch des Nutzers, 2026-12-23):** Vorschau nur unter "Anzeige", zuunterst. Die Leiste der Reiter klebt oben links, höchstens 540 px breit.
+
 `panel_custom` mit `embed_iframe=True` und `handle_safe_area=True`, wie Alarmageddon ab 2.0.0. Es ist nicht das eingebaute iframe-Panel, Home Assistant bettet das Element aber technisch in ein iframe ein. Ganz ohne iframe ginge `embed_iframe=False`; laut Alarmageddon scheiterten solche Varianten an Kopfzeile, Scrollen und Safe Area. **Offen.**

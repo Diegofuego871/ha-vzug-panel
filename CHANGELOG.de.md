@@ -9,6 +9,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 - Protokoll je Gerät: neuer Knopf auf jeder Kachel. Es listet jedes Programm mit Ende, Dauer, Strom, Wasser und der Zeit bis zum Ausräumen auf, mit Summen, Suche, Filtern und Sortierung. Einträge werden nach einem Jahr automatisch gelöscht.
 - Die Fertig-Meldung kann zeigen, wie lange andere Geräte noch laufen. Wählbar sind alle Geräte oder jedes einzeln. Das gilt auch für Meldungen aus Routinen.
 - 20 Symbole zur Wahl, neben der Farbe. Das Symbol steht auf der Kachel, in der Pushmeldung und in der Live-Aktivität.
+- Anzeigename je Gerät: Stift neben dem Namen in den Einstellungen. Er gilt im Panel, in Meldungen und im Protokoll. Der Name in Home Assistant bleibt, wie er ist.
 - Test für die Live-Aktivität: Sie läuft 30 Sekunden lang durch ein erfundenes Programm und endet mit "Fertig".
 - Jeder Schritt einer Routine kann eigene Zeiten haben. Ausserhalb wird nur dieser Schritt übersprungen, etwa kein Ton in der Nacht, während die Pushmeldung trotzdem kommt.
 
@@ -16,6 +17,8 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Das Symbol in der Pushmeldung und in der Live-Aktivität hat die Farbe des Geräts.
 - Kacheln haben einen dezenten Verlauf in der Farbe des Geräts.
+- Einstellungen eines Geräts: Die Reiter bleiben beim Rollen oben stehen, ihre Markierung gleitet und lässt sich mit dem Finger ziehen. Die Vorschau steht nur noch im Reiter "Anzeige", zuunterst, alle Reiter haben dadurch die volle Breite.
+- In langen Auswahllisten steigt Gewähltes nach oben und bleibt beim Suchen und Rollen sichtbar.
 - Auf sehr breiten Bildschirmen ist das Panel höchstens 1680 Pixel breit und mittig.
 
 ### Behoben

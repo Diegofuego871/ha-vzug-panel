@@ -70,29 +70,48 @@ export function chips({ label, items, value, multi, onChange }) {
   return box;
 }
 
-// Auswahl aus vielen Einträgen: mit Suchfeld ab neun, Gewähltes zuoberst, höchstens 60 sichtbar
+// Auswahl aus vielen Einträgen: bis acht alle auf einmal, Gewähltes zuerst. Ab neun mit Suchfeld in einer rollenden Liste, höchstens 60 sichtbar;
+// Gewähltes steigt aus ihr nach oben und bleibt dort stehen, auch beim Suchen und Rollen (Wunsch des Nutzers)
 export function picker(t, { label, items, value, multi, onChange }) {
   const chosen = () => (multi ? value : value ? [value] : []);
   const all = [...chosen().filter((id) => !items.some((i) => i.id === id)).map((id) => ({ id, name: id, missing: true })), ...items];
-  const first = new Set(chosen());
-  all.sort((a, b) => first.has(b.id) - first.has(a.id));
-  const list = h("div");
-  const draw = (query = "") => {
+  const nothing = (key) => h("p", { class: "vz-sub" }, t(key));
+  if (!all.length) return nothing("nothingToChoose");
+  const box = (some, changed) => chips({
+    label, multi, value: multi ? value : value ?? "",
+    items: some.map((i) => ({ id: i.id, label: i.missing ? t("missing", { name: i.name }) : i.name, iconName: i.missing ? "alert" : i.iconName, missing: i.missing })),
+    onChange: (next) => { const before = chosen(); value = next; onChange(next); changed?.(before); },
+  });
+  if (all.length < 9) return box([...all].sort((a, b) => chosen().includes(b.id) - chosen().includes(a.id)));
+
+  const top = h("div", { class: "vz-chosen" });
+  const list = h("div", { class: "vz-hits" });
+  let query = "";
+  const draw = () => {
     const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
     const hits = all.filter((i) => words.every((w) => `${i.name} ${i.id}`.toLocaleLowerCase().includes(w)));
-    list.replaceChildren(hits.length
-      ? chips({
-        label, multi, value: multi ? value : value ?? "",
-        items: hits.slice(0, 60).map((i) => ({ id: i.id, label: i.missing ? t("missing", { name: i.name }) : i.name, iconName: i.missing ? "alert" : i.iconName, missing: i.missing })),
-        onChange: (next) => { value = next; onChange(next); },
-      })
-      : h("p", { class: "vz-sub" }, t(items.length ? "noHits" : "nothingToChoose")));
-    if (hits.length > 60) list.append(h("p", { class: "vz-sub" }, t("moreHits", { count: hits.length - 60 })));
+    const rest = hits.filter((i) => !chosen().includes(i.id));
+    top.hidden = !chosen().length;
+    top.replaceChildren(box(chosen().map((id) => all.find((i) => i.id === id)), moved));
+    list.replaceChildren(rest.length ? box(rest.slice(0, 60), moved) : hits.length ? "" : nothing("noHits"));
+    if (rest.length > 60) list.append(h("p", { class: "vz-sub" }, t("moreHits", { count: rest.length - 60 })));
+  };
+  const spot = (id) => [...top.querySelectorAll("button"), ...list.querySelectorAll("button")].find((el) => el.dataset.id === id);
+  const moved = (before) => {
+    const id = chosen().find((x) => !before.includes(x)) ?? before.find((x) => !chosen().includes(x));
+    if (id === undefined) return;
+    const from = spot(id).getBoundingClientRect();
+    draw();
+    const el = spot(id);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (!chosen().includes(id) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = el.getBoundingClientRect();
+    el.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2, .9, .3, 1)" });
   };
   draw();
-  if (all.length < 9) return list;
   return h("div", { class: "vz-picker" }, h("label", { class: "vz-search" }, icon("search", 18),
-    h("input", { type: "search", placeholder: t("search"), "aria-label": `${label}: ${t("search")}`, oninput: (e) => draw(e.target.value) })), h("div", { class: "vz-hits" }, list));
+    h("input", { type: "search", placeholder: t("search"), "aria-label": `${label}: ${t("search")}`, oninput: (e) => { query = e.target.value; list.scrollTop = 0; draw(); } })), top, list);
 }
 
 export function stepper(t, { label, value, min, max, step = 1, unit, onChange, key }) {
@@ -120,21 +139,37 @@ export const visitPicker = (t, items, value, onChange) => section(t("unless"), h
   picker(t, { label: t("unless"), multi: true, items: items.map((i) => ({ ...i, iconName: i.kind })), value, onChange }));
 
 // Reiter mit gleitender Marke
+// Reiterleiste mit gleitender Kapsel, gleiche Werte und Gesten wie in Alarmageddon (seg.js): sie steht sofort beim Öffnen, gleitet mit leichtem
+// Nachschwingen, und mit Finger oder Stift lässt sich der gewählte Reiter greifen und ziehen. Die Maus klickt nur.
+const DRAG_MIN = 8;
 export function tabs(items, value, onChange) {
-  const pill = h("span", { class: "vz-pill" });
+  const pill = h("span", { class: "vz-pill", "aria-hidden": "true" });
   const box = h("div", { class: "vz-seg", role: "tablist" }, pill);
-  const place = () => {
-    const on = box.querySelector('[aria-selected="true"]');
+  const all = () => [...box.querySelectorAll("[role=tab]")];
+  const selected = () => box.querySelector('[aria-selected="true"]');
+  const move = (x) => { pill.style.transform = `translateX(${x}px)`; };
+  const place = (glide) => {
+    const on = selected();
     if (!on?.offsetWidth) return;
+    pill.style.transition = glide ? "" : "none";
     pill.style.width = `${on.offsetWidth}px`;
-    pill.style.transform = `translateX(${on.offsetLeft}px)`;
+    move(on.offsetLeft);
+    if (glide) {
+      pill.classList.add("vz-go");
+      clearTimeout(pill.timer);
+      pill.timer = setTimeout(() => pill.classList.remove("vz-go"), 320);
+    } else {
+      void pill.offsetWidth;
+      pill.style.transition = "";
+    }
   };
   for (const item of items) {
     box.append(h("button", {
       type: "button", role: "tab", "data-tab": item.id, "aria-selected": String(item.id === value),
       onclick: (e) => {
-        box.querySelectorAll("[role=tab]").forEach((el) => el.setAttribute("aria-selected", String(el === e.currentTarget)));
-        place();
+        if (e.currentTarget === selected()) return;
+        all().forEach((el) => el.setAttribute("aria-selected", String(el === e.currentTarget)));
+        place(true);
         onChange(item.id);
       },
       onkeydown: (e) => {
@@ -143,7 +178,52 @@ export function tabs(items, value, onChange) {
       },
     }, icon(item.iconName, 18), h("span", {}, item.label)));
   }
-  new ResizeObserver(place).observe(box);
+
+  let drag = null;
+  let quiet = 0; // der Klick nach dem Ziehen gehört noch zur Geste
+  const near = () => { const at = drag.x + pill.offsetWidth / 2; const mid = (el) => Math.abs(el.offsetLeft + el.offsetWidth / 2 - at); return all().reduce((a, b) => (mid(b) < mid(a) ? b : a)); };
+  const end = (e, pick) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const target = drag.moving && pick ? near() : null;
+    if (drag.moving) quiet = Date.now() + 500;
+    drag = null;
+    all().forEach((el) => el.classList.remove("vz-near"));
+    if (!box.classList.contains("vz-dragging")) return;
+    box.classList.remove("vz-dragging");
+    pill.style.transition = "";
+    void pill.offsetWidth;
+    if (target && target !== selected()) target.click();
+    else place(true);
+  };
+  box.addEventListener("pointerdown", (e) => {
+    quiet = 0;
+    const on = selected();
+    if (e.pointerType === "mouse" || drag || !on?.contains(e.target)) return;
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, off: e.clientX - box.getBoundingClientRect().left - on.offsetLeft, moving: false, x: on.offsetLeft };
+  });
+  box.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const [dx, dy] = [Math.abs(e.clientX - drag.sx), Math.abs(e.clientY - drag.sy)];
+    if (!drag.moving) {
+      if (dy > DRAG_MIN && dy > dx) { drag = null; return; } // senkrecht zuerst ist Rollen
+      if (dx < DRAG_MIN) return;
+      drag.moving = true;
+      box.classList.add("vz-dragging");
+      try { box.setPointerCapture(e.pointerId); } catch { /* nur Komfort */ }
+    }
+    const buttons = all();
+    drag.x = Math.max(buttons[0].offsetLeft, Math.min(buttons.at(-1).offsetLeft, e.clientX - box.getBoundingClientRect().left - drag.off));
+    pill.style.transition = "none";
+    move(drag.x);
+    const under = near();
+    buttons.forEach((el) => el.classList.toggle("vz-near", el === under));
+  });
+  box.addEventListener("pointerup", (e) => end(e, true));
+  box.addEventListener("pointercancel", (e) => end(e, false));
+  box.addEventListener("click", (e) => { if (e.isTrusted && Date.now() < quiet) { e.preventDefault(); e.stopPropagation(); } quiet = 0; }, true);
+  // Nur bei neuer Breite sofort nachstellen; eine laufende Fahrt bleibt
+  let width = 0;
+  new ResizeObserver(() => { if (box.offsetWidth !== width) { width = box.offsetWidth; place(false); } }).observe(box);
   return box;
 }
 

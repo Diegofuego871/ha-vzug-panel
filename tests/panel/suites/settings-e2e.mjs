@@ -14,9 +14,32 @@ for (const mobile of devices) {
     await p.page.waitForTimeout(350);
     await p.page.screenshot({ path: `${outDir}settings-${name}-${mobile ? "mobile" : "desktop"}.png` });
   };
+  await p.page.evaluate(() => { window.__server.visits = Array.from({ length: 14 }, (_, i) => ({ id: `binary_sensor.melder_${i}`, name: `Melder ${i}`, kind: "motion" })); });
   await gear(2);
   await dlg.waitFor();
   check(`${where}: Vorschau zeigt im Ruhezustand einen Lauf`, (await dlg.locator(".vz-tile .vz-big").textContent()).startsWith("0:42"));
+  // Anzeigename: Stift neben dem Titel
+  const title = dlg.locator(".vz-dh h2");
+  const pen = dlg.locator('[aria-label="Anzeigename ändern"]');
+  const field = dlg.locator(".vz-name input");
+  const named = async () => [await title.textContent(), await dlg.locator(".vz-tile h3").textContent()].join();
+  await pen.click();
+  check(`${where}: Eingabe beginnt mit dem bisherigen Namen`, (await field.inputValue()) === "Geschirrspüler");
+  await field.fill("Verworfen");
+  await field.press("Escape");
+  check(`${where}: Escape verwirft nur den Namen`, (await dlg.isVisible()) && (await named()) === "Geschirrspüler,Geschirrspüler", await named());
+  await pen.click();
+  await field.fill("  Spüler <b>oben</b> ");
+  await layout("name");
+  await field.press("Enter");
+  check(`${where}: Name sofort in Titel und Vorschau, nie als HTML`, (await named()) === "Spüler <b>oben</b>,Spüler <b>oben</b>", await named());
+  await pen.click();
+  await field.fill("");
+  await dlg.locator(".vz-pane .vz-sub").first().click();
+  check(`${where}: leer gilt wieder der Name aus Home Assistant`, (await named()) === "Geschirrspüler,Geschirrspüler", await named());
+  await pen.click();
+  await field.fill("Spüler oben");
+  await field.press("Enter");
   await dlg.locator('[data-key="animation"]').click();
   check(`${where}: Animation aus wirkt sofort in der Vorschau`, (await dlg.locator(".vz-tile .vz-spin").evaluate((el) => getComputedStyle(el).animationName)) === "none");
   await dlg.locator('[data-id="#db2777"]').click();
@@ -76,7 +99,57 @@ for (const mobile of devices) {
   check(`${where}: Hinweis verdeckt keinen Knopf`, !covered);
   check(`${where}: Hinweis, dass eine Routine entscheidet`, (await dlg.getByText("entscheidet eine Routine").textContent()).startsWith("Für Ben"));
   await dlg.locator('[data-key="remind"]').click();
-  await dlg.locator('[data-id="binary_sensor.flur"]').click();
+  // Lange Auswahl: Gewähltes steigt aus der Liste nach oben und bleibt dort, auch beim Suchen und Rollen
+  const picked = dlg.locator(".vz-chosen");
+  const pinned = () => picked.locator("button").allTextContents().then((all) => all.join());
+  await dlg.locator('.vz-hits [data-id="binary_sensor.melder_9"]').click();
+  await dlg.locator('.vz-hits [data-id="binary_sensor.flur"]').click();
+  check(`${where}: Gewähltes steht oben, nicht mehr in der Liste`, (await pinned()) === "Melder 9,Bewegung Flur" && !(await dlg.locator('.vz-hits [aria-pressed="true"]').count()), await pinned());
+  await dlg.locator(".vz-hits").evaluate((el) => { el.scrollTop = 999; });
+  await dlg.locator(".vz-picker input").fill("tür");
+  check(`${where}: bleibt beim Suchen und Rollen stehen`, (await pinned()) === "Melder 9,Bewegung Flur" && (await dlg.locator(".vz-hits button").count()) === 1);
+  await dlg.locator(".vz-picker input").fill("");
+  await layout("auswahl");
+  await picked.locator('[data-id="binary_sensor.melder_9"]').click();
+  check(`${where}: Abwählen legt es zurück`, (await pinned()) === "Bewegung Flur" && (await dlg.locator('.vz-hits [data-id="binary_sensor.melder_9"]').count()) === 1);
+
+  // Reiter kleben oben, auch ganz nach unten gerollt
+  await dlg.locator(".vz-db").evaluate((el) => { el.scrollTop = 9999; });
+  const bar = dlg.locator('[role="tablist"]');
+  const gap = await dlg.locator(".vz-db").evaluate((el) => Math.round(el.querySelector('[role="tablist"]').getBoundingClientRect().top - el.getBoundingClientRect().top));
+  check(`${where}: Reiter kleben oben`, gap >= 0 && gap <= 8, String(gap));
+  // Kapsel gleitet wie in Alarmageddon: 0.46 s mit Nachschwingen
+  const pill = () => bar.evaluate((el) => new DOMMatrix(getComputedStyle(el.querySelector(".vz-pill")).transform).m41);
+  const [start, style] = [await pill(), await bar.locator(".vz-pill").evaluate((el) => getComputedStyle(el).transition)];
+  check(`${where}: Kapsel mit den Werten von Alarmageddon`, style.includes("transform 0.46s cubic-bezier(0.3, 1.35, 0.5, 1)"), style);
+  const way = await bar.evaluate(async (el) => {
+    const seen = [], x = () => new DOMMatrix(getComputedStyle(el.querySelector(".vz-pill")).transform).m41;
+    el.querySelector('[data-tab="look"]').click();
+    for (const t0 = performance.now(); performance.now() - t0 < 600;) { seen.push(x()); await new Promise(requestAnimationFrame); }
+    return seen;
+  });
+  check(`${where}: Kapsel gleitet und schwingt nach`, way.some((x) => x > 10 && x < start - 10) && Math.min(...way) < way.at(-1) - 0.5 && Math.abs(way.at(-1) - 3) < 1, `${start} ${way.map(Math.round).join()}`);
+  const stuck = await dlg.locator(".vz-db").evaluate((el) => Math.round(el.querySelector('[role="tablist"]').getBoundingClientRect().top - el.getBoundingClientRect().top));
+  // Vorschau nur unter "Anzeige", zuunterst; die Leiste links und nicht breiter als bisher
+  const [last, wide] = await dlg.evaluate((el) => [!!el.querySelector(".vz-pane > :last-child .vz-tile"), Math.round(el.querySelector('[role="tablist"]').offsetWidth)]);
+  check(`${where}: Vorschau zuunterst, Leiste höchstens 540 px`, last && wide <= 540, `${last} ${wide}`);
+  await dlg.locator('[data-tab="live"]').click();
+  check(`${where}: keine Vorschau in den anderen Reitern`, !(await dlg.locator(".vz-tile").count()));
+  await dlg.locator('[data-tab="look"]').click();
+  check(`${where}: Wechsel lässt die Leiste stehen`, stuck === gap, `${gap} ${stuck}`);
+  if (mobile) {
+    // Den gewählten Reiter mit dem Finger auf den dritten ziehen
+    await bar.evaluate((el) => {
+      const on = el.querySelector('[aria-selected="true"]'), to = el.querySelector('[data-tab="push"]');
+      const [a, b] = [on, to].map((x) => x.getBoundingClientRect());
+      const fire = (type, x, y = a.top + 20) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerId: 7, pointerType: "touch", clientX: x, clientY: y }));
+      fire("pointerdown", a.left + 20);
+      for (let i = 1; i <= 6; i += 1) fire("pointermove", a.left + 20 + ((b.left - a.left) * i) / 6);
+      fire("pointerup", b.left + 20);
+    });
+    check(`${where}: Kapsel mit dem Finger gezogen`, (await bar.locator('[aria-selected="true"]').getAttribute("data-tab")) === "push");
+  }
+  await bar.locator('[data-tab="push"]').click();
   await dlg.locator('[aria-label="Erinnern: mehr"]').click();
   await dlg.locator('[data-key="quiet"]').click();
   await dlg.locator('[aria-label="Ruhe von"]').fill("21:30");
@@ -116,7 +189,7 @@ for (const mobile of devices) {
   await dlg.getByText("Speichern", { exact: true }).click();
   await dlg.waitFor({ state: "detached" });
   const { options } = (await calls(p.page, "save_device")).at(-1);
-  const want = { kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], remind: true, remind_minutes: 35, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna"], live_style: "time", live_keep: "ack", paused: false };
+  const want = { name: "Spüler oben", kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], remind: true, remind_minutes: 35, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna"], live_style: "time", live_keep: "ack", paused: false };
   check(`${where}: alles gespeichert`, JSON.stringify(options) === JSON.stringify(want), JSON.stringify(options));
 
   await gear(1);

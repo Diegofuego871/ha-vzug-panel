@@ -62,6 +62,8 @@ VISITS = vol.All([vol.All(str, cv.entity_id, cv.entity_domain(list(VISIT_DOMAINS
 
 DEVICE = vol.Schema(
     {
+        # Anzeigename für Panel und Meldungen; leer heisst: der Name aus Home Assistant
+        vol.Optional("name", default=""): vol.All(str, vol.Strip, vol.Length(max=60)),
         vol.Optional("kind", default="auto"): vol.In(("auto", "wash", "dry", "dish", "other")),
         vol.Optional("animation", default=True): bool,
         vol.Optional("show_end", default=True): bool,
