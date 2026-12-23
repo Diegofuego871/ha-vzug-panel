@@ -130,13 +130,25 @@ class Notifier:
         chosen = (options or self.settings.device(machine.id))["kind"]
         return machine.kind if chosen == "auto" else chosen
 
-    def done_message(self, machine: Machine, cycle: dict[str, Any]) -> str:
-        parts = [cycle["program"] or ""]
+    def done_message(self, machine: Machine, cycle: dict[str, Any], options: dict[str, Any] | None = None) -> str:
+        options = options or self.settings.device(machine.id)
+        start, end = parse(cycle["start"]) if cycle["start_known"] else None, parse(cycle["finished"])
+        found = {"program": cycle["program"], "time": text(self.hass, "clock", time=dt_util.as_local(end).strftime("%H:%M")) if end else None}
+        if start and end and end > start:
+            hours, minutes = divmod(max(1, round((end - start).total_seconds() / 60)), 60)
+            found["duration"] = text(self.hass, "hours", h=hours, m=minutes)
         if cycle["noted"]:  # sonst gehörte der Verbrauch noch zum vorigen Programm
-            parts += [f"{decimal(self.hass, cycle['energy'])} kWh" if cycle["energy"] else "", f"{decimal(self.hass, cycle['water'])} l" if cycle["water"] else ""]
-        details = ", ".join(part for part in parts if part)
-        first = text(self.hass, f"done_{self.kind(machine)}")
-        return f"{first} {details}." if details else first
+            found |= {key: f"{decimal(self.hass, cycle[key])} {unit}" for key, unit in (("energy", "kWh"), ("water", "l")) if cycle[key]}
+        details = ", ".join(found[key] for key in options["push_details"] if found.get(key))
+        first = text(self.hass, f"done_{self.kind(machine, options)}")
+        return f"{first} {details.removesuffix('.')}." if details else first
+
+    def test_message(self, machine: Machine, options: dict[str, Any]) -> str:
+        """Fertig-Meldung mit den gewählten Details: letzter Verbrauch, sonst erfundene Werte."""
+        cycle, now = self.tracker.cycles[machine.id], dt_util.utcnow()
+        water = cycle["water"] or (None if self.kind(machine, options) == "dry" else "46")
+        sample = {**new_cycle(), "program": cycle["last_program"] or text(self.hass, "test_program"), "start": (now - timedelta(minutes=112)).isoformat(), "start_known": True, "finished": now.isoformat(), "noted": True, "energy": cycle["energy"] or "0.5", "water": water}
+        return f"{text(self.hass, 'test_program')}: {self.done_message(machine, sample, options)}"
 
     def symbol(self, machine: Machine, options: dict[str, Any]) -> str:
         return ICONS[self.kind(machine, options)] if options["symbol"] == "auto" else f"mdi:{options['symbol']}"

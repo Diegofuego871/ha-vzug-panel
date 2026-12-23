@@ -65,6 +65,9 @@ VISITS = vol.All([vol.All(str, cv.entity_id, cv.entity_domain(list(VISIT_DOMAINS
 MINUTES = vol.All(int, vol.Range(1, 720))
 TIMES = vol.All(int, vol.Range(1, 100))
 
+# Details der Fertig-Meldung; ihre Reihenfolge in den Einstellungen ist jene in der Meldung. Dieselben in DETAILS in settings-dialog.js (Test)
+DETAILS = ("program", "duration", "time", "energy", "water")
+
 DEVICE = vol.Schema(
     {
         # Anzeigename für Panel und Meldungen; leer heisst: der Name aus Home Assistant
@@ -77,6 +80,7 @@ DEVICE = vol.Schema(
         vol.Optional("symbol", default="auto"): vol.In(("auto", *SYMBOLS)),
         vol.Optional("push", default=False): bool,
         vol.Optional("recipients", default=list): NOTIFIES,
+        vol.Optional("push_details", default=["program", "energy", "water"]): vol.All([vol.In(DETAILS)], vol.Unique()),
         vol.Optional("remind", default=False): bool,
         vol.Optional("remind_minutes", default=30): MINUTES,
         vol.Optional("remind_times", default=3): TIMES,

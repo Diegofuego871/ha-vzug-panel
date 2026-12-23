@@ -80,6 +80,15 @@ b { font-weight: 600; }
 .vz-syms button { height: 52px; padding: 0; border: 1px solid var(--vz-line); border-radius: 14px; display: grid; place-items: center; background: none; }
 .vz-syms button[aria-checked="true"] { border-color: transparent; background: var(--c); color: #fff; }
 .vz-pair { display: flex; flex-wrap: wrap; column-gap: 36px; }
+.vz-details { position: relative; display: grid; gap: 8px; }
+.vz-detail { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; border: 1px solid var(--vz-line); border-radius: 14px; background: var(--vz-card); }
+.vz-detail .vz-tx { flex: 1; min-width: 0; }
+.vz-detail.vz-off > :is(.vz-tx, .vz-grip) { opacity: .55; }
+.vz-detail.vz-lift { position: relative; z-index: 3; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.vz-details.vz-sorting::before { border-radius: 14px; }
+.vz-note { display: flex; align-items: flex-start; gap: 12px; max-width: 460px; margin-top: 14px; padding: 14px; border-radius: 20px; background: color-mix(in srgb, var(--vz-text) 7%, var(--vz-card)); overflow-wrap: anywhere; }
+.vz-note .vz-tx > * { display: block; }
+.vz-noteicon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--c); color: #fff; }
 .vz-dev { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; }
 .vz-dev > .vz-tx > b { font-weight: 500; }
 .vz-dev + .vz-dev, .vz-dev + div > .vz-dev:first-child { border-top: 1px solid var(--vz-line); }

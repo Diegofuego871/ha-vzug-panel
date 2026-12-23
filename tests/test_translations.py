@@ -119,14 +119,14 @@ def test_panel_strings_complete() -> None:
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js fehlt")
 def test_panel_uses_only_known_strings() -> None:
     """Jeder im Panel benutzte Schlüssel hat einen Text, auch die aus Werten des Servers zusammengesetzten; keiner bleibt übrig."""
-    from custom_components.vzug_panel.settings import ACTIONS, CONDITIONS, EVENTS, STEPS, SYMBOLS
+    from custom_components.vzug_panel.settings import ACTIONS, CONDITIONS, DETAILS, EVENTS, STEPS, SYMBOLS
     from custom_components.vzug_panel.sounds import SOUNDS
 
     script = "import(process.argv[1]).then(({ STRINGS }) => console.log(JSON.stringify(Object.keys(STRINGS.en))))"
     known = set(json.loads(subprocess.run(["node", "-e", script, (INTEGRATION / "panel" / "strings.js").as_uri()], capture_output=True, text=True, check=True).stdout))
     built = {f"sound_{name}" for name in SOUNDS} | {f"event_{name}" for name in EVENTS} | {f"domain_{name}" for name in ACTIONS}
     built |= {f"service_{name}" for services in ACTIONS.values() for name in services}
-    built |= {f"symbol_{name}" for name in SYMBOLS}
+    built |= {f"symbol_{name}" for name in SYMBOLS} | {f"detail_{name}" for name in DETAILS} | {f"done_{name}" for name in ("wash", "dry", "dish", "other")}
     built |= {f"{prefix}_{name}" for prefix in ("quiet", "quietSummary") for name in ("end", "start", "for")} | {"step_group", "step_group_text"}
     for prefix, names in (("step", STEPS), ("cond", CONDITIONS)):
         built |= {f"{prefix}_{name}" for name in names} | {f"{prefix}_{name}_text" for name in names}
@@ -146,10 +146,11 @@ def test_panel_uses_only_known_strings() -> None:
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js fehlt")
 def test_symbols_same_in_panel() -> None:
     """Zur Wahl steht im Panel genau, was der Server annimmt, und jedes Symbol hat seine Zeichnung."""
-    from custom_components.vzug_panel.settings import SYMBOLS
+    from custom_components.vzug_panel.settings import DETAILS, SYMBOLS
 
     code = (INTEGRATION / "panel" / "settings-dialog.js").read_text(encoding="utf-8")
     assert tuple(re.findall(r'"([\w-]+)"', re.search(r"SYMBOLS = \[(.*?)\]", code, re.DOTALL)[1])) == SYMBOLS
+    assert tuple(re.findall(r'"(\w+)"', re.search(r"DETAILS = \[(.*?)\]", code)[1])) == DETAILS
     script = "import(process.argv[1]).then(({ ICONS }) => console.log(JSON.stringify(Object.keys(ICONS))))"
     icons = json.loads(subprocess.run(["node", "-e", script, (INTEGRATION / "panel" / "icons.js").as_uri()], capture_output=True, text=True, check=True).stdout)
     assert set(SYMBOLS) <= set(icons)

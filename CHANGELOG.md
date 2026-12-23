@@ -6,6 +6,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Push message: you can choose what the finished message contains and in which order: programme, duration, time of the end, electricity and water. This also applies to routines without their own text. By default it stays with programme, electricity and water. "Send test" shows the message with these details.
 - Routines: the group "Repeat". The steps in it run once and then again after each interval, at most as often as chosen and only while its conditions are met. "Unloaded" ends it. Steps can be dragged into the group and out of it.
 - Routines: the condition "Nobody there". Motion sensors and doors stayed quiet, either since the end of the programme or for a chosen time.
 - Routines: with the condition "State" you can choose how long the value must have applied.

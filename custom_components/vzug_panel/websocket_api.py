@@ -174,9 +174,9 @@ async def ws_test_step(hass: HomeAssistant, connection: Connection, msg: Msg) ->
 async def ws_test_push(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
     if (manager := _manager(hass, connection, msg)) is None:
         return
-    # Mit dem Entwurf statt dem gespeicherten Stand: Farbe, Art und Restlaufzeiten so, wie sie gerade eingestellt sind
+    # Mit dem Entwurf statt dem gespeicherten Stand: Farbe, Art, Details und Restlaufzeiten so, wie sie gerade eingestellt sind
     notifier, machine, options = manager.notifier, manager.tracker.machines[msg["device_id"]], msg["options"]
-    payload = notifier.push_payload(machine, notifier.with_others(machine, text(hass, "test"), options), buttons=False, options=options)
+    payload = notifier.push_payload(machine, notifier.with_others(machine, notifier.test_message(machine, options), options), buttons=False, options=options)
     if await async_send(hass, msg["options"]["recipients"], payload):
         connection.send_result(msg["id"])
     else:

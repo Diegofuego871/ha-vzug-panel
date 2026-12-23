@@ -1,6 +1,6 @@
 // Einstellungen einer Maschine: vier Reiter, die Vorschau nur unter "Anzeige" und dort zuunterst (Wunsch des Nutzers).
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, symbolOf }, { routineList }] = await Promise.all(["ui", "tiles", "routines"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, symbolOf, timeText }, { routineList }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 // Dieselben wie SYMBOLS in settings.py (Test)
@@ -8,6 +8,8 @@ export const SYMBOLS = [
   "washing-machine", "tumble-dryer", "dishwasher", "stove", "microwave", "toaster-oven", "pot-steam", "fridge", "coffee-maker", "fan",
   "tshirt-crew", "hanger", "basket", "iron", "shoe-sneaker", "water", "spray-bottle", "silverware-fork-knife", "glass-wine", "snowflake",
 ];
+// Dieselben wie DETAILS in settings.py (Test)
+export const DETAILS = ["program", "duration", "time", "energy", "water"];
 const KINDS = ["wash", "dry", "dish", "other"];
 
 export async function openSettings(ctx, deviceId) {
@@ -73,6 +75,35 @@ export async function openSettings(ctx, deviceId) {
     return section(t("symbol"), h("div", { class: "vz-symnow" }, now, change, auto), name);
   };
 
+  // Was in der Fertig-Meldung steht und in welcher Reihenfolge, mit Vorschau. Gilt auch für Routinen, darum neben dem Schalter der Pushmeldung statt darin
+  const detailsPart = () => {
+    const now = device();
+    const ended = timeText(ctx, new Date().toISOString());
+    const water = now.water || (kind() === "dry" ? null : "46");
+    const sample = { program: now.last_program || now.program || t("demoProgram"), duration: `1:52 ${t("hours")}`, time: t("clockTime", { time: ended }), energy: `${ctx.number(now.energy || "0.5")} kWh`, water: water && `${ctx.number(water)} l` };
+    const said = h("span");
+    const look = h("span", { class: "vz-noteicon", style: `--c:${draft.color}` }, icon(symbolOf(draft, kind()), 22));
+    const show = () => {
+      const details = draft.push_details.map((id) => sample[id]).filter(Boolean).join(", ").replace(/\.$/, "");
+      said.textContent = [t(`done_${kind()}`), details && `${details}.`].filter(Boolean).join(" ");
+    };
+    const list = h("div", { class: "vz-details" });
+    const store = () => { draft.push_details = [...list.children].filter((el) => !el.classList.contains("vz-off")).map((el) => el.dataset.id); show(); };
+    let sort;
+    const sorting = () => (sort ??= sorter(dialog.content, store));
+    list.append(...[...draft.push_details, ...DETAILS.filter((id) => !draft.push_details.includes(id))].map((id) => {
+      const name = t(`detail_${id}`);
+      const el = h("div", { class: `vz-detail${draft.push_details.includes(id) ? "" : " vz-off"}`, "data-id": id },
+        h("button", { type: "button", class: "vz-grip", "aria-label": t("moveOf", { name }), "data-key": `detail:${id}`, onpointerdown: (e) => sorting().grab(e, el), onkeydown: (e) => sorting().key(e, el) }, icon("drag", 22)),
+        h("div", { class: "vz-tx" }, h("b", {}, name), h("span", { class: "vz-sub" }, sample[id] || t("detailMissing"))),
+        toggle(name, draft.push_details.includes(id), (on) => { el.classList.toggle("vz-off", !on); store(); }, { "data-key": `show:${id}` }));
+      return el;
+    }));
+    show();
+    return section(t("details"), h("p", { class: "vz-sub vz-why" }, t("detailsText")), list,
+      h("div", { class: "vz-note", role: "status", "aria-label": t("preview") }, look, h("div", { class: "vz-tx" }, h("b", {}, shownName()), said)));
+  };
+
   // Restlaufzeit anderer Geräte: alle, sonst ein Schalter je Gerät. Mit nur einem Gerät gibt es nichts einzustellen.
   const othersPart = () => {
     const others = ctx.data().devices.filter((d) => d.id !== deviceId);
@@ -112,7 +143,7 @@ export async function openSettings(ctx, deviceId) {
           section(t("atMost"), stepper(t, { label: t("atMost"), value: draft.remind_times, min: 1, max: 100, unit: "×", onChange: set("remind_times") }))),
           visitPicker(t, choices.visits, draft.remind_unless, set("remind_unless"))), "#d97706"),
         row("quiet", "moon", h("div", { class: "vz-times" }, time("quiet_from"), h("span", {}, "–"), time("quiet_to")), "#6366f1"));
-      return [row("push", "bell", targets, "#2563eb"), othersPart()].filter(Boolean);
+      return [row("push", "bell", targets, "#2563eb"), detailsPart(), othersPart()].filter(Boolean);
     },
     live: () => {
       const test = button(t("testLive"), { iconName: "play", onclick: () => (draft.live_recipients.length

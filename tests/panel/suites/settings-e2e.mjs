@@ -160,6 +160,36 @@ for (const mobile of devices) {
   await dlg.locator('[aria-label="Ruhe von"]').blur();
   // Zeitfelder im 12-Stunden-Format brauchen am meisten Platz
   check(`${where}: Zeitfeld zeigt die ganze Zeit`, (await dlg.locator('[aria-label="Ruhe von"]').evaluate((el) => el.clientWidth)) >= 148);
+  // Inhalt der Meldung: ein- und ausschalten, ziehen, Pfeiltasten; die Vorschau folgt
+  const note = () => dlg.locator(".vz-note .vz-tx span").textContent();
+  const detail = (id) => dlg.locator(`[data-key="detail:${id}"]`);
+  check(`${where}: Meldung ab Werk`, (await note()) === "Fertig. Automatik, 0,8 kWh, 14 l.", await note());
+  await dlg.locator('[data-key="show:energy"]').click();
+  await dlg.locator('[data-key="show:duration"]').click();
+  check(`${where}: Details umgeschaltet`, (await note()) === "Fertig. Automatik, 14 l, 1:52 Std.", await note());
+  await dlg.locator(".vz-details").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const [from, to] = [await detail("water").boundingBox(), await detail("program").boundingBox()];
+  await p.page.mouse.move(from.x + 16, from.y + 22);
+  await p.page.mouse.down();
+  await p.page.mouse.move(from.x + 16, (from.y + to.y) / 2, { steps: 5 });
+  await p.page.mouse.move(from.x + 16, to.y + 8, { steps: 5 });
+  await p.page.screenshot({ path: `${outDir}settings-details-ziehen-${mobile ? "mobile" : "desktop"}.png` });
+  await p.page.mouse.up();
+  check(`${where}: Details gezogen`, (await note()) === "Fertig. 14 l, Automatik, 1:52 Std.", await note());
+  await detail("water").press("ArrowDown");
+  check(`${where}: Details mit der Tastatur`, (await note()) === "Fertig. Automatik, 14 l, 1:52 Std." && (await detail("water").evaluate((el) => el.getRootNode().activeElement === el)), await note());
+  await detail("water").press("ArrowUp");
+  // Erst messen, wenn die Zeilen fertig geglitten sind
+  await dlg.locator(".vz-details").evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  const again = await detail("water").boundingBox();
+  await p.page.mouse.move(again.x + 16, again.y + 22);
+  await p.page.mouse.down();
+  await p.page.mouse.move(again.x + 16, again.y + 110, { steps: 6 });
+  const lifted = await dlg.locator(".vz-detail.vz-lift").count();
+  await p.page.keyboard.press("Escape");
+  await p.page.mouse.up();
+  check(`${where}: Escape bricht nur das Ziehen ab`, lifted === 1 && (await p.frame.locator("dialog[open]").count()) === 1 && (await note()) === "Fertig. 14 l, Automatik, 1:52 Std.", `${lifted} ${await note()}`);
+  await layout("details");
   const other = (id) => dlg.locator(`[data-key="others:${id}"]`);
   await dlg.locator('[data-key="others"]').click();
   check(`${where}: Restlaufzeit gilt zuerst für alle`, (await dlg.locator('[data-key="others_all"]').getAttribute("aria-checked")) === "true" && !(await other("d1").isVisible()));
@@ -201,7 +231,7 @@ for (const mobile of devices) {
   await dlg.getByText("Speichern", { exact: true }).click();
   await dlg.waitFor({ state: "detached" });
   const { options } = (await calls(p.page, "save_device")).at(-1);
-  const want = { name: "Spüler oben", kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], remind: true, remind_minutes: 35, remind_times: 5, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna", "notify.familie"], live_style: "time", live_keep: "ack", live_minutes: 2, paused: false };
+  const want = { name: "Spüler oben", kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], push_details: ["water", "program", "duration"], remind: true, remind_minutes: 35, remind_times: 5, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna", "notify.familie"], live_style: "time", live_keep: "ack", live_minutes: 2, paused: false };
   check(`${where}: alles gespeichert`, JSON.stringify(options) === JSON.stringify(want), JSON.stringify(options));
 
   await gear(1);

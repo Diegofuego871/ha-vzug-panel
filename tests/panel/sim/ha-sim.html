@@ -23,7 +23,7 @@
   window.__case = params.get("case") || "devices";
   window.__menu = 0;
   const at = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
-  const OPTIONS = { name: "", kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", symbol: "auto", push: false, recipients: [], remind: false, remind_minutes: 30, remind_times: 3, remind_unless: [], quiet: false,
+  const OPTIONS = { name: "", kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", symbol: "auto", push: false, recipients: [], push_details: ["program", "energy", "water"], remind: false, remind_minutes: 30, remind_times: 3, remind_unless: [], quiet: false,
     quiet_from: "22:00", quiet_to: "07:00", others: false, others_all: true, others_devices: [], live: false, live_recipients: [], live_style: "bar", live_keep: "for", live_minutes: 10, paused: false };
   const base = { area: "Waschküche", area_id: "waschkueche", sw_version: null, reachable: true, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null };
   const devices = [

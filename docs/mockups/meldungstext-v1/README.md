@@ -2,7 +2,7 @@
 
 Stand 2026-12-23, alle Daten erfunden, gezeichnet mit den echten Bausteinen des Panels. Desktop hell, Telefon dunkel (390 × 844).
 
-Wunsch des Nutzers: wählen können, welche Details in der Pushmeldung stehen, etwa der Wasserverbrauch. Noch nicht entschieden.
+Wunsch des Nutzers: wählen können, welche Details in der Pushmeldung stehen, etwa der Wasserverbrauch. **Entscheid des Nutzers 2026-12-23: B.** Gebaut in 0.6.0.
 
 | Variante | Empfehlung |
 |---|---|

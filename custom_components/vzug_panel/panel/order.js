@@ -1,4 +1,4 @@
-// Kacheln innerhalb ihres Bereichs ordnen: mit Finger, Maus oder Pfeiltasten am Griff.
+// Kacheln innerhalb ihres Bereichs und Details der Meldung ordnen: mit Finger, Maus oder Pfeiltasten am Griff.
 // Umgehängt werden nur die anderen Kacheln: die gezogene verlöre sonst den Finger und den Fokus.
 const EDGE = 70;
 
@@ -81,7 +81,13 @@ export function sorter(scroller, onDrop) {
       const move = (e) => { active.point = { x: e.clientX, y: e.clientY }; draw(); };
       const drop = () => end(false);
       const cancel = () => end(true);
-      const escape = (e) => { if (e.key === "Escape") end(true); };
+      const escape = (e) => {
+        if (e.key !== "Escape") return;
+        // In einem Fenster bricht Escape nur das Ziehen ab
+        e.preventDefault();
+        e.stopPropagation();
+        end(true);
+      };
       grip.focus({ preventScroll: true });
       grip.setPointerCapture(event.pointerId);
       const events = [["pointermove", move], ["pointerup", drop], ["pointercancel", cancel], ["keydown", escape]];

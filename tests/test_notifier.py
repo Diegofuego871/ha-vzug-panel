@@ -64,6 +64,37 @@ async def test_push(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     assert data["url"] == data["clickAction"] == "/vzug-panel" and len(data["tag"]) <= 64 and len(data["actions"]) == 2
 
 
+@pytest.mark.parametrize(("details", "message"), [
+    (None, "Die Wäsche ist fertig. 40°C Buntwäsche, 0.4 kWh, 102 l."),
+    (["water", "duration", "program"], "Die Wäsche ist fertig. 102 l, 0:10 Std., 40°C Buntwäsche."),
+    (["program", "duration"], "Die Wäsche ist fertig. 40°C Buntwäsche, 0:10 Std."),
+    (["time"], "Die Wäsche ist fertig. 09:10 Uhr."),
+    ([], "Die Wäsche ist fertig."),
+])
+async def test_chosen_details(hass: HomeAssistant, washer: Appliance, freezer, details: list[str] | None, message: str) -> None:
+    """Welche Details in der Meldung stehen und in welcher Reihenfolge, auch in einer Routine ohne eigenen Text."""
+    values = {} if details is None else {"push_details": details}
+    await options(hass, washer, push=True, recipients=[PHONE], **values)
+    ben = record(hass, "notify", "familie")
+    await hass.data[DATA_MANAGER].settings.async_save_routine(ROUTINE({"name": "x", "device_id": washer.id, "event": "done", "steps": [{"type": "push", "targets": ["notify.familie"]}]}), 0)
+    await finish(hass, washer, freezer)
+    assert shown(washer) == [message] == [call["message"] for call in ben]
+
+
+async def test_missing_details_are_left_out(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Ohne beobachteten Beginn keine Dauer, ohne Meldung des Geräts kein Verbrauch: der wäre jener des vorigen Programms."""
+    await options(hass, washer, push=True, recipients=[PHONE], push_details=["duration", "energy", "water", "program"])
+    await washer.run(10)
+    washer.cycle["start_known"] = False
+    await advance(hass, freezer, 600)
+    await washer.standby()
+    await advance(hass, freezer, 180)
+    assert shown(washer) == ["Die Wäsche ist fertig. 40°C Buntwäsche."]
+    for bad in (["cost"], ["water", "water"], "water"):
+        with pytest.raises(vol.Invalid):
+            DEVICE({"push_details": bad})
+
+
 async def test_own_name(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     """Der Anzeigename steht in jeder Meldung, auch im Test mit dem Entwurf. Home Assistant behält seinen."""
     await options(hass, washer, name=" Waschturm unten ", push=True, recipients=[PHONE], live=True, live_recipients=[PHONE], live_keep="0")

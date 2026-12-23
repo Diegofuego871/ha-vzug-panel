@@ -6,6 +6,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 ### Hinzugefügt
 
+- Pushmeldung: Wählbar ist, was in der Fertig-Meldung steht und in welcher Reihenfolge: Programm, Dauer, Uhrzeit des Endes, Strom und Wasser. Das gilt auch für Routinen ohne eigenen Text. Ab Werk bleibt es bei Programm, Strom und Wasser. "Test senden" zeigt die Meldung mit diesen Angaben.
 - Routinen: die Gruppe "Wiederholen". Die Schritte darin laufen einmal und danach nach jedem Abstand nochmals, höchstens so oft wie gewählt und nur, solange ihre Bedingungen gelten. "Ausgeräumt" beendet sie. Schritte lassen sich in die Gruppe hinein- und wieder hinausziehen.
 - Routinen: die Bedingung "Niemand da". Bewegungsmelder und Türen blieben ruhig, entweder seit dem Programmende oder seit einer wählbaren Dauer.
 - Routinen: Bei der Bedingung "Zustand" lässt sich wählen, wie lange der Wert schon gelten muss.
