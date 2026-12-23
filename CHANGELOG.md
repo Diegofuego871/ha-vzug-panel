@@ -7,6 +7,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ### Changed
 
 - Routines: if a routine replaces the standard message of the appliance, the list says so in grey. The eye of the routine shows the skipped message and reminder in grey too.
+- Tab "Messages": a hint names every active routine of the appliance, and says whether it replaces the standard message, for which phones, or does not change it. Routines that send no push message never replace it.
 - Complete sequence: a skipped standard message now names the routines that replace it.
 
 ## [0.10.0] - 2026-12-23

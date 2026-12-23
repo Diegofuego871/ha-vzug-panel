@@ -7,6 +7,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 ### Geändert
 
 - Routinen: Ersetzt eine Routine die Standardmeldung des Geräts, steht das ausgegraut in der Liste. Auch das Auge der Routine zeigt die entfallende Meldung und Erinnerung ausgegraut.
+- Reiter "Meldungen": Ein Hinweis nennt jede aktive Routine des Geräts und sagt, ob und für welche Telefone sie die Standardmeldung ersetzt oder ob sie nichts daran ändert. Routinen ohne Pushmeldung ersetzen sie nie.
 - Gesamter Ablauf: Eine entfallende Standardmeldung nennt jetzt die Routinen, die sie ersetzen.
 
 ## [0.10.0] - 2026-12-23

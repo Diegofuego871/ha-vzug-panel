@@ -368,6 +368,21 @@ async def test_group_decides_for_its_phone(hass: HomeAssistant, washer: Applianc
     assert routines.decided(washer.id, "push") == routines.decided(washer.id, "remind") == routines.targets(washer.id) == {"notify.ben"}
 
 
+@pytest.mark.parametrize(("steps", "values"), [
+    ([LAMP], {}),
+    ([{"type": "group", "steps": [LAMP]}], {}),
+    ([PUSH], {"event": "start"}),
+    ([PUSH], {"event": "soon"}),
+    ([PUSH], {"event": "crease"}),
+    ([PUSH], {"enabled": False}),
+])
+async def test_never_silences_without_a_push_at_the_end(hass: HomeAssistant, washer: Appliance, steps: list[dict[str, Any]], values: dict[str, Any]) -> None:
+    """Nur eine eingeschaltete Fertig-Routine mit Pushmeldung ersetzt die allgemeine Meldung und Erinnerung."""
+    await routine(hass, washer, steps, **values)
+    routines = hass.data[DATA_MANAGER].routines
+    assert routines.decided(washer.id, "push") == routines.decided(washer.id, "remind") == set()
+
+
 # ----- Bedingung "X Minuten danach" -----
 
 async def run_after(hass: HomeAssistant, machine: Appliance, freezer, conditions: list[dict[str, Any]], during: Any = None, *, event: str = "done") -> list[float]:

@@ -1,6 +1,6 @@
 // Einstellungen einer Maschine: vier Reiter, die Vorschau nur unter "Anzeige" und dort zuunterst (Wunsch des Nutzers).
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf, timeText }, { routineList }, { openFlowAll }, { replaced }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "flow", "order"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf, timeText }, { routineList }, { openFlowAll }, { silenced }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "flow", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 // Dieselben wie SYMBOLS in settings.py (Test)
@@ -41,11 +41,13 @@ export async function openSettings(ctx, deviceId) {
     if (shown) preview.update(shown, draft, kind());
     dialog?.paintLook(lookOf(device(), t("settings"), draft, kind()));
   };
-  const set = (key) => (value) => { draft[key] = value; paint(); };
+  const set = (key) => (value) => { draft[key] = value; paint(); paintRules(); };
   const row = (key, iconName, extra, color) => toggleRow({ iconName, color, extra, title: t(`${key}Title`), text: t(`${key}Text`), value: draft[key], onChange: set(key), key });
   const time = (key) => h("input", { type: "time", class: "vz-input", required: true, "aria-label": t(key), value: draft[key], onchange: (e) => { if (e.target.value) set(key)(e.target.value.slice(0, 5)); else e.target.value = draft[key]; } });
 
   let redraw = () => {};
+  // Hinweis im Reiter "Meldungen", welche aktiven Routinen die Standardmeldung ersetzen
+  let paintRules = () => {};
   // Symbol: nur das gewählte, die Auswahl liegt hinter der Taste (Entscheid "Symbol B")
   const symbolPart = () => {
     const now = h("span", { class: "vz-sym vz-symbig" });
@@ -135,9 +137,18 @@ export async function openSettings(ctx, deviceId) {
     },
     push: () => {
       const test = button(t("testPush"), { iconName: "play", onclick: () => (draft.recipients.length ? ctx.busy(test, async () => { await ctx.call("test_push", { device_id: deviceId, options: draft }); toast(root, t("testSent")); }) : toast(root, t("needRecipient"), true)) });
-      // Für diese Telefone entscheidet eine Routine (gleiche Regel wie in routines.py)
-      const decided = [...new Set(ctx.data().routines.filter((r) => r.device_id === deviceId).flatMap((r) => replaced(r).push))];
-      const targets = h("div", {}, section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: draft.recipients, onChange: set("recipients") })), decided.length ? h("p", { class: "vz-sub vz-lead" }, t("routineDecides", { names: decided.map((id) => phones.find((p) => p.id === id)?.name || id).join(", ") })) : null,
+      const rules = h("div", { class: "vz-rules" });
+      paintRules = () => {
+        const active = ctx.data().routines.filter((r) => r.device_id === deviceId && r.enabled).map((r) => ({ name: `"${r.name}"`, ...silenced(r, draft) }));
+        const names = (ids) => ids.map((id) => phones.find((p) => p.id === id)?.name || id).join(", ");
+        const line = (iconName, text) => h("div", { class: "vz-check" }, icon(iconName, 18), h("span", {}, text));
+        const none = active.filter((r) => !r.push.length && !r.remind.length);
+        rules.replaceChildren(...[...active.flatMap((r) => [r.push.length > 0 && line("flow", t("ruleReplaces", { name: r.name, names: names(r.push) })), !r.push.length && r.remind.length > 0 && line("flow", t("ruleReminds", { name: r.name, names: names(r.remind) }))]),
+          none.length > 0 && line("check", t("ruleNone", { names: none.map((r) => r.name).join(", ") }))].filter(Boolean));
+      };
+      paintRules();
+      leave = ctx.onData(paintRules);
+      const targets = h("div", {}, rules, section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: draft.recipients, onChange: set("recipients") })),
         h("div", { class: "vz-actions" }, test),
         row("remind", "repeat", h("div", {}, h("div", { class: "vz-pair" },
           section(t("every"), minuteStepper(t, { label: t("every"), value: draft.remind_minutes, onChange: set("remind_minutes") })),
@@ -162,7 +173,7 @@ export async function openSettings(ctx, deviceId) {
 
   const pane = h("div", { class: "vz-pane" });
   let leave = () => {};
-  const show = (id) => { redraw = () => {}; leave(); leave = () => {}; pane.replaceChildren(...panes[id]()); if (dialog) dialog.content.scrollTop = 0; };
+  const show = (id) => { redraw = paintRules = () => {}; leave(); leave = () => {}; pane.replaceChildren(...panes[id]()); if (dialog) dialog.content.scrollTop = 0; };
   let dialog;
   show("look");
   const pause = button("", { iconName: "pause", extra: "vz-left", onclick: () => { draft.paused = !draft.paused; paintPause(); paint(); } });

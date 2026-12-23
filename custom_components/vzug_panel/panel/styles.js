@@ -139,6 +139,8 @@ b { font-weight: 600; }
 .vz-stops svg { flex: none; }
 .vz-stops > p { margin: 8px 0 0; }
 
+.vz-rules > :last-child { margin-bottom: 14px; }
+
 /* Eine Routine ersetzt die Standardmeldung: ausgegraut in der Liste */
 .vz-instead { display: flex; align-items: flex-start; gap: 6px; margin-top: 4px; color: var(--vz-muted); font-size: 13px; line-height: 1.35; }
 .vz-instead svg { flex: none; margin-top: 1px; opacity: .7; }

@@ -101,7 +101,25 @@ for (const mobile of devices) {
     return [...el.getRootNode().querySelectorAll(".vz-df button")].some((b) => { const r = b.getBoundingClientRect(); return r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top; });
   });
   check(`${where}: Hinweis verdeckt keinen Knopf`, !covered);
-  check(`${where}: Hinweis, dass eine Routine entscheidet`, (await dlg.getByText("entscheidet eine Routine").textContent()).startsWith("Für Ben"));
+  // Hinweis zu den aktiven Routinen: nur eine Fertig-Routine mit Pushmeldung ersetzt, und nur für gewählte Telefone
+  const rules = () => dlg.locator(".vz-rules").innerText().then((x) => x.replace(/\n+/g, "|"));
+  const given = await p.page.evaluate(() => window.__server.routines);
+  const make = (n, name, values) => ({ id: String(n).repeat(32), name, enabled: true, device_id: "d3", event: "done", minutes: 10, conditions: [], steps: [], ...values });
+  const tell = { type: "push", targets: ["notify.mobile_app_ben"], message: "" };
+  const lamp = { type: "action", entity_id: "light.kueche", service: "turn_on" };
+  const use = (list) => p.page.evaluate((r) => { const s = window.__server; s.routines = r; s.rev += 1; window.__publish(); }, list);
+  await use([make(1, "Licht", { steps: [lamp] }), make(2, "Bald <b>", { event: "soon", steps: [tell] }), make(3, "Aus", { enabled: false, steps: [tell] }), make(4, "Fremd", { device_id: "d1", steps: [tell] })]);
+  const none = 'Diese aktiven Routinen haben keinen Einfluss auf diese Meldung: "Licht", "Bald <b>"';
+  check(`${where}: Routine ohne Pushmeldung beim Ende ändert nichts und steht im Hinweis`, (await rules()) === none, await rules());
+  await use([make(1, "Licht", { steps: [lamp] }), make(2, "Geschirr", { steps: [tell] })]);
+  check(`${where}: Hinweis nennt die ersetzende Routine und das Telefon`, (await rules()) === 'Die Routine "Geschirr" ersetzt diese Meldung an Ben. Sie kommt dort nur, wenn die Routine sie sendet.|Diese aktiven Routinen haben keinen Einfluss auf diese Meldung: "Licht"', await rules());
+  await layout("hinweis");
+  await dlg.locator('[data-id="notify.mobile_app_ben"]').first().click();
+  check(`${where}: Hinweis folgt der Auswahl der Empfänger`, !(await rules()).includes("ersetzt"), await rules());
+  await dlg.locator('[data-id="notify.mobile_app_ben"]').first().click();
+  await use([]);
+  check(`${where}: ohne aktive Routine kein Hinweis`, (await rules()) === "", await rules());
+  await use(given);
   await dlg.locator('[data-key="remind"]').click();
   // Lange Auswahl: Gewähltes steigt aus der Liste nach oben und bleibt dort, auch beim Suchen und Rollen
   const picked = dlg.locator(".vz-chosen");

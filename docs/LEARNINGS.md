@@ -62,6 +62,7 @@ Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten 
 - `habluetooth` muss zur Version in `package_constraints.txt` passen, sonst bricht jeder Test ab.
 - `pytest-homeassistant` statt `pytest-homeassistant-custom-component`; die Versionsnummer ist die von Home Assistant.
 - `..` in einer Adresse beantwortet Home Assistant selbst mit 400, bevor die View sie sieht.
+- Zwei Seiten nie mit eigenen Uhrzeiten vergleichen: Wechselt zwischen dem Öffnen die Minute, scheitert der Test zufällig. Beiden dieselben Daten geben.
 
 ## Aus den Issues von Device Panel
 
