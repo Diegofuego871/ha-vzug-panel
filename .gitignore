@@ -229,3 +229,6 @@ tests/panel/output/
 # Mockups: Abhängigkeiten und gerenderte Zwischenstände
 docs/mockups/*/src/node_modules/
 docs/mockups/*/src/out/
+
+# Bewegte Entwürfe: gross und aus der Quelle neu zu zeichnen
+docs/mockups/**/*.gif
