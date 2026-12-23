@@ -2,7 +2,7 @@
 
 2026-12-23, Version 0.1.0, noch nicht veröffentlicht.
 
-**Fertig:** Einrichtung, Seitenpanel mit Geräteliste (Deutsch, Englisch), Sicherheitstests, Panel-Simulator, CI.
+**Fertig:** Einrichtung, Seitenpanel mit Geräteliste (Deutsch, Englisch), Sicherheitstests, Panel-Simulator, CI, Auswertung der Issues (LEARNINGS.md).
 
 **Nicht geprüft:** Lauf in einem echten Home Assistant, echte Geräte, Telefone.
 
@@ -10,5 +10,4 @@
 
 1. Entscheide aus [CONCEPT.md](CONCEPT.md) ("Offen") einholen
 2. Echte Werte einer laufenden Waschmaschine und eines Tumblers
-3. Issues auswerten
-4. Mockups: Kacheln, Einstellungen, Routinen, Meldungen
+3. Mockups: Kacheln, Einstellungen, Routinen, Meldungen

@@ -9,7 +9,7 @@ Nur `devices.py` kennt die Quell-Integration.
 
 - **Vorteil:** keine zweite Abfrage der Geräte (sie vertragen keine gleichzeitigen Anfragen), keine Zugangsdaten bei uns.
 - **Nachteil:** abhängig von den Entitäten der Quelle; das Ende eines Programms wird erst mit deren nächster Abfrage bekannt.
-- **Offen:** Empfehlung ist dieser Aufbau, die Alternative wäre ein eigener API-Client.
+- **Offen:** Empfehlung ist dieser Aufbau. Die Alternative wäre ein eigener API-Client; dagegen sprechen die vielen dort schon gelösten Verbindungsprobleme (Issues 110, 117, 146, 165, 169).
 
 ## Anmeldung und Sicherheit
 
@@ -35,6 +35,14 @@ Regeln für die geplanten Teile:
 - Ein Lauf (Start, Programm, "schon gemeldet") wird gespeichert und überlebt einen Neustart.
 - "Nicht erreichbar" ist nie "fertig". Läuft → nicht erreichbar → fertig wird einmal gemeldet, mit Höchstalter.
 - Nach einem Neustart wird nichts nachgemeldet, was schon gemeldet ist.
+- **"Fertig" erkennen, in dieser Reihenfolge:**
+  1. Neue Meldung in `last_notification` mit "beendet". Neu heisst: anderer `timestamp`. Der Text allein reicht nicht, er kann zweimal nacheinander gleich sein (Testdaten: "Programm Daunen dick beendet"). Sie wird auch im Standby jede Minute abgefragt, ohne die Maschine zu wecken.
+  2. Status "Auflockern" (Knitterschutz).
+  3. Rückfall: ein bestätigter Lauf geht in "standby" über und bleibt dort.
+- `program_end` treibt nur den Countdown, nie die Fertig-Meldung.
+- "Knitterschutz endet in 5 Minuten" ist kein Ende, aber ein guter eigener Auslöser.
+- Einschränkung: die Texte kommen vom Gerät in dessen Sprache. Bekannt sind nur deutsche; für andere bleibt der Rückfall.
+- Verzögerung: rund 30 bis 60 s über die Meldung. Ein von Hand gestarteter Lauf wird bis zu 5 Minuten später bemerkt.
 - **Offen:** echte Werte einer laufenden Maschine. In den Testdaten von hass-vzug sind alle Geräte im Ruhezustand.
 
 ## Panel
