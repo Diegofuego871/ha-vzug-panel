@@ -10,4 +10,4 @@
 
 1. Entscheide aus [CONCEPT.md](CONCEPT.md) ("Offen") einholen
 2. Echte Werte einer laufenden Waschmaschine und eines Tumblers
-3. Mockups: Kacheln, Einstellungen, Routinen, Meldungen
+3. Entscheid zu den Mockups (`mockups/grundlage-v1/`), danach umsetzen

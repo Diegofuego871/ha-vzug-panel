@@ -9,7 +9,7 @@ Nur `devices.py` kennt die Quell-Integration.
 
 - **Vorteil:** keine zweite Abfrage der Geräte (sie vertragen keine gleichzeitigen Anfragen), keine Zugangsdaten bei uns.
 - **Nachteil:** abhängig von den Entitäten der Quelle; das Ende eines Programms wird erst mit deren nächster Abfrage bekannt.
-- **Offen:** Empfehlung ist dieser Aufbau. Die Alternative wäre ein eigener API-Client; dagegen sprechen die vielen dort schon gelösten Verbindungsprobleme (Issues 110, 117, 146, 165, 169).
+- **Entscheid des Nutzers (2026-12-23):** dieser Aufbau, kein eigener API-Client. Gegen einen eigenen Client sprechen die vielen dort schon gelösten Verbindungsprobleme (Issues 110, 117, 146, 165, 169).
 
 ## Anmeldung und Sicherheit
 
