@@ -1,8 +1,8 @@
 // Einstellungen: Vorschau, Reiter, Speichern, Rückfrage vor dem Verwerfen, fehlende Empfänger, Fehler.
-import { calls, check, done, launch, open, outDir, overflow, tooSmall } from "../lib.mjs";
+import { calls, check, devices, done, launch, open, outDir, overflow, tooSmall } from "../lib.mjs";
 
 const browser = await launch();
-for (const mobile of [false, true]) {
+for (const mobile of devices) {
   const where = mobile ? "Handy" : "Desktop";
   const p = await open(browser, { mobile, theme: mobile ? "dark" : "light" });
   const dlg = p.frame.locator(".vz-dlg").first();

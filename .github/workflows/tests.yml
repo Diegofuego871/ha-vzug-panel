@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Ein neuer Stand auf demselben Zweig bricht den überholten Lauf ab und gibt seine Runner frei; auf "main" läuft jeder Stand zu Ende
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   python:
     name: Python (Home Assistant 2026.12)
@@ -32,11 +37,13 @@ jobs:
           python -m pip install uv==0.13.15
           uv pip install --system -r requirements_test.txt
 
-      - name: Pyflakes
-        run: python -m pyflakes custom_components/vzug_panel/*.py tests/*.py
-
-      - name: Tests
-        run: python -m pytest -q -n auto --cov=custom_components/vzug_panel --cov-report=term-missing
+      # Beides zugleich; der Schritt scheitert, wenn eines scheitert
+      - name: Pyflakes und Tests
+        run: |
+          python -m pyflakes custom_components/vzug_panel/*.py tests/*.py & flakes=$!
+          python -m pytest -q -n auto --dist worksteal --cov=custom_components/vzug_panel --cov-report=term-missing; tests=$?
+          wait $flakes && exit $tests
+        shell: bash
 
   panel:
     name: Panel (Playwright)
@@ -65,8 +72,8 @@ jobs:
       - name: Chromium
         timeout-minutes: 8
         run: |
-          npx playwright-core install chromium
-          node -e "const {chromium}=require('playwright-core');chromium.launch().then(b=>b.close())" || npx playwright-core install --with-deps chromium
+          npx playwright-core install --only-shell chromium
+          node -e "const {chromium}=require('playwright-core');chromium.launch().then(b=>b.close())" || npx playwright-core install --with-deps --only-shell chromium
 
       - name: Suiten
         run: node run.mjs

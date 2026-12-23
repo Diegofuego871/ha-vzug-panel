@@ -13,6 +13,19 @@ Quellen: Code und Dokumente von Alarmageddon, Device Panel und UniFi Dynamic. Da
 - Gleichzeitiges Speichern mit Revisionsnummer erkennen, sonst gewinnt still der letzte.
 - Lautstärke im `finally` zurückstellen. Enden zwei Maschinen zugleich, braucht jeder Lautsprecher eine Warteschlange. Der Zustand in Home Assistant hinkt nach: ein zweiter Ton direkt danach merkt sich sonst die Lautstärke des ersten. Ausgeschaltete nennen ihre Lautstärke oft nicht.
 
+## Prüfung bei HACS
+
+Was die Prüfer bei der Aufnahme unserer Integrationen beanstandet haben. Jeder Punkt hat hier einen Test in `tests/test_security.py`.
+
+| Projekt | Beanstandung | Hier |
+|---|---|---|
+| Alarmageddon 2.16.0 | Hochgeladene Töne liessen sich ohne Anmeldung herunterladen | Jeder Ton, auch die mitgelieferten, nur mit Anmeldung oder signierter, kurz gültiger Adresse |
+| Alarmageddon 2.16.0 | Suche nach Dateien und Programmen im Event-Loop | Dateien nur über `async_add_executor_job` |
+| Device Panel 2.112.1 | Zugriff auf Interna von HACS (`hass.data["hacs"]`), im Browser auf dessen Befehle | Andere Integrationen nur über Zustände, Dienste und Verzeichnisse |
+| UniFi Dynamic, Device Panel 2.100.0 | Entitäten einer anderen Integration aktiviert, deaktiviert und geschaltet | Von sich aus nie. Schalten nur in Routinen, was der Nutzer dort selbst auswählt |
+
+Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten von Anfang an eine Anmeldung. Hier gibt es keine eigenen Bilder. Kommen welche dazu, etwa in Pushmeldungen, gilt dieselbe Regel wie für Töne.
+
 ## Meldungen
 
 - Live-Aktivität und Fertig-Meldung getrennt: eigener Schalter, eigene Kennung (`tag`).

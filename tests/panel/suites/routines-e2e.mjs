@@ -1,8 +1,8 @@
 // Routinen: Liste, Editor, Schritte einfügen, ziehen, testen, Konflikt, Löschen.
-import { calls, check, done, launch, open, outDir, overflow, tooSmall } from "../lib.mjs";
+import { calls, check, devices, done, launch, open, outDir, overflow, tooSmall } from "../lib.mjs";
 
 const browser = await launch();
-for (const mobile of [false, true]) {
+for (const mobile of devices) {
   const where = mobile ? "Handy" : "Desktop";
   const p = await open(browser, { mobile, theme: mobile ? "dark" : "light" });
   const shot = async (name) => { await p.page.waitForTimeout(350); await p.page.screenshot({ path: `${outDir}routines-${name}-${mobile ? "mobile" : "desktop"}.png` }); };
@@ -102,6 +102,11 @@ for (const mobile of [false, true]) {
   check(`${where}: Liste geschlossen`, !(await p.frame.locator(".vz-dlg").count()));
   check(`${where}: keine Fehler in der Konsole`, !p.errors.length, p.errors.join("; "));
   await p.ctx.close();
+}
+// Der Rest hängt nicht am Gerät: er läuft nur beim Desktop
+if (!devices.includes(false)) {
+  await browser.close();
+  done();
 }
 const p = await open(browser, { routines: 0, lang: "en" });
 await p.frame.locator(".vz-routines").click();

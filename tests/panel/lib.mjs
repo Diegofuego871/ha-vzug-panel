@@ -12,6 +12,9 @@ export const launch = () => chromium.launch(process.env.CHROMIUM_PATH ? { execut
 const DESKTOP = { viewport: { width: 1400, height: 950 }, deviceScaleFactor: Number(process.env.PANEL_SCALE || 1) };
 const MOBILE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 
+// Welche Geräte diese Suite prüft (false Desktop, true Telefon): run.mjs startet beide nebeneinander, von Hand läuft beides
+export const devices = { desktop: [false], mobile: [true] }[process.env.PANEL_DEVICE] || [false, true];
+
 let failures = 0;
 export function check(name, ok, detail = "") {
   if (!ok) failures += 1;

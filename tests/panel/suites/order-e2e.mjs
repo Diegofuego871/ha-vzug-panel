@@ -1,8 +1,8 @@
 // Bereiche als Rahmen, Ordnen innerhalb eines Bereichs: Maus, Finger, Pfeiltasten, Fehler, Abbruch.
-import { calls, check, done, launch, open, outDir, overflow, tooSmall } from "../lib.mjs";
+import { calls, check, devices, done, launch, open, outDir, overflow, tooSmall } from "../lib.mjs";
 
 const browser = await launch();
-for (const mobile of [false, true]) {
+for (const mobile of devices) {
   const where = mobile ? "Handy" : "Desktop";
   const p = await open(browser, { mobile, theme: mobile ? "dark" : "light" });
   const frames = p.frame.locator(".vz-frame");

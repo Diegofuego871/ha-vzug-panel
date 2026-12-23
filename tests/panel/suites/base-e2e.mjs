@@ -1,8 +1,8 @@
 // Kacheln: Zustände, Trommel, Nachführen, Leerzustände, Fehler, Sprache, Design; Desktop und Handy.
-import { calls, check, done, launch, open, outDir, overflow, tooSmall } from "../lib.mjs";
+import { calls, check, devices, done, launch, open, outDir, overflow, tooSmall } from "../lib.mjs";
 
 const browser = await launch();
-for (const mobile of [false, true]) {
+for (const mobile of devices) {
   const where = mobile ? "Handy" : "Desktop";
   const p = await open(browser, { mobile, theme: mobile ? "dark" : "light" });
   const tile = (n) => p.frame.locator(".vz-tile").nth(n);
@@ -49,6 +49,11 @@ for (const mobile of [false, true]) {
   await p.ctx.close();
 }
 
+// Der Rest hängt nicht am Gerät: er läuft nur beim Desktop
+if (!devices.includes(false)) {
+  await browser.close();
+  done();
+}
 for (const [data, lang, title] of [["nodevices", "de-CH", "Noch kein Gerät"], ["nodevices", "en", "No appliance yet"], ["nodevices", "fr", "No appliance yet"]]) {
   const p = await open(browser, { data, lang });
   check(`${data} (${lang})`, (await p.frame.locator(".vz-empty h2").textContent()) === title);

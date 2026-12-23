@@ -3,21 +3,29 @@ Zusagen zur Anmeldung, vollständig statt am Beispiel (Vorbild: Alarmageddon).
 
 - Jeder WebSocket-Befehl verlangt einen Administrator; ein neuer Befehl ohne Eintrag in COMMANDS lässt die Tests scheitern.
 - Ohne Anmeldung erreichbar ist nur der Quelltext des Panels, nie Daten des Nutzers.
+- Was HACS bei der Aufnahme von Alarmageddon, Device Panel und UniFi Dynamic beanstandet hat, kommt hier nie vor: Dateien ohne Anmeldung,
+  Dateizugriffe im Event-Loop, Zugriff auf Interna anderer Integrationen, Eingriffe in deren Geräte und Entitäten.
 - Zugangsdaten der V-ZUG-Geräte stehen nur im Konfigurationseintrag von Home Assistant, nie im Panel, in Zuständen oder im Log.
 """
 
 from __future__ import annotations
 
+import builtins
 import json
 import logging
+import os
 from pathlib import Path
 import re
+import sys
+import threading
 
 import pytest
 from homeassistant.components.websocket_api import DOMAIN as WS_DOMAIN
 from homeassistant.core import HomeAssistant
 
-from .common import Appliance
+from custom_components.vzug_panel.const import DATA_MANAGER
+
+from .common import Appliance, record
 
 INTEGRATION = Path(__file__).resolve().parents[1] / "custom_components" / "vzug_panel"
 
@@ -54,6 +62,77 @@ def test_only_the_panel_source_is_public() -> None:
     code = {path.name: path.read_text(encoding="utf-8") for path in INTEGRATION.glob("*.py")}
     assert {name: len(re.findall(r"requires_auth\s*=\s*False", text)) for name, text in code.items() if "requires_auth" in text} == {"panel.py": 1, "sounds.py": 0}
     assert not [name for name, text in code.items() if "async_register_static_paths" in text]
+
+
+async def test_every_address_needs_a_login(hass: HomeAssistant, entry, hass_client_no_auth) -> None:
+    """Am laufenden Server statt am Quelltext: ohne Anmeldung antwortet nur der Quelltext des Panels, auch Töne und Bilder nicht."""
+    own = {resource.canonical for resource in hass.http.app.router.resources() if "vzug_panel" in resource.canonical}
+    assert own == {"/vzug_panel_files/{name}", "/api/vzug_panel/sound/{repeat}/{name}.wav"}
+    client = await hass_client_no_auth()
+    for address in ("/api/vzug_panel/sound/1/bell.wav", "/api/vzug_panel/sound/1/bell.wav?authSig=falsch", "/api/vzug_panel/sound/1/fehlt.wav"):
+        assert (await client.get(address)).status == 401
+    for address in ("bell.wav", "icon.png", "../sounds/bell.wav"):
+        assert (await client.get(f"/vzug_panel_files/{address}")).status == 404
+
+
+async def test_no_file_access_in_the_event_loop(hass: HomeAssistant, setup, hass_client, monkeypatch) -> None:
+    loop_thread, found = threading.get_ident(), []
+
+    def watch(module, name: str) -> None:
+        real = getattr(module, name)
+
+        def wrapper(*args, **kwargs):
+            if threading.get_ident() == loop_thread:
+                frame = sys._getframe(1)
+                if frame.f_code.co_filename.endswith("linecache.py"):
+                    return real(*args, **kwargs)  # asyncio merkt sich im Testmodus, woher eine Aufgabe kommt
+                # Der Aufruf kann über pathlib, wave oder glob gehen: zählt, wer sie gerufen hat
+                while frame and frame.f_code.co_filename.startswith((sys.base_prefix, "<frozen")) and "site-packages" not in frame.f_code.co_filename:
+                    frame = frame.f_back
+                if frame and str(INTEGRATION) in frame.f_code.co_filename:
+                    found.append(f"{Path(frame.f_code.co_filename).name}:{frame.f_lineno} {name}")
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(module, name, wrapper)
+
+    # Zuerst einmal ohne Beobachtung: das Laden der Module selbst liest immer Dateien
+    await setup()
+    for module, name in ((builtins, "open"), (os, "stat"), (os, "scandir"), (os, "listdir")):
+        watch(module, name)
+    probe = compile("import pathlib; pathlib.Path('/').stat()", str(INTEGRATION / "probe.py"), "exec")
+    exec(probe)
+    assert found == ["probe.py:1 stat"], "die Beobachtung selbst wirkt nicht"
+    found.clear()
+
+    hass.data.pop("vzug_panel_static", None)
+    assert await hass.config_entries.async_reload(hass.config_entries.async_entries("vzug_panel")[0].entry_id)
+    washer = Appliance(hass)
+    await washer.setup()
+    client = await hass_client()
+    for address in ("/vzug_panel_files/entry.js", "/api/vzug_panel/sound/2/bell.wav"):
+        assert (await client.get(address)).status == 200
+    await hass.config.async_update(internal_url="http://192.0.2.1:8123")
+    hass.states.async_set("media_player.kueche", "idle", {"volume_level": 0.2})
+    for service in ("volume_set", "play_media", "media_stop"):
+        record(hass, "media_player", service)
+
+    async def sleep(_seconds: float) -> None:
+        return
+
+    monkeypatch.setattr("custom_components.vzug_panel.sounds._sleep", sleep)
+    assert await hass.data[DATA_MANAGER].routines.speakers.async_play({"players": ["media_player.kueche"], "sound": "bell", "volume": 35, "repeat": 1})
+    assert not found, found
+
+
+def test_no_internals_of_other_integrations() -> None:
+    """Fremde Daten nur über Zustände, Dienste und Verzeichnisse von Home Assistant, nie über `hass.data` oder interne Befehle."""
+    code = {path.name: path.read_text(encoding="utf-8") for folder in (INTEGRATION, INTEGRATION / "panel") for path in folder.glob("*.*") if path.suffix in (".py", ".js")}
+    assert not [name for name, text in code.items() if re.search(r"hacs", text, re.IGNORECASE)]
+    foreign = {(name, key) for name, text in code.items() for key in re.findall(r"hass\.data(?:\[|\.\w+\()\s*([^\],)]+)", text) if not key.startswith("DATA_")}
+    assert not foreign
+    # Nichts davon darf die Integration tun: Entitäten oder Einträge anderer ein- und ausschalten oder entfernen
+    banned = r"disabled_by\s*=|hidden_by|async_set_disabled_by|er\.async_get\(\w+\)\.async_(?:update|remove)|config_entries/|config/entity_registry/update"
+    assert not [name for name, text in code.items() if re.search(banned, text)]
 
 
 async def test_credentials_never_leave_the_entry(hass: HomeAssistant, setup, hass_ws_client, caplog: pytest.LogCaptureFixture) -> None:

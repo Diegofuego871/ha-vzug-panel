@@ -14,6 +14,7 @@ Zuerst lesen: [docs/CONCEPT.md](docs/CONCEPT.md) (Aufbau, Sicherheit, offene Ent
 - Keine neue Adresse ohne Anmeldung ohne Entscheid des Nutzers. Hochgeladene Töne nur mit Anmeldung oder signierter, kurz gültiger Adresse.
 - Benutzername, Passwort und Adresse der Geräte stehen nur im Konfigurationseintrag und dienen nur der Verbindung. Die MAC dient nur als Kennung in der Registry. Nichts davon, auch keine Seriennummer, ans Panel, in Zustände, Fehlertexte oder ins Log.
 - Namen aus Home Assistant nie als HTML einsetzen. Fehler ans Panel als Schlüssel, nicht als Ausnahmetext.
+- Was HACS bei unseren anderen Integrationen beanstandet hat, steht in `docs/LEARNINGS.md` ("Prüfung bei HACS") und darf hier nie vorkommen.
 - Beispielwerte in Tests und Mockups sind erfunden.
 
 ## Arbeitsweise

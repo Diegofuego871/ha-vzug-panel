@@ -9,7 +9,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import area_registry as ar, device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -187,8 +187,12 @@ async def test_take_over_from_0_2(hass: HomeAssistant, hass_storage) -> None:
     await settings.async_save_device(old.id, DEVICE({"color": "#2563eb"}))
     await settings.async_save_routine(ROUTINE({"name": "x", "device_id": old.id, "event": "done", "steps": [{"type": "wait", "minutes": 5}]}), 0)
 
+    entity = er.async_get(hass).async_get_or_create("switch", "vzug", "1", config_entry=source, device_id=old.id)
+    before = registry.async_get(old.id), source.as_dict()
     washer.entry.add_to_hass(hass)
     await washer.setup()
+    # Die andere Integration bleibt unberührt: es wird nur gelesen
+    assert (registry.async_get(old.id), source.as_dict()) == before and er.async_get(hass).async_get(entity.entity_id) == entity
     device = registry.async_get(washer.id)
     assert washer.id != old.id and (device.name_by_user, device.area_id) == ("Wäsche", area)
     assert settings.device(washer.id)["color"] == "#2563eb" and settings.routines[0]["device_id"] == washer.id
