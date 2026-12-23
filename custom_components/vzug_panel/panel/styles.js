@@ -163,14 +163,23 @@ section + .vz-frame { margin-top: 18px; }
 @keyframes vz-bubble { 20% { opacity: .8; } 100% { transform: translateY(-46px); opacity: 0; } }
 
 /* Dialog */
-.vz-dlg { width: min(920px, calc(100vw - 40px)); height: min(700px, calc(100dvh - 40px)); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 22px; background: var(--vz-card); color: var(--vz-text); overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
+.vz-dlg { width: min(1080px, calc(100vw - 40px)); height: min(840px, calc(100dvh - 40px)); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 22px; background: var(--vz-card); color: var(--vz-text); overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
 .vz-dlg[open] { display: flex; flex-direction: column; }
 /* fit-content, nicht auto: auto streckt einen <dialog> über die ganze Höhe */
 .vz-dlg.vz-small { width: min(400px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); }
 .vz-dlg::backdrop { background: rgba(8, 14, 18, .5); }
 .vz-dh { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px 22px; }
-.vz-dh h2 { flex: 1; min-width: 0; font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
-.vz-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.vz-headtx { flex: 1; min-width: 0; }
+.vz-where { display: block; color: var(--vz-muted); font-size: 13px; }
+.vz-name:has(input) + .vz-where { display: none; }
+/* Fenster eines Geräts: derselbe Verlauf wie auf seiner Kachel (Entscheid des Nutzers). Nebentexte dunkler, damit sie darauf lesbar bleiben */
+.vz-dlg.vz-hue {
+  --vz-muted: color-mix(in srgb, var(--secondary-text-color, #5d6572) 55%, var(--vz-text));
+  --vz-soft: color-mix(in srgb, var(--vz-text) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 30%, var(--vz-line)); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 22%, var(--vz-card)) 0%, var(--vz-card) 70%);
+}
+.vz-dh h2 { font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
+.vz-name { min-width: 0; display: flex; align-items: center; gap: 6px; }
 .vz-name h2 { flex: 0 1 auto; }
 .vz-name .vz-ib { background: none; }
 .vz-name .vz-input { max-width: 420px; font-size: 18px; font-weight: 600; }
@@ -181,7 +190,7 @@ section + .vz-frame { margin-top: 18px; }
 .vz-prev { max-width: 360px; }
 .vz-pane .vz-flow { max-width: none; margin: 0; }
 /* Reiter kleben oben; der Innenabstand des Dialogs läge sonst offen darüber */
-.vz-tabs { position: sticky; z-index: 2; top: calc(-1 * var(--vz-dt)); margin-top: calc(-1 * var(--vz-dt)); padding: var(--vz-dt) 0 8px; background: var(--vz-card); }
+.vz-tabs { flex: none; padding: 6px 22px 8px; }
 .vz-seg { position: relative; max-width: 540px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 14px; background: var(--vz-soft); isolation: isolate; user-select: none; -webkit-user-select: none; }
 .vz-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 6px; border: 0; border-radius: 11px; background: none; color: color-mix(in srgb, var(--vz-text) 72%, transparent); font-size: 13.5px; transition: color .22s ease; }
 .vz-seg button:hover { color: var(--vz-text); }
@@ -278,8 +287,9 @@ section + .vz-frame { margin-top: 18px; }
   :host { --vz-px: 14px; }
   .vz-toast { inset: calc(12px + var(--safe-area-inset-top, 0px)) auto auto 50%; }
   .vz-grid { gap: 14px; }
-  .vz-dlg:not(.vz-small) { width: 100vw; height: 100dvh; margin: 0; border-radius: 0; padding: var(--safe-area-inset-top, 0px) 0 var(--safe-area-inset-bottom, 0px); }
+  .vz-dlg:not(.vz-small) { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: var(--safe-area-inset-top, 0px) 0 var(--safe-area-inset-bottom, 0px); }
   .vz-dh { padding-left: 16px; }
+  .vz-tabs { padding: 4px 16px 8px; }
   .vz-db { --vz-dt: 4px; padding: var(--vz-dt) 16px 16px; }
   .vz-df { flex-wrap: wrap; padding: 12px 16px; }
   .vz-df .vz-btn { flex: 1; }

@@ -2,7 +2,7 @@
 
 Stand 2026-12-23, alle Daten erfunden, gezeichnet mit dem echten Panel. Desktop hell (1400 × 950), Telefon dunkel (390 × 844). `heute-desktop.png` zeigt den Stand 0.6.0.
 
-Wunsch des Nutzers: das Fenster etwas grösser und leicht eingefärbt, damit man versteht, wo man ist. Noch nicht entschieden.
+Wunsch des Nutzers: das Fenster etwas grösser und leicht eingefärbt, damit man versteht, wo man ist. **Entscheid des Nutzers 2026-12-23:** ganzes Fenster wie in B, aber mit dem Farbverlauf der Kachel. Gebaut in 0.7.0.
 
 | Variante | Empfehlung |
 |---|---|

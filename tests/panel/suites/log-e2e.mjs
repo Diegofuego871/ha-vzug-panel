@@ -40,6 +40,7 @@ for (const mobile of devices) {
   await dlg.locator('input[type="search"]').fill("koch 95");
   check(`${where}: Suche nach Wörtern`, (await rows()) === "95 °C Koc", await rows());
   await dlg.locator('input[type="search"]').fill("gibt es nicht");
+  check(`${where}: Fenster zeigt Gerät, Farbe und Ort`, (await dlg.evaluate((el) => [el.classList.contains("vz-hue"), el.querySelector(".vz-where").textContent].join())).startsWith("true,Protokoll · "));
   check(`${where}: keine Treffer`, (await dlg.locator(".vz-empty h2").textContent()) === "Keine Treffer");
   await dlg.locator('input[type="search"]').fill("");
 

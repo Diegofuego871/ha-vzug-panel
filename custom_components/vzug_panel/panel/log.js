@@ -1,6 +1,6 @@
 // Protokoll einer Maschine: Summen des Filters, darunter die Läufe als Tabelle (Entscheid "Protokoll A"). Unbekanntes bleibt "–".
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, openDialog, toast }, { timeText }] = await Promise.all(["ui", "tiles"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, openDialog, toast }, { lookOf, timeText }] = await Promise.all(["ui", "tiles"].map((name) => import(`./${name}.js${V}`)));
 
 const MINUTE = 60000;
 const DAY = 24 * 60 * MINUTE;
@@ -124,7 +124,7 @@ export async function openLog(ctx, deviceId) {
   drawPrograms();
   draw();
   const dialog = openDialog(root, t, {
-    title: t("logOf", { name: device()?.name || "" }), onClose: stop,
+    title: device()?.name || "", label: t("logOf", { name: device()?.name || "" }), look: lookOf(device(), t("log")), onClose: stop,
     body: h("div", {}, sums, bar, table, none, more, h("p", { class: "vz-sub vz-lead" }, t("logKept"))),
     footer: [button(t("close"), { iconName: "close", onclick: () => dialog.ask() })],
   });

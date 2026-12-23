@@ -18,6 +18,9 @@ export function timeText(ctx, value, always = false) {
 // Gewähltes Symbol, sonst das der Art; gleich wie in den Meldungen (notifier.py)
 export const symbolOf = (options, kind) => (options.symbol in ICONS ? options.symbol : kind);
 
+// Aussehen des Fensters eines Geräts (openDialog): seine Farbe, sein Symbol und "Fenster · Bereich"
+export const lookOf = (device, name, options = device?.options, kind = device?.kind) => device && { color: options.color, symbol: symbolOf(options, kind), where: [name, device.area].filter(Boolean).join(" · ") };
+
 // Was die Kachel zeigt, aus dem Stand des Servers und den (evtl. ungespeicherten) Optionen
 export function view(ctx, device, options) {
   const { t } = ctx;

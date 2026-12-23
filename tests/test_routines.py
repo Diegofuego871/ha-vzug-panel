@@ -6,6 +6,7 @@ import asyncio
 from typing import Any
 
 import pytest
+import voluptuous as vol
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
@@ -365,3 +366,73 @@ async def test_group_decides_for_its_phone(hass: HomeAssistant, washer: Applianc
     await routine(hass, washer, [{"type": "group", "steps": [PUSH]}])
     routines = hass.data[DATA_MANAGER].routines
     assert routines.decided(washer.id, "push") == routines.decided(washer.id, "remind") == routines.targets(washer.id) == {"notify.ben"}
+
+
+# ----- Bedingung "X Minuten danach" -----
+
+async def run_after(hass: HomeAssistant, machine: Appliance, freezer, conditions: list[dict[str, Any]], during: Any = None, *, event: str = "done") -> list[float]:
+    """Führt eine Routine mit "20 Minuten danach" aus; `during` geschieht während des Wartens. Ergibt die Wartezeiten in Minuten."""
+    waited: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        waited.append(round(seconds / 60, 1))
+        assert not machine.lamp
+        freezer.tick(seconds)
+        if during:
+            await during()
+
+    await routine(hass, machine, [LAMP], event, conditions=[*conditions, {"type": "after", "minutes": 20}])
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("custom_components.vzug_panel.routines._sleep", sleep)
+        if event == "start":
+            await machine.run(90)
+        else:
+            await finish(hass, machine, freezer)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    return waited
+
+
+@pytest.mark.parametrize("event", ["done", "start"])
+async def test_after_waits_then_runs_once(hass: HomeAssistant, washer: Appliance, freezer, event: str) -> None:
+    assert await run_after(hass, washer, freezer, [], event=event) == [20] and len(washer.lamp) == 1
+
+
+@pytest.mark.parametrize("visit", [False, True])
+async def test_after_and_nobody_there(hass: HomeAssistant, washer: Appliance, freezer, visit: bool) -> None:
+    """Beides muss stimmen, und geprüft wird erst nach den Minuten: wer inzwischen da war, wird nicht mehr erinnert."""
+    hass.states.async_set(MOTION, "off", {"device_class": "motion"})
+
+    async def during() -> None:
+        if visit:
+            hass.states.async_set(MOTION, "on", {"device_class": "motion"})
+            hass.states.async_set(MOTION, "off", {"device_class": "motion"})
+            await asyncio.sleep(0)
+
+    assert await run_after(hass, washer, freezer, [QUIET], during) == [20]
+    assert len(washer.lamp) == (0 if visit else 1)
+
+
+@pytest.mark.parametrize("what", ["emptied", "deleted", "off", "paused"])
+async def test_after_ends_early(hass: HomeAssistant, washer: Appliance, freezer, what: str) -> None:
+    manager = hass.data[DATA_MANAGER]
+
+    async def during() -> None:
+        settings = manager.settings
+        if what == "emptied":
+            manager.tracker.async_acknowledge(washer.id)
+        elif what == "deleted":
+            await settings.async_delete_routine(settings.routines[0]["id"], settings.rev)
+        elif what == "off":
+            await settings.async_save_routine({**settings.routines[0], "enabled": False}, settings.rev)
+        else:
+            await settings.async_save_device(washer.id, {**settings.device(washer.id), "paused": True})
+
+    await run_after(hass, washer, freezer, [], during)
+    assert washer.lamp == []
+
+
+async def test_after_not_in_groups(hass: HomeAssistant) -> None:
+    """In einer Gruppe bestimmt schon der Abstand, wann geprüft wird."""
+    group = {"type": "group", "minutes": 30, "times": 3, "steps": [LAMP], "conditions": [{"type": "after", "minutes": 20}]}
+    with pytest.raises(vol.Invalid):
+        ROUTINE({"name": "x", "device_id": "x", "event": "done", "steps": [group]})

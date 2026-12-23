@@ -1,6 +1,6 @@
 // Fenster "Gerät": alles, was das Gerät anbietet. Zeigt und bedient die Entitäten von Home Assistant, dieselben wie Automatisierungen und Dashboards.
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, badge, toggle, openDialog, confirm }, { ICONS }] = await Promise.all(["ui", "icons"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, badge, toggle, openDialog, confirm }, { ICONS }, { lookOf }] = await Promise.all(["ui", "icons", "tiles"].map((name) => import(`./${name}.js${V}`)));
 
 const OFFLINE = ["unavailable", "unknown"];
 // Steht schon auf der Kachel
@@ -172,7 +172,7 @@ export function openDevice(ctx, deviceId) {
   sync();
   const stops = [ctx.onHass(sync), ctx.onData(sync)];
   const dialog = openDialog(root, t, {
-    title: t("deviceOf", { name: device().name }), body, onClose: () => stops.forEach((stop) => stop()),
+    title: device().name, label: t("deviceOf", { name: device().name }), look: lookOf(device(), t("device")), body, onClose: () => stops.forEach((stop) => stop()),
     footer: [again, button(t("close"), { iconName: "close", onclick: () => dialog.close() })],
   });
   return dialog;

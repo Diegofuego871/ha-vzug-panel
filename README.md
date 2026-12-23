@@ -56,7 +56,7 @@ A routine begins when a machine is finished, is almost finished, starts or creas
 ![Routine as a flow from top to bottom](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
 
 - **Steps:** push message, tone on media players, action, wait, remind. Each one only at certain times if you like
-- **Conditions:** time of day, somebody home, nobody there or the state of an entity, also for a certain time already
+- **Conditions:** time of day, somebody home, X minutes after the end of the programme, nobody there or the state of an entity, also for a certain time already
 - **Repeat:** several steps as a group, for example a tone every 30 minutes while nobody has been in the laundry room
 - **Tones:** bell, chime, marimba and pip, to listen to in the browser or in the app. After the tone the volume of the media player returns to what it was
 - **Times:** every duration can be chosen freely, from 1 minute to 12 hours

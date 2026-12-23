@@ -1,6 +1,6 @@
 // Einstellungen einer Maschine: vier Reiter, die Vorschau nur unter "Anzeige" und dort zuunterst (Wunsch des Nutzers).
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, symbolOf, timeText }, { routineList }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "order"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf, timeText }, { routineList }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 // Dieselben wie SYMBOLS in settings.py (Test)
@@ -39,6 +39,7 @@ export async function openSettings(ctx, deviceId) {
   const paint = () => {
     const shown = demo();
     if (shown) preview.update(shown, draft, kind());
+    dialog?.paintLook(lookOf(device(), t("settings"), draft, kind()));
   };
   const set = (key) => (value) => { draft[key] = value; paint(); };
   const row = (key, iconName, extra, color) => toggleRow({ iconName, color, extra, title: t(`${key}Title`), text: t(`${key}Text`), value: draft[key], onChange: set(key), key });
@@ -192,7 +193,9 @@ export async function openSettings(ctx, deviceId) {
   const clock = setInterval(paint, 10000);
   dialog = openDialog(root, t, {
     title: shownName(),
-    body: h("div", {}, h("div", { class: "vz-tabs" }, tabs([["look", "palette"], ["routines", "flow"], ["push", "bell"], ["live", "cell"]].map(([id, iconName]) => ({ id, iconName, label: t(`tab_${id}`) })), "look", show)), pane),
+    look: lookOf(device(), t("settings"), draft, kind()),
+    bar: h("div", { class: "vz-tabs" }, tabs([["look", "palette"], ["routines", "flow"], ["push", "bell"], ["live", "cell"]].map(([id, iconName]) => ({ id, iconName, label: t(`tab_${id}`) })), "look", show)),
+    body: pane,
     footer: [pause, button(t("cancel"), { iconName: "close", onclick: () => dialog.ask() }), save],
     canClose: async () => JSON.stringify(draft) === original || confirm(root, t, { title: t("discardTitle"), text: t("discardText"), ok: t("discard") }),
     onClose: () => { clearInterval(clock); leave(); },

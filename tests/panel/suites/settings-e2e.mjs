@@ -18,6 +18,9 @@ for (const mobile of devices) {
   await gear(2);
   await dlg.waitFor();
   check(`${where}: Vorschau zeigt im Ruhezustand einen Lauf`, (await dlg.locator(".vz-tile .vz-big").textContent()).startsWith("0:42"));
+  // Fenster in der Farbe des Geräts, mit Symbol und Ort im Kopf
+  const hue = () => dlg.evaluate((el) => [el.classList.contains("vz-hue"), el.style.getPropertyValue("--c"), el.querySelector(".vz-where").textContent, getComputedStyle(el).backgroundImage.startsWith("linear-gradient(100deg")].join());
+  check(`${where}: Fenster zeigt Farbe und Ort`, (await hue()) === "true,#0d9488,Einstellungen · Küche,true", await hue());
   // Anzeigename: Stift neben dem Titel
   const title = dlg.locator(".vz-dh h2");
   const pen = dlg.locator('[aria-label="Anzeigename ändern"]');
@@ -43,6 +46,7 @@ for (const mobile of devices) {
   await dlg.locator('[data-key="animation"]').click();
   check(`${where}: Animation aus wirkt sofort in der Vorschau`, (await dlg.locator(".vz-tile .vz-spin").evaluate((el) => getComputedStyle(el).animationName)) === "none");
   await dlg.locator('[data-id="#db2777"]').click();
+  check(`${where}: Fenster folgt der gewählten Farbe`, (await hue()).startsWith("true,#db2777,"), await hue());
   check(`${where}: Farbe wirkt sofort in der Vorschau`, (await dlg.locator(".vz-tile .vz-arc").evaluate((el) => getComputedStyle(el).stroke)) === "rgb(219, 39, 119)");
   await dlg.locator('[data-id="other"]').click();
   // Symbol: ohne Wahl das der Art, die Auswahl liegt hinter der Taste
@@ -113,11 +117,12 @@ for (const mobile of devices) {
   await picked.locator('[data-id="binary_sensor.melder_9"]').click();
   check(`${where}: Abwählen legt es zurück`, (await pinned()) === "Bewegung Flur" && (await dlg.locator('.vz-hits [data-id="binary_sensor.melder_9"]').count()) === 1);
 
-  // Reiter kleben oben, auch ganz nach unten gerollt
+  // Reiter stehen fest über dem Inhalt, auch ganz nach unten gerollt
   await dlg.locator(".vz-db").evaluate((el) => { el.scrollTop = 9999; });
   const bar = dlg.locator('[role="tablist"]');
-  const gap = await dlg.locator(".vz-db").evaluate((el) => Math.round(el.querySelector('[role="tablist"]').getBoundingClientRect().top - el.getBoundingClientRect().top));
-  check(`${where}: Reiter kleben oben`, gap >= 0 && gap <= 8, String(gap));
+  const above = () => dlg.locator(".vz-db").evaluate((el) => Math.round(el.getBoundingClientRect().top - el.parentElement.querySelector('[role="tablist"]').getBoundingClientRect().bottom));
+  const gap = await above();
+  check(`${where}: Reiter stehen über dem Inhalt`, gap >= 0 && gap <= 12, String(gap));
   // Kapsel gleitet wie in Alarmageddon: 0.46 s mit Nachschwingen
   const pill = () => bar.evaluate((el) => new DOMMatrix(getComputedStyle(el.querySelector(".vz-pill")).transform).m41);
   const [start, style] = [await pill(), await bar.locator(".vz-pill").evaluate((el) => getComputedStyle(el).transition)];
@@ -129,7 +134,7 @@ for (const mobile of devices) {
     return seen;
   });
   check(`${where}: Kapsel gleitet und schwingt nach`, way.some((x) => x > 10 && x < start - 10) && Math.min(...way) < way.at(-1) - 0.5 && Math.abs(way.at(-1) - 3) < 1, `${start} ${way.map(Math.round).join()}`);
-  const stuck = await dlg.locator(".vz-db").evaluate((el) => Math.round(el.querySelector('[role="tablist"]').getBoundingClientRect().top - el.getBoundingClientRect().top));
+  const stuck = await above();
   // Vorschau nur unter "Anzeige", zuunterst; die Leiste links und nicht breiter als bisher
   const [last, wide] = await dlg.evaluate((el) => [!!el.querySelector(".vz-pane > :last-child .vz-tile"), Math.round(el.querySelector('[role="tablist"]').offsetWidth)]);
   check(`${where}: Vorschau zuunterst, Leiste höchstens 540 px`, last && wide <= 540, `${last} ${wide}`);

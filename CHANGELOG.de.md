@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.7.0] - 2026-12-23
+
+### Hinzugefügt
+
+- Routinen: die Bedingung "Nach X Minuten". Die Routine wartet so lange nach dem Programmende und prüft erst dann alle Bedingungen, zum Beispiel ob seither niemand da war. Ist bis dahin ausgeräumt, läuft sie nicht. Bei "startet" und "ist bald fertig" zählen die Minuten ab dem Start.
+
+### Geändert
+
+- Die Fenster eines Geräts haben denselben Farbverlauf wie seine Kachel. Im Kopf stehen sein Symbol und welches Fenster offen ist.
+- Die Fenster sind auf dem Computer grösser, 1080 × 840 statt 920 × 700 Pixel.
+- Routinen: Bei mehreren Bedingungen steht jetzt "Nur wenn alles zutrifft" darüber.
+
 ## [0.6.0] - 2026-12-23
 
 ### Hinzugefügt

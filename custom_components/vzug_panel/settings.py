@@ -143,6 +143,8 @@ CONDITIONS = {
     "home": vol.Schema({vol.Required("type"): "home"}),
     # Niemand da: Melder und Türen blieben ruhig, seit so vielen Minuten oder mit 0 seit dem Ende des Programms
     "quiet": vol.Schema({vol.Required("type"): "quiet", vol.Required("entities"): vol.All(VISITS, vol.Length(min=1)), vol.Optional("minutes", default=0): vol.Any(0, MINUTES)}),
+    # Erst so viele Minuten nach dem Ende des Programms, vor dem Ende nach dem Start: alle Bedingungen werden dann geprüft
+    "after": vol.Schema({vol.Required("type"): "after", vol.Required("minutes"): MINUTES}),
     # Mit minutes muss der Wert schon so lange gelten
     "state": vol.Schema(
         {
@@ -172,7 +174,8 @@ GROUP = vol.Schema(
         vol.Required("type"): "group",
         vol.Optional("minutes", default=30): MINUTES,
         vol.Optional("times", default=3): TIMES,
-        vol.Optional("conditions", default=list): CONDITION_LIST,
+        # "after" nicht: hier bestimmt schon der Abstand, wann geprüft wird
+        vol.Optional("conditions", default=list): vol.All([_by_type({kind: schema for kind, schema in CONDITIONS.items() if kind != "after"})], vol.Length(max=10)),
         vol.Required("steps"): vol.All([_by_type({kind: schema for kind, schema in STEPS.items() if kind != "remind"})], vol.Length(min=1, max=10)),
     }
 )

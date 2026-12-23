@@ -2,6 +2,18 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.7.0] - 2026-12-23
+
+### Added
+
+- Routines: the condition "After X minutes". The routine waits that long after the end of the programme and only then checks all conditions, for example whether nobody has been there since. If the laundry has been unloaded by then, it does not run. With "starts" and "is almost finished" the minutes count from the start.
+
+### Changed
+
+- The windows of an appliance have the same colour gradient as its tile. The header shows its symbol and which window is open.
+- The windows are larger on a computer, 1080 × 840 instead of 920 × 700 pixels.
+- Routines: with several conditions it now says "Only if all of these apply" above them.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added

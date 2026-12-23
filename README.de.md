@@ -56,7 +56,7 @@ Eine Routine beginnt, wenn eine Maschine fertig ist, bald fertig ist, startet od
 ![Routine als Ablauf von oben nach unten](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
 
 - **Schritte:** Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Jeder auf Wunsch nur zu bestimmten Zeiten
-- **Bedingungen:** Uhrzeit, jemand zuhause, niemand da oder der Zustand einer Entität, auch seit einer bestimmten Dauer
+- **Bedingungen:** Uhrzeit, jemand zuhause, X Minuten nach dem Programmende, niemand da oder der Zustand einer Entität, auch seit einer bestimmten Dauer
 - **Wiederholen:** mehrere Schritte als Gruppe, zum Beispiel ein Ton alle 30 Minuten, solange niemand in der Waschküche war
 - **Töne:** Glocke, Klangspiel, Marimba und Pieps, im Browser oder in der App anzuhören. Nach dem Ton stellt sich die Lautstärke des Medienplayers von selbst zurück
 - **Zeiten:** jede Dauer frei wählbar, von 1 Minute bis 12 Stunden

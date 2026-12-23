@@ -75,12 +75,29 @@ class Routines:
                 self.tracker.async_save()
             elif routine["event"] != event:
                 continue
-            if self.conditions_met(routine["conditions"], cycle):
+            if any(item["type"] == "after" for item in routine["conditions"]) or self.conditions_met(routine["conditions"], cycle):
                 self.async_run(routine, machine, cycle)
+
+    async def _after(self, routine: dict[str, Any], machine: Machine, cycle: dict[str, Any], finished: str | None) -> bool:
+        """Wartet bis "X Minuten danach" und prüft erst dann alle Bedingungen; False, wenn sich die Routine inzwischen erledigt hat."""
+        minutes = max((item["minutes"] for item in routine["conditions"] if item["type"] == "after"), default=0)
+        if not minutes:
+            return True  # schon beim Ereignis geprüft
+        since = parse(cycle["start"] if cycle["phase"] == RUNNING else finished) or dt_util.utcnow()
+        await _sleep(max(0.0, (since + timedelta(minutes=minutes) - dt_util.utcnow()).total_seconds()))
+        if self._over(machine, finished) or self.settings.device(machine.id)["paused"] or not any(r["id"] == routine["id"] and r["enabled"] for r in self.settings.routines):
+            return False
+        return self.conditions_met(routine["conditions"], self.tracker.cycles[machine.id])
+
+    async def _run(self, routine: dict[str, Any], machine: Machine, message: str, cycle: dict[str, Any], finished: str | None, test: bool) -> None:
+        if test or await self._after(routine, machine, cycle, finished):
+            await self._steps(routine, routine["steps"], machine, message, finished, test)
 
     def conditions_met(self, conditions: list[dict[str, Any]], cycle: dict[str, Any]) -> bool:
         now = dt_util.utcnow()
         for item in conditions:
+            if item["type"] == "after":
+                continue  # darauf hat _after schon gewartet
             if item["type"] == "time":
                 met = in_window(dt_util.now(), item["from"], item["to"])
             elif item["type"] == "home":
@@ -108,7 +125,7 @@ class Routines:
         if old := self._runs.get(key):
             old.cancel()
         message = text(self.hass, "test") if test else self.notifier.event_message(routine["event"], machine, cycle)
-        task = self.hass.async_create_background_task(self._steps(routine, routine["steps"], machine, message, cycle["finished"], test), f"{DOMAIN} routine")
+        task = self.hass.async_create_background_task(self._run(routine, machine, message, cycle, cycle["finished"], test), f"{DOMAIN} routine")
         self._runs[key] = task
         task.add_done_callback(lambda done: self._runs.pop(key, None) if self._runs.get(key) is done else None)
 

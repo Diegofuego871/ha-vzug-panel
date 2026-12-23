@@ -231,13 +231,25 @@ export function tabs(items, value, onChange) {
 }
 
 // Dialog auf Basis von <dialog>: Fokus, Escape und Hintergrund regelt der Browser. canClose fragt vor dem Schliessen (ungespeicherte Änderungen).
-export function openDialog(root, t, { title, body, footer = [], small, canClose = async () => true, onClose = () => {} }) {
+// look gibt dem Fenster eines Geräts dessen Farbverlauf und Symbol und sagt, wo man ist (lookOf in tiles.js); bar steht fest über dem Inhalt.
+export function openDialog(root, t, { title, label = title, look, bar, body, footer = [], small, canClose = async () => true, onClose = () => {} }) {
   const heading = h("h2", {}, title);
   const content = h("div", { class: "vz-db" }, body);
-  const el = h("dialog", { class: `vz-dlg${small ? " vz-small" : ""}`, "aria-label": title });
+  const el = h("dialog", { class: `vz-dlg${small ? " vz-small" : ""}`, "aria-label": label });
+  const symbol = h("span", { class: "vz-sym" });
+  const where = h("span", { class: "vz-where" });
   let asking = false;
   const api = {
     el, content, heading,
+    paintLook: (now) => {
+      el.classList.toggle("vz-hue", !!now);
+      symbol.hidden = !now;
+      if (now) {
+        el.style.setProperty("--c", now.color);
+        symbol.replaceChildren(icon(now.symbol, 22));
+      }
+      where.textContent = now?.where || "";
+    },
     close: () => { el.close(); el.remove(); onClose(); },
     ask: async () => {
       if (asking) return;
@@ -247,8 +259,9 @@ export function openDialog(root, t, { title, body, footer = [], small, canClose 
       if (ok && el.isConnected) api.close();
     },
   };
-  el.append(h("header", { class: "vz-dh" }, heading, iconButton("close", t("close"), api.ask)), content, h("footer", { class: "vz-df" }, footer));
+  el.append(h("header", { class: "vz-dh" }, symbol, h("div", { class: "vz-headtx" }, heading, where), iconButton("close", t("close"), api.ask)), bar || "", content, h("footer", { class: "vz-df" }, footer));
   if (!footer.length) el.lastChild.remove();
+  api.paintLook(look);
   el.addEventListener("cancel", (e) => { e.preventDefault(); api.ask(); });
   // Chromium schliesst beim zweiten Escape ohne cancel: Tastendruck selbst behandeln
   el.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); api.ask(); } });
