@@ -1,0 +1,8 @@
+# pytest-homeassistant ist das offizielle Testpaket aus home-assistant/core; pytest-homeassistant-custom-component ist laut seinem README defekt.
+# Seine Nummer ist die Version von Home Assistant und zugleich die Mindestversion in hacs.json (tests/test_manifest.py).
+pytest-homeassistant==2026.12.1
+pytest-cov==7.1.0
+pyflakes==4.1.0
+# Wie in package_constraints.txt von Home Assistant 2026.12.1. Ohne Angabe kommt eine neuere Version ohne `recover_adapter`, das das Testpaket in jedem
+# Test ersetzt: dann bricht jeder Test ab (gleicher Fund in Alarmageddon). Beim Anheben von Home Assistant mit nachführen.
+habluetooth==7.2.1

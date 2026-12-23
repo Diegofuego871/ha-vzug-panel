@@ -1,0 +1,65 @@
+"""Registrierung des Panels und Auslieferung seiner Dateien."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import re
+
+from aiohttp import web
+import pytest
+from homeassistant.components.frontend import DATA_PANELS
+from homeassistant.core import HomeAssistant
+from yarl import URL
+
+from custom_components.vzug_panel.const import PANEL_ELEMENT, PANEL_STATIC_URL_PATH, PANEL_URL_PATH, PANEL_VERSION
+from custom_components.vzug_panel.panel import PanelFilesView, _panel_files
+
+PANEL = Path(__file__).resolve().parents[1] / "custom_components" / "vzug_panel" / "panel"
+
+
+async def test_register_unload_and_reload(hass: HomeAssistant, entry) -> None:
+    panel = hass.data[DATA_PANELS][PANEL_URL_PATH]
+    custom = panel.config["_panel_custom"]
+    assert panel.require_admin is True
+    assert custom["name"] == PANEL_ELEMENT and custom["embed_iframe"] is True
+    assert custom["module_url"] == f"{PANEL_STATIC_URL_PATH}/entry.js?v={PANEL_VERSION}"
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert PANEL_URL_PATH not in hass.data[DATA_PANELS]
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert PANEL_URL_PATH in hass.data[DATA_PANELS]
+
+
+async def test_files_without_login(hass: HomeAssistant, entry, hass_client_no_auth) -> None:
+    client = await hass_client_no_auth()
+    for file in PANEL.glob("*.js"):
+        response = await client.get(f"{PANEL_STATIC_URL_PATH}/{file.name}")
+        assert response.status == 200, file.name
+        assert response.headers["Cache-Control"] == "no-cache"
+        assert "javascript" in response.headers["Content-Type"]
+
+
+@pytest.mark.parametrize("name", ["missing.js", "const.py", "..%2Fconst.py", "%2e%2e%2fmanifest.json"])
+async def test_no_other_files(hass: HomeAssistant, entry, hass_client_no_auth, name: str) -> None:
+    client = await hass_client_no_auth()
+    # encoded=True: sonst schickte der Test-Client den Pfad schon bereinigt
+    response = await client.get(URL(f"{PANEL_STATIC_URL_PATH}/{name}", encoded=True))
+    # 400: der Sicherheitsfilter von Home Assistant weist ".." ab, bevor die View ihn sieht
+    assert response.status == (400 if "%2F" in name.upper() else 404)
+    text = await response.text()
+    assert "DOMAIN" not in text and "vzug_panel" not in text
+
+
+async def test_view_itself_rejects_other_paths(hass: HomeAssistant) -> None:
+    """Auch ohne den Filter von Home Assistant: die View kennt nur ihre Liste."""
+    view = PanelFilesView(await hass.async_add_executor_job(_panel_files))
+    for name in ("../const.py", "../manifest.json", "/etc/passwd", ""):
+        with pytest.raises(web.HTTPNotFound):
+            await view.get(None, name)
+
+
+def test_preload_list_is_complete() -> None:
+    """Jedes Modul ausser den zwei Dateien des Einstiegs steht in MODULES."""
+    listed = re.search(r"MODULES = \[(.*?)\]", (PANEL / "frame.js").read_text(encoding="utf-8"), re.S)
+    assert listed
+    assert set(re.findall(r'"([\w-]+)"', listed[1])) == {f.stem for f in PANEL.glob("*.js")} - {"entry", "frame"}

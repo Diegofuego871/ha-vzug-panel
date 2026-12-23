@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HA-Nachbau V-ZUG Panel</title>
+<style>
+  :root { --primary-background-color: #f4f6f9; --card-background-color: #fff; --primary-text-color: #1f2328; --secondary-text-color: #6b7280;
+    --divider-color: rgba(15,23,42,.09); --primary-color: #03a9f4; color-scheme: light; }
+  :root.dark { --primary-background-color: #111111; --card-background-color: #1c1c1c; --primary-text-color: #e6e6e6; --secondary-text-color: #9ba1a8;
+    --divider-color: rgba(255,255,255,.08); color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: var(--primary-background-color); }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<iframe id="panel-frame"></iframe>
+<script>
+  // Nachbau des eigenen Panels (embed_iframe, handle_safe_area) mit erfundenen Daten.
+  // ?lang=de|en, ?theme=dark, ?narrow=1, ?case=devices|nosource|nodevices|error
+  const params = new URLSearchParams(location.search);
+  if (params.get("theme") === "dark") document.documentElement.classList.add("dark");
+  window.__case = params.get("case") || "devices";
+  window.__menu = 0;
+  const DEVICES = [
+    { id: "d2", name: "Tumbler", model: "AdoraDry V6000", sw_version: null, area: "Waschküche" },
+    { id: "d1", name: "Waschmaschine <b>EG</b>", model: "AdoraWash V6000", sw_version: "1052633-R20", area: "Waschküche" },
+  ];
+  window.__hass = (language) => ({
+    locale: { language }, language, dockedSidebar: "docked", kioskMode: false,
+    async callWS(msg) {
+      if (msg.type !== "vzug_panel/devices") throw { code: "unknown_command", message: msg.type };
+      if (window.__case === "error") throw { code: "unknown_error", message: "Fehler im Test" };
+      return { source: window.__case !== "nosource", devices: window.__case === "devices" ? DEVICES : [] };
+    },
+  });
+  const frame = document.getElementById("panel-frame");
+  frame.addEventListener("load", async () => {
+    const win = frame.contentWindow;
+    const doc = win.document;
+    if (doc.body.dataset.ready) return;
+    doc.body.dataset.ready = "1";
+    // Wie Home Assistant: zuerst das Modul laden, dann das Element erzeugen und die Eigenschaften setzen
+    await new Promise((ok, fail) => {
+      const script = doc.createElement("script");
+      script.type = "module";
+      script.src = "/vzug_panel_files/entry.js?v=test";
+      script.onload = ok;
+      script.onerror = fail;
+      doc.head.appendChild(script);
+    });
+    const el = doc.createElement("vzug-panel");
+    el.addEventListener("hass-toggle-menu", () => (window.__menu += 1));
+    el.narrow = params.get("narrow") === "1";
+    el.hass = window.__hass(params.get("lang") || "de");
+    doc.body.appendChild(el);
+    window.__panel = el;
+  });
+  frame.src = "/frame.html";
+</script>
+</body>
+</html>

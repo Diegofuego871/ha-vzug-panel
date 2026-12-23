@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Tests
+tests/panel/node_modules/
+tests/panel/output/
+
+# Mockups: Abhängigkeiten und gerenderte Zwischenstände
+docs/mockups/*/src/node_modules/
+docs/mockups/*/src/out/

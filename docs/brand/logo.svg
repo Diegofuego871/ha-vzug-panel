@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 590" width="512" height="590">
+  <defs>
+    <linearGradient id="g" x1="28" y1="20" x2="228" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5EEAD4"/><stop offset=".5" stop-color="#14B8A6"/><stop offset="1" stop-color="#0F766E"/>
+    </linearGradient>
+    <linearGradient id="t" x1="40" y1="0" x2="472" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0F766E"/>
+    </linearGradient>
+  </defs>
+  <svg x="98" y="10" width="316" height="316" viewBox="12 12 232 232">
+    <g fill="none" stroke="url(#g)" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="24" y="24" width="208" height="208" rx="46" stroke-width="24"/>
+      <circle cx="128" cy="138" r="56" stroke-width="16"/>
+      <path d="M96 142 q16 -18 32 0 t32 0" stroke-width="14"/>
+      <path d="M66 65 h26" stroke-width="14"/>
+    </g>
+  </svg>
+  <text x="256" y="464" text-anchor="middle" font-family="Montserrat" font-weight="700" font-size="112" letter-spacing="-2" fill="url(#t)">V-ZUG</text>
+  <text x="256" y="560" text-anchor="middle" font-family="Montserrat" font-weight="500" font-size="74" fill="#4A5569">Panel</text>
+</svg>

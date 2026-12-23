@@ -1,0 +1,42 @@
+# Konzept
+
+Stand 2026-12-23. "Offen" heisst: der Nutzer hat noch nicht entschieden.
+
+## Aufbau
+
+`siku2/hass-vzug` spricht mit den Geräten. V-ZUG Panel liest dessen Geräte und Entitäten und ergänzt Oberfläche, Laufverfolgung, Meldungen und Routinen.
+Nur `devices.py` kennt die Quell-Integration.
+
+- **Vorteil:** keine zweite Abfrage der Geräte (sie vertragen keine gleichzeitigen Anfragen), keine Zugangsdaten bei uns.
+- **Nachteil:** abhängig von den Entitäten der Quelle; das Ende eines Programms wird erst mit deren nächster Abfrage bekannt.
+- **Offen:** Empfehlung ist dieser Aufbau, die Alternative wäre ein eigener API-Client.
+
+## Anmeldung und Sicherheit
+
+| Weg | Schutz |
+|---|---|
+| Seitenpanel | nur Administratoren (`require_admin`) |
+| WebSocket-Befehle | nur Administratoren, je Befehl getestet |
+| Dateien des Panels | ohne Anmeldung, weil der Browser Module ohne Token lädt. Feste Namensliste, nur `*.js`, keine Daten |
+| Zugangsdaten der Geräte | bleiben im Konfigurationseintrag von hass-vzug, werden nie gelesen |
+| Gerät ↔ Home Assistant | unverschlüsseltes HTTP mit Digest-Anmeldung, falls gesetzt. Liegt ausserhalb dieses Projekts; Schutz bietet nur das Heimnetz |
+
+Regeln für die geplanten Teile:
+
+- **Eigene Töne:** Vorhören mit Anmeldung. Ein Lautsprecher kann sich nicht anmelden und bekommt eine signierte Adresse (`async_sign_path`), die kurz nach dem Ende des Tons abläuft. Alarmageddon musste das nach der HACS-Prüfung nachrüsten (2.16.0).
+- **Knöpfe in Pushmeldungen:** der Inhalt des Ereignisses ist fälschbar. Nur `event.context.user_id` zählt, und dieser Benutzer muss Empfänger sein.
+- **Routinen:** sie führen beliebige Aktionen aus. Darum speichern und testen nur Administratoren.
+- **Sperrbildschirm:** Push und Live-Aktivität zeigen dort Gerät und Programm. Live-Aktivität ist ab Werk aus.
+- **Diagnose:** falls es sie gibt, mit Positivliste statt Schwärzen.
+- **Offen:** sollen Nicht-Administratoren die Kacheln sehen? Dann nur lesend, über einen eigenen Befehl.
+
+## Laufverfolgung (geplant)
+
+- Ein Lauf (Start, Programm, "schon gemeldet") wird gespeichert und überlebt einen Neustart.
+- "Nicht erreichbar" ist nie "fertig". Läuft → nicht erreichbar → fertig wird einmal gemeldet, mit Höchstalter.
+- Nach einem Neustart wird nichts nachgemeldet, was schon gemeldet ist.
+- **Offen:** echte Werte einer laufenden Maschine. In den Testdaten von hass-vzug sind alle Geräte im Ruhezustand.
+
+## Panel
+
+`panel_custom` mit `embed_iframe=True` und `handle_safe_area=True`, wie Alarmageddon ab 2.0.0. Es ist nicht das eingebaute iframe-Panel, Home Assistant bettet das Element aber technisch in ein iframe ein. Ganz ohne iframe ginge `embed_iframe=False`; laut Alarmageddon scheiterten solche Varianten an Kopfzeile, Scrollen und Safe Area. **Offen.**

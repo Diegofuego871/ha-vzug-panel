@@ -1,0 +1,21 @@
+{
+  "domain": "vzug_panel",
+  "name": "V-ZUG Panel",
+  "codeowners": [
+    "@Diegofuego871"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/Diegofuego871/ha-vzug-panel",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Diegofuego871/ha-vzug-panel/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

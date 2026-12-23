@@ -1,0 +1,10 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "V-ZUG Panel einrichten",
+        "description": "Fügt das V-ZUG-Panel in der Seitenleiste hinzu. Es zeigt die Geräte der Integration V-ZUG (siku2/hass-vzug), die separat eingerichtet sein muss."
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    name: HACS
+    runs-on: ubuntu-latest
+    # Ein hängender Lauf soll nicht 6 Stunden verbrauchen (Review 2026-12-14); üblich sind unter 1 Minute
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Das Image direkt mit festem Digest (Review 2026-12-14, DOCS-14): die Action hacs/action startet sonst immer `ghcr.io/hacs/action:main`,
+      # ihr fester Commit friert nichts ein. Die Eingaben einer Docker-Action kommen als INPUT_* (wie in ihrer action.yml mit den Standardwerten).
+      # Nachführen: Digest von `ghcr.io/hacs/action:main` lesen (Registry-API oder `docker buildx imagetools inspect`), hier eintragen, CI ansehen.
+      - name: HACS validation
+        uses: docker://ghcr.io/hacs/action@sha256:cd00fe11ceb74bd469c8511c32d37020c6bb42542d42d37a75be0878c28912a1 # main am 2026-12-15
+        env:
+          INPUT_CATEGORY: integration
+          INPUT_IGNORE: ""
+          INPUT_COMMENT: "true"
+          INPUT_GITHUB_TOKEN: ${{ github.token }}
+
+  hassfest:
+    name: Hassfest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Wie home-assistant/actions/hassfest (Commit cd6f363), aber mit festem Digest statt `ghcr.io/home-assistant/hassfest` ohne Tag
+      # (Review 2026-12-14, DOCS-14). Der Problem-Matcher ist dieselbe Datei wie in der Action (Fehler als Anmerkung am Lauf).
+      # Nachführen: Digest von `ghcr.io/home-assistant/hassfest:latest` lesen, hier eintragen, CI ansehen.
+      - name: Hassfest validation
+        run: |
+          echo "::add-matcher::.github/hassfest-problem-matcher.json"
+          docker run --rm -v "${{ github.workspace }}://github/workspace" ghcr.io/home-assistant/hassfest@sha256:21979164a54e845adcc8e9683fa8c58c88e5ded5ea2d9ae47c64e92c8fa041f5 # latest am 2026-12-15

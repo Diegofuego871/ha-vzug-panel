@@ -1,0 +1,10 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up V-ZUG Panel",
+        "description": "Adds the V-ZUG panel to the sidebar. It shows the appliances of the V-ZUG integration (siku2/hass-vzug), which must be set up separately."
+      }
+    }
+  }
+}

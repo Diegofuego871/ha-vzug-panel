@@ -1,0 +1,32 @@
+# V-ZUG Panel: Regeln für die Arbeit an diesem Repository
+
+Home-Assistant-Integration `vzug_panel`: eigenes Panel, Meldungen und Routinen für V-ZUG-Geräte, aufgebaut auf `siku2/hass-vzug`.
+Zuerst lesen: [docs/CONCEPT.md](docs/CONCEPT.md) (Aufbau, Sicherheit, offene Entscheide), [docs/LEARNINGS.md](docs/LEARNINGS.md), [docs/HANDOVER.md](docs/HANDOVER.md) (Stand).
+
+## Sprache
+
+- Deutsch in Schweizer Schreibweise (ss), Anführungszeichen "". Panel, README und CHANGELOG immer auf Deutsch und Englisch.
+- Keine Herstellernamen von Lautsprechern in Texten für Nutzer: "Medienplayer".
+
+## Sicherheit (gilt immer)
+
+- Jeder WebSocket-Befehl trägt `require_admin` und steht in `COMMANDS` in `tests/test_security.py`.
+- Keine neue Adresse ohne Anmeldung ohne Entscheid des Nutzers. Hochgeladene Töne nur mit Anmeldung oder signierter, kurz gültiger Adresse.
+- Benutzername, Passwort, Adresse, Seriennummer und MAC der Geräte nie lesen, ausgeben oder ins Log schreiben.
+- Namen aus Home Assistant nie als HTML einsetzen. Fehler ans Panel als Schlüssel, nicht als Ausnahmetext.
+- Beispielwerte in Tests und Mockups sind erfunden.
+
+## Arbeitsweise
+
+- Oberfläche zuerst als Mockup unter `docs/mockups/<thema>-vN/` (Desktop und Telefon 390 × 844, 2 bis 4 Varianten mit Empfehlung). Der Nutzer entscheidet.
+- Fehler zuerst mit einem roten Test nachstellen, dann beheben.
+- Änderung am Panel: `PANEL_VERSION` erhöhen. Neue Datei unter `panel/`: in `MODULES` in `frame.js` eintragen, Import nur dynamisch mit `?v=`.
+- Version im Manifest und beide CHANGELOG gemeinsam. Tags setzt der Nutzer.
+
+## Prüfen
+
+```bash
+python -m pyflakes custom_components/vzug_panel/*.py tests/*.py
+python -m pytest -q -n auto
+cd tests/panel && npm ci && node run.mjs
+```
