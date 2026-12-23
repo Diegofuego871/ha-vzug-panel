@@ -1,12 +1,18 @@
-# V-ZUG Panel
-
 [Deutsch](README.de.md)
+
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/custom_components/vzug_panel/brand/icon@2x.png" alt="V-ZUG Panel" width="112" height="112">
+
+</div>
+
+# V-ZUG Panel
 
 A sidebar panel for V-ZUG appliances in Home Assistant. It builds on the integration [siku2/hass-vzug](https://github.com/siku2/hass-vzug), which talks to the appliances.
 
-> **Early development.** Version 0.2.0 has only been checked in a simulator and with simulated appliances, not yet on real ones.
+> **Early development.** This version has only been checked in a simulator and with simulated appliances, not yet on real ones.
 
-![Tiles of a washing machine, a dryer and a dishwasher](docs/images/panel.png)
+![Tiles of a washing machine, a dryer and a dishwasher](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/panel.png)
 
 ## Features
 
@@ -16,7 +22,7 @@ A sidebar panel for V-ZUG appliances in Home Assistant. It builds on the integra
 - **Live Activity:** remaining time on the lock screen of iPhone and Android, independent of the push message, off by default
 - **Routines:** when an appliance is finished, is almost finished, starts or crease protection ends: push message, tone on media players, action, wait, remind
 
-![Routine as a flow from top to bottom](docs/images/routine.png)
+![Routine as a flow from top to bottom](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
 
 ## Requirements
 
@@ -58,7 +64,7 @@ A new appliance without Wi-Fi can also be added over Bluetooth. This needs a Blu
 
 ## Not affiliated
 
-This is a private project, not affiliated with or endorsed by V-ZUG AG. The name only describes which appliances it is for.
+This is a private project, not affiliated with or endorsed by V-ZUG AG. The name only describes which appliances it is for. V-ZUG and the V-ZUG logo are trademarks of V-ZUG AG.
 
 ## License
 

@@ -1,6 +1,6 @@
 # Stand
 
-2026-12-23, Version 0.2.0, bereit für den Tag `v0.2.0` auf "main".
+2026-12-23, Version 0.2.1 (neues Icon). Veröffentlicht: v0.2.0.
 
 **Fertig:** Entscheid zu den Mockups umgesetzt (Kacheln B, Einstellungen A, Routinen A, Meldungen A): Laufverfolgung, Pushmeldung, Live-Aktivität, Routinen, Töne, Panel auf Deutsch und Englisch, Tests für Python und Browser.
 

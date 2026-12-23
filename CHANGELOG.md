@@ -2,6 +2,12 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.2.1] - 2026-12-23
+
+### Changed
+
+- New icon and logo: the V-ZUG shield in the turquoise gradient of the panel, on a transparent background for light and dark. The README shows it at the top.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
@@ -18,5 +24,6 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration (siku2/hass-vzug).
 
+[0.2.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.1.0

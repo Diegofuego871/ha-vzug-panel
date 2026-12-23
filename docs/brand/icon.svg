@@ -1,13 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Zeichen der V-ZUG AG (Marke der V-ZUG AG), nachgezeichnet nach der Vorlage des Nutzers; Verlauf vom Panel -->
   <defs>
     <linearGradient id="g" x1="28" y1="20" x2="228" y2="236" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#5EEAD4"/><stop offset=".5" stop-color="#14B8A6"/><stop offset="1" stop-color="#0F766E"/>
     </linearGradient>
   </defs>
-  <g fill="none" stroke="url(#g)" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="24" y="24" width="208" height="208" rx="46" stroke-width="24"/>
-    <circle cx="128" cy="138" r="56" stroke-width="16"/>
-    <path d="M96 142 q16 -18 32 0 t32 0" stroke-width="14"/>
-    <path d="M66 65 h26" stroke-width="14"/>
+  <g fill="url(#g)" fill-rule="evenodd">
+    <path d="M10.00 10.00L27.95 161.82C31.57 192.51 54.20 246.00 128.00 246.00C201.80 246.00 224.43 192.51 228.05 161.82L246.00 10.00ZM26.76 25.01L42.96 161.82C45.79 185.83 65.38 231.53 128.00 231.53C190.62 231.53 210.21 185.83 213.04 161.82L229.24 25.01Z"/>
+    <path d="M98.03 36.51L113.09 36.51L126.89 69.79L140.05 36.51L155.15 36.51L136.54 83.32L117.09 83.32Z"/>
+    <path d="M50.49 87.32L95.56 87.32L95.56 100.94L72.26 122.47L96.15 122.47L96.15 135.75L49.35 135.75L49.35 122.27L73.84 100.06L50.49 100.06Z"/>
+    <path d="M101.34 87.32L101.34 110.97C101.34 132.41 115.41 136.94 126.79 136.94C138.17 136.94 152.24 132.41 152.24 110.97L152.24 87.32L137.26 87.32L137.26 108.50C137.25 121.33 131.91 124.25 126.84 124.25C121.74 124.25 116.40 121.33 116.40 108.50L116.40 87.32Z"/>
+    <path d="M206.06 87.32L178.36 87.32C162.36 87.32 157.01 98.13 157.01 110.47C157.01 130.69 171.50 135.75 178.36 135.75L206.65 135.75L206.65 110.42L191.10 110.42L191.10 122.47L181.82 122.47C176.58 122.47 172.58 118.46 172.58 110.23C172.58 105.60 173.92 100.06 181.82 100.06L206.06 100.06Z"/>
   </g>
 </svg>

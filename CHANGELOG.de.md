@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.2.1] - 2026-12-23
+
+### Geändert
+
+- Neues Icon und Logo: das V-ZUG-Schild im türkisen Verlauf des Panels, auf transparentem Grund für hell und dunkel. Das README zeigt es zuoberst.
+
 ## [0.2.0] - 2026-12-23
 
 ### Hinzugefügt
@@ -18,5 +24,6 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG (siku2/hass-vzug).
 
+[0.2.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.1.0
