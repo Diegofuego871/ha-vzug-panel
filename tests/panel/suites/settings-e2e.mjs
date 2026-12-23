@@ -79,6 +79,13 @@ for (const mobile of [false, true]) {
   await p.page.waitForTimeout(200);
   check(`${where}: zweimal Escape verwirft nichts`, (await dlg.isVisible()) && !(await ask.count()));
   await p.page.keyboard.press("Escape");
+  await ask.waitFor();
+  await p.page.waitForTimeout(350);
+  await p.page.screenshot({ path: `${outDir}settings-rueckfrage-${mobile ? "mobile" : "desktop"}.png` });
+  const box = await ask.boundingBox();
+  const view = p.page.viewportSize();
+  check(`${where}: Rückfrage nur so hoch wie ihr Inhalt`, box.height < 260, String(box.height));
+  check(`${where}: Rückfrage steht in der Mitte`, Math.abs(box.y + box.height / 2 - view.height / 2) < 3 && Math.abs(box.x + box.width / 2 - view.width / 2) < 3, JSON.stringify(box));
   await ask.getByText("Verwerfen", { exact: true }).click();
   await dlg.waitFor({ state: "detached" });
   check(`${where}: Verwerfen speichert nicht`, (await calls(p.page, "save_device")).length === 2);

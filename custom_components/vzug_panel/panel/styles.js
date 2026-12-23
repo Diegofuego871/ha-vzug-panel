@@ -84,7 +84,8 @@ b { font-weight: 600; }
 /* Dialog */
 .vz-dlg { width: min(920px, calc(100vw - 40px)); height: min(700px, calc(100dvh - 40px)); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 22px; background: var(--vz-card); color: var(--vz-text); overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
 .vz-dlg[open] { display: flex; flex-direction: column; }
-.vz-dlg.vz-small { width: min(400px, calc(100vw - 32px)); height: auto; }
+/* fit-content, nicht auto: auto streckt einen <dialog> über die ganze Höhe */
+.vz-dlg.vz-small { width: min(400px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); }
 .vz-dlg::backdrop { background: rgba(8, 14, 18, .5); }
 .vz-dh { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px 22px; }
 .vz-dh h2 { flex: 1; min-width: 0; font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }

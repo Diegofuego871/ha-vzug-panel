@@ -15,7 +15,7 @@ PANEL_STATIC_URL_PATH = "/vzug_panel_files"
 PANEL_TITLE = "V-ZUG"
 PANEL_URL_PATH = "vzug-panel"
 # Cache-Buster: erhöhen, sobald sich eine Datei unter panel/ ändert
-PANEL_VERSION = "2"
+PANEL_VERSION = "3"
 
 DATA_STATIC = f"{DOMAIN}_static"
 DATA_MANAGER = f"{DOMAIN}_manager"

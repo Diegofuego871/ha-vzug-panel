@@ -8,6 +8,10 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Neues Icon und Logo: das V-ZUG-Schild im türkisen Verlauf des Panels, auf transparentem Grund für hell und dunkel. Das README zeigt es zuoberst.
 
+### Behoben
+
+- Rückfragen wie "Änderungen verwerfen?" gingen über die ganze Bildschirmhöhe. Sie sind jetzt nur so hoch wie ihr Inhalt.
+
 ## [0.2.0] - 2026-12-23
 
 ### Hinzugefügt

@@ -8,6 +8,10 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - New icon and logo: the V-ZUG shield in the turquoise gradient of the panel, on a transparent background for light and dark. The README shows it at the top.
 
+### Fixed
+
+- Confirmations such as "Discard changes?" filled the whole height of the screen. They are now only as high as their content.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
