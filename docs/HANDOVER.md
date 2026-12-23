@@ -13,4 +13,5 @@
 1. Test der Live-Aktivität und "Test senden" auf einem Telefon: Farbe und Symbol
 2. Einen ganzen Waschgang und einen Trockengang beobachten
 3. Eine harmlose Einstellung ändern (etwa Helligkeit) und am Gerät nachsehen
-4. Entscheide aus [CONCEPT.md](CONCEPT.md) ("Offen") einholen
+4. Entscheid des Nutzers zu den Mockups `ablauf-v1` (Empfehlung A) und `statistik-v1` (Empfehlung A), danach bauen
+5. Entscheide aus [CONCEPT.md](CONCEPT.md) ("Offen") einholen

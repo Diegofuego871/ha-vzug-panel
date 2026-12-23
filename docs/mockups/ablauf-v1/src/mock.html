@@ -1,0 +1,80 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{--primary-background-color:#f4f6f9;--card-background-color:#fff;--primary-text-color:#1f2328;--secondary-text-color:#6b7280;--divider-color:rgba(15,23,42,.09);color-scheme:light}
+:root.dark{--primary-background-color:#111;--card-background-color:#1c1c1c;--primary-text-color:#e6e6e6;--secondary-text-color:#9ba1a8;--divider-color:rgba(255,255,255,.08);color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--primary-background-color)}vz-mock{display:block;height:100%}</style></head><body><script type="module">
+// Nur gezeichnet, mit den echten Bausteinen des Panels: ?v=liste|zeitstrahl-a|diagramm-b|klartext-c, &dark
+const P = "/custom_components/vzug_panel/panel/";
+const q = new URLSearchParams(location.search), v = q.get("v");
+if (q.has("dark")) document.documentElement.classList.add("dark");
+const [{ STYLES }, { translate }, { ICONS }, ui] = await Promise.all(["styles", "strings", "icons", "ui"].map((n) => import(`${P}${n}.js`)));
+ICONS.eye = "M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z";
+const { h, icon, button, iconButton, badge, toggle, openDialog } = ui;
+const t = (k, x) => translate("de-CH", k, x), no = () => {};
+customElements.define("vz-mock", class extends HTMLElement {});
+const root = document.body.appendChild(document.createElement("vz-mock")).attachShadow({ mode: "open" });
+const css = document.createElement("style");
+css.textContent = `${STYLES}
+.m-wrap { max-width: 640px; margin: 0 auto; }
+.m-ask { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 18px; border-radius: 16px; background: var(--vz-soft); }
+.m-ask span { flex: 1; min-width: 150px; line-height: 1.35; } .m-ask > :first-child { flex: none; min-width: 0; } .m-ask input { height: 44px; width: 96px; text-align: center; font: inherit; font-weight: 600; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); color: inherit; }
+/* A */
+.m-line { display: grid; grid-template-columns: 58px 28px minmax(0, 1fr); column-gap: 8px; }
+.m-time { text-align: right; padding-top: 3px; font-weight: 600; font-variant-numeric: tabular-nums; } .m-time small { display: block; font-weight: 400; font-size: 12.5px; color: var(--vz-muted); }
+.m-rail { position: relative; display: grid; justify-items: center; } .m-rail::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: color-mix(in srgb, var(--z) 45%, transparent); }
+.m-line:first-child .m-rail::before { top: 12px; } .m-line:last-child .m-rail::before { bottom: auto; height: 12px; } .m-wait .m-rail::before { background: repeating-linear-gradient(var(--vz-muted) 0 4px, transparent 4px 9px); opacity: .6; }
+.m-dot { position: relative; margin-top: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--z); box-shadow: 0 0 0 4px var(--vz-card); }
+.m-what { padding: 2px 0 18px; } .m-what > b { font-size: 16px; } .m-wait .m-what { color: var(--vz-muted); font-size: 14px; padding: 4px 0 16px; }
+.m-act { display: flex; align-items: center; gap: 10px; margin-top: 10px; line-height: 1.35; } .m-act .vz-badge { width: 32px; height: 32px; } .m-act small { display: block; color: var(--vz-muted); font-size: 13px; }
+.m-act.m-skip { opacity: .62; } .m-act.m-skip b { text-decoration: line-through; }
+.m-check { display: flex; gap: 8px; margin-top: 8px; padding: 8px 11px; border-radius: 12px; background: var(--vz-soft); font-size: 14px; line-height: 1.4; } .m-check svg { flex: none; margin-top: 1px; color: var(--vz-muted); }
+.m-stop { margin-top: 6px; padding: 14px; border: 1px solid color-mix(in srgb, var(--vz-red) 35%, var(--vz-line)); border-radius: 16px; background: color-mix(in srgb, var(--vz-red) 7%, var(--vz-card)); } .m-stop b { display: block; margin-bottom: 6px; } .m-stop div { display: flex; gap: 10px; padding: 4px 0; font-size: 14.5px; line-height: 1.4; } .m-stop svg { flex: none; color: var(--vz-red); }
+/* B */
+.m-flow { display: grid; justify-items: center; } .m-box { width: min(330px, 100%); padding: 12px 14px; border: 1px solid var(--vz-line); border-radius: 16px; background: var(--vz-card); text-align: center; line-height: 1.4; } .m-box small { display: block; color: var(--vz-muted); font-size: 13px; }
+.m-start { border-color: var(--c); color: var(--c); font-weight: 600; width: auto; border-radius: 99px; padding: 10px 20px; } .m-down { height: 26px; width: 2px; background: var(--vz-muted); opacity: .5; } .m-lab { font-size: 13px; font-weight: 600; color: var(--vz-muted); padding: 2px 0; }
+.m-q { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; width: 100%; } .m-q .m-box { grid-column: 2; width: min(212px, 46vw); box-sizing: border-box; border: 2px solid #d97706; border-radius: 26px; } .m-no { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--vz-muted); } .m-no::before { content: "Nein"; border-top: 2px solid color-mix(in srgb, var(--vz-muted) 60%, transparent); padding-top: 3px; min-width: 24px; } .m-loop .m-no { flex-direction: column; align-items: flex-start; gap: 3px; } .m-no b { padding: 6px 10px; border-radius: 99px; background: color-mix(in srgb, var(--vz-red) 14%, var(--vz-card)); color: var(--vz-text); font-weight: 600; }
+.m-loop { width: 100%; box-sizing: border-box; display: grid; justify-items: center; padding: 14px 10px; border: 2px dashed color-mix(in srgb, #d97706 60%, transparent); border-radius: 22px; } .m-loop > .m-tag { justify-self: start; display: flex; gap: 8px; align-items: center; margin-bottom: 10px; color: #d97706; font-weight: 600; font-size: 14px; }
+/* C */
+.m-text { font-size: 17px; line-height: 1.55; } .m-text p { margin: 0 0 14px; } .m-text mark { padding: 1px 7px; border-radius: 8px; background: color-mix(in srgb, var(--c) 20%, var(--vz-card)); color: inherit; font-weight: 600; white-space: nowrap; }
+.m-text h3 { margin: 20px 0 8px; font-size: 14px; color: var(--vz-muted); font-weight: 600; } .m-text ul { margin: 0; padding-left: 20px; } .m-text li { margin: 6px 0; }
+.m-title { margin: 14px 0 10px; font-size: 14px; color: var(--vz-muted); font-weight: 600; }
+.vz-dlg .vz-flow { max-width: none; }
+@media (min-width: 601px) { .vz-dlg { height: calc(100dvh - 40px) !important; max-height: none !important; } }`;
+root.append(css);
+
+const act = (name, color, title, text, skip) => h("div", { class: `m-act${skip ? " m-skip" : ""}` }, badge(name, color), h("div", {}, h("b", {}, title), h("small", {}, text)));
+const sound = (skip) => act("speaker", "#9333ea", "Ton abspielen", skip ? "Entfällt: nur 07:00 bis 20:00" : "Glocke · Küche, Wohnzimmer · 35 %", skip);
+const push = (text) => act("bell", "#2563eb", "Pushmeldung an alle Telefone", `"${text}"`);
+const check = (text) => h("div", { class: "m-check" }, icon("motion", 18), h("span", {}, text));
+const line = (time, plus, color, title, ...rest) => h("div", { class: "m-line", style: `--z:${color}` }, h("div", { class: "m-time" }, time, h("small", {}, plus)), h("div", { class: "m-rail" }, h("span", { class: "m-dot" })), h("div", { class: "m-what" }, h("b", {}, title), rest));
+const wait = (text) => h("div", { class: "m-line m-wait" }, h("div"), h("div", { class: "m-rail" }), h("div", { class: "m-what" }, text));
+const stop = () => h("div", { class: "m-stop" }, h("b", {}, "Keine weitere Meldung, sobald"), h("div", {}, icon("motion", 20), "der Melder Waschküche eine neue Bewegung sieht"), h("div", {}, icon("check", 20), "jemand \"Ausgeräumt\" antippt"), h("div", {}, icon("wash", 20), "das nächste Programm startet"));
+const ask = () => h("label", { class: "m-ask" }, icon("timer", 22), h("span", {}, "Angenommen, das Programm endet um"), h("input", { value: "19:40" }));
+const quiet = "Nur wenn seit 19:40 niemand in der Waschküche war";
+const down = () => h("div", { class: "m-down" });
+const box = (title, small) => h("div", { class: "m-box" }, h("b", {}, title), small && h("small", {}, small));
+const question = () => h("div", { class: "m-q" }, h("div", { class: "m-box" }, h("b", {}, "Niemand in der Waschküche?"), h("small", {}, "seit dem Programmende")), h("div", { class: "m-no", style: "grid-column:3" }, h("b", {}, "Ende")));
+const mark = (x) => h("mark", {}, x);
+const pages = {
+  "zeitstrahl-a": () => [ask(), h("div", {},
+    line("19:40", "Ende", "#0d9488", "Programm fertig", h("div", { class: "vz-sub" }, "Noch keine Meldung")), wait("15 Minuten warten"),
+    line("19:55", "+15 Min.", "#d97706", "Erste Meldung", check(quiet), sound(), push("Die Wäsche ist fertig.")), wait("15 Minuten warten"),
+    line("20:10", "+30 Min.", "#d97706", "1. Wiederholung", check(quiet), sound(true), push("Wartet noch aufs Ausräumen.")), wait("15 Minuten warten"),
+    line("20:25", "+45 Min.", "#d97706", "2. Wiederholung", check(quiet), sound(true), push("Wartet noch aufs Ausräumen.")),
+    line("", "", "#64748b", "Ende der Routine")), stop()],
+  "diagramm-b": () => [h("div", { class: "m-flow" }, h("div", { class: "m-box m-start" }, "Programm fertig"), down(), box("15 Minuten warten"), down(), question(), h("div", { class: "m-lab" }, "Ja"), down(),
+    h("div", { class: "m-loop" }, h("div", { class: "m-tag" }, icon("repeat", 20), "einmal, danach höchstens 2×"), box("Ton abspielen", "Glocke · 35 % · nur 07:00 bis 20:00"), down(), box("Pushmeldung", "an alle Telefone"), down(), box("15 Minuten warten"), down(), question(), h("div", { class: "m-lab" }, "Ja: nochmals von oben")), down(), h("div", { class: "m-box m-start", style: "--c:var(--vz-muted)" }, "Ende"))],
+  "klartext-c": () => [h("div", { class: "m-text" },
+    h("p", {}, "Wenn die Waschmaschine ", mark("fertig ist"), ", wartet die Routine ", mark("15 Minuten"), "."),
+    h("p", {}, "War seither ", mark("niemand in der Waschküche"), ", spielt sie einen Ton (Glocke, 35 %, nur von 07:00 bis 20:00) und schickt eine Pushmeldung an alle Telefone."),
+    h("p", {}, "Danach wiederholt sie beides ", mark("alle 15 Minuten"), ", ", mark("höchstens 2×"), ", solange weiterhin niemand dort war. Insgesamt meldet sie sich also ", mark("höchstens 3×"), ": 15, 30 und 45 Minuten nach dem Ende."),
+    h("h3", {}, "Sie endet vorher, sobald"), h("ul", {}, h("li", {}, "der Melder Waschküche eine neue Bewegung sieht"), h("li", {}, "jemand \"Ausgeräumt\" antippt"), h("li", {}, "das nächste Programm startet")))],
+};
+const look = { color: "#0d9488", symbol: "wash", where: v === "liste" ? "Waschküche" : "So läuft die Routine ab · Waschmaschine" };
+const row = (name, what, on, sym) => h("div", { class: "vz-step", "data-id": "x" }, badge(sym), toggle(name, on, no), h("div", { class: "vz-tx" }, h("b", {}, name), h("span", { class: "vz-sub" }, what)), h("div", { class: "vz-acts" }, iconButton("eye", "Ablauf ansehen", no), iconButton("pen", "", no), iconButton("trash", "", no, { danger: true })));
+if (v === "liste") openDialog(root, t, { title: "Waschmaschine", look, body: h("div", {}, h("p", { class: "m-title" }, "Routinen"), h("div", { class: "vz-flow" }, row("Erinnerung Wäsche", "Wenn ist fertig", true, "check"), row("Licht beim Start", "Wenn startet", false, "play"))) });
+else openDialog(root, t, { title: "Erinnerung Wäsche", look, body: h("div", { class: "m-wrap" }, pages[v]()), footer: [button("Bearbeiten", { iconName: "pen" }), button("Schliessen", { iconName: "check", primary: true })] });
+root.activeElement?.blur();
+const body = root.querySelector(".vz-db");
+window.__full = Math.max(844, 844 + body.scrollHeight - body.clientHeight);
+document.body.dataset.ready = "1";
+</script></body></html>
