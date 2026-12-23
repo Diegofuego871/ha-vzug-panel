@@ -74,6 +74,7 @@ DEVICE = vol.Schema(
         vol.Optional("recipients", default=list): NOTIFIES,
         vol.Optional("remind", default=False): bool,
         vol.Optional("remind_minutes", default=30): vol.All(int, vol.Range(5, 240)),
+        vol.Optional("remind_times", default=3): vol.All(int, vol.Range(1, 10)),
         vol.Optional("remind_unless", default=list): VISITS,
         vol.Optional("quiet", default=False): bool,
         vol.Optional("quiet_from", default="22:00"): CLOCK,

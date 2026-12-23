@@ -2,6 +2,27 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.5.0] - 2026-12-23
+
+### Added
+
+- Live Activity: notify groups can be chosen as recipients. If someone in a group swipes the activity away, the whole group gets no more updates for this run, because Home Assistant does not say who belongs to a group.
+- Reminder: the number of repetitions can be chosen, from 1 to 10. As before, it is three by default.
+
+### Changed
+
+- Routines: a reminder with its own hours is no longer skipped outside of them. It waits until they begin.
+
+### Fixed
+
+- Log: runs that ended while the appliance was out of reach appeared twice, once as aborted and hours too long.
+- Log: a run appeared twice if the message of the appliance came late or after "Unloaded". In the second case the finished message was also sent again.
+- Log: the duration was wrong if the start had not been observed. It now stays empty.
+- Log: short runs right after another one were missing if Home Assistant was not running at the time.
+- One message of the appliance with an impossible date made the appliance unavailable.
+- The finished message said "still running" about appliances that were out of reach and past their end.
+- Starting the test of the Live Activity twice could remove it at once.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added

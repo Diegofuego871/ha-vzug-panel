@@ -48,7 +48,7 @@ def usage(text: str) -> dict[str, str | None]:
 
 def new_cycle() -> dict[str, Any]:
     return {
-        "phase": IDLE, "program": None, "start": None, "end": None, "finished": None, "note": None, "noted": False, "rearmed": True, "acked": False,
+        "phase": IDLE, "program": None, "start": None, "start_known": False, "end": None, "finished": None, "note": None, "noted": False, "rearmed": True, "acked": False,
         "energy": None, "water": None, "last_program": None, "last_finished": None, "soon": [], "seen": [], "remind": None, "push_at": None, "live": None,
     }
 
@@ -70,6 +70,8 @@ class Tracker:
         self._holds: dict[str, CALLBACK_TYPE] = {}
         # Geräte, von denen seit dem Start schon Daten kamen: der erste Stand nach einem Neustart ist kein "gestartet"
         self._seen: set[str] = set()
+        # Zuletzt nicht erreichbar: beginnt danach ein Lauf, ist sein Beginn nicht beobachtet
+        self._away: set[str] = set()
         self._rebuilder = Debouncer(hass, _LOGGER, cooldown=2, immediate=False, function=self.async_rebuild)
 
     def async_listen(self, listener: Listener) -> None:
@@ -148,11 +150,14 @@ class Tracker:
     def _evaluate(self, key: str, machine: Machine, cycle: dict[str, Any]) -> None:
         now, readings = dt_util.utcnow(), machine.readings
         if readings is None:
+            self._away.add(key)
             return  # nicht erreichbar oder am Wandschalter aus: keine Aussage
         self._read_note(key, machine, cycle, readings, now)
         program, end = readings.program, readings.end
         first = key not in self._seen
         self._seen.add(key)
+        watched = not first and key not in self._away
+        self._away.discard(key)
         standby = program == "standby"
         named = None if program in ("standby", "active") else program
         creasing = any(word in (readings.status or "").casefold() for word in CREASE)
@@ -193,7 +198,7 @@ class Tracker:
         if running and cycle["rearmed"]:
             keep = {k: cycle[k] for k in ("note", "energy", "water", "last_program", "last_finished", "live")}
             cycle.clear()
-            cycle.update(new_cycle(), **keep, phase=RUNNING, program=named, start=now.isoformat(), end=end.isoformat() if end else None, rearmed=False)
+            cycle.update(new_cycle(), **keep, phase=RUNNING, program=named, start=now.isoformat(), start_known=watched, end=end.isoformat() if end else None, rearmed=False)
             self.async_save()
             self._emit("resume" if first else "start", key)
 
@@ -218,7 +223,10 @@ class Tracker:
             return
         if not found:
             return
-        if cycle["phase"] in (CREASING, DONE) and not cycle["noted"]:
+        # Auch wenn schon ausgeräumt ist: sonst gälte dieselbe Wäsche ein zweites Mal als fertig
+        ended = parse(cycle["finished"])
+        acked = cycle["acked"] and cycle["phase"] == IDLE and ended is not None and stamp - ended <= timedelta(minutes=MAX_AGE_MINUTES)
+        if (cycle["phase"] in (CREASING, DONE) or acked) and not cycle["noted"]:
             cycle["noted"] = True  # die Meldung zum Ende, das der Status schon verraten hat
             self._emit("noted", key)
             return
@@ -257,6 +265,8 @@ class Tracker:
     def _finish(self, key: str, machine: Machine, cycle: dict[str, Any], now: datetime, *, noted: bool = False, tell: bool = True) -> None:
         if unsub := self._holds.pop(key, None):
             unsub()
+        if cycle["phase"] != RUNNING:
+            cycle["start_known"] = False  # dieser Lauf wurde nie beobachtet, der Beginn gehört zum vorigen
         cycle.update(phase=DONE, finished=now.isoformat(), noted=noted, acked=False, remind=None, push_at=None, soon=[], seen=[], rearmed=False)
         self.async_save()
         self._emit("done" if tell else "ended", key)

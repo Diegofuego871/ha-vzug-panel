@@ -150,7 +150,11 @@ for (const mobile of devices) {
     check(`${where}: Kapsel mit dem Finger gezogen`, (await bar.locator('[aria-selected="true"]').getAttribute("data-tab")) === "push");
   }
   await bar.locator('[data-tab="push"]').click();
-  await dlg.locator('[aria-label="Erinnern: mehr"]').click();
+  await dlg.locator('[aria-label="Alle: mehr"]').click();
+  await dlg.locator('[aria-label="Höchstens: mehr"]').click();
+  await dlg.locator('[aria-label="Höchstens: mehr"]').click();
+  await dlg.locator('[data-key="remind"]').scrollIntoViewIfNeeded();
+  await layout("erinnern");
   await dlg.locator('[data-key="quiet"]').click();
   await dlg.locator('[aria-label="Ruhe von"]').fill("21:30");
   await dlg.locator('[aria-label="Ruhe von"]').blur();
@@ -170,8 +174,9 @@ for (const mobile of devices) {
   await dlg.locator('[data-key="live"]').click();
   await dlg.getByText("Test starten").click();
   check(`${where}: Test ohne Telefon wird nicht geschickt`, (await p.frame.locator(".vz-toast").textContent()) === "Bitte mindestens einen Empfänger wählen." && !(await calls(p.page, "test_live")).length);
-  check(`${where}: Live nur für Telefone`, (await dlg.locator(".vz-extra .vz-section").first().locator(".vz-chip").count()) === 2);
+  check(`${where}: Live für Telefone und Gruppen, Telefone zuerst`, (await dlg.locator(".vz-extra .vz-section").first().locator(".vz-chip").allTextContents()).join() === "Anna,Ben,Familie");
   await dlg.locator('[data-id="notify.mobile_app_anna"]').click();
+  await dlg.locator('[data-id="notify.familie"]').click();
   await dlg.getByText("Test starten").click();
   await p.frame.getByText("Der Test läuft 30 Sekunden").waitFor();
   const live = (await calls(p.page, "test_live"))[0];
@@ -189,7 +194,7 @@ for (const mobile of devices) {
   await dlg.getByText("Speichern", { exact: true }).click();
   await dlg.waitFor({ state: "detached" });
   const { options } = (await calls(p.page, "save_device")).at(-1);
-  const want = { name: "Spüler oben", kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], remind: true, remind_minutes: 35, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna"], live_style: "time", live_keep: "ack", paused: false };
+  const want = { name: "Spüler oben", kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], remind: true, remind_minutes: 35, remind_times: 5, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna", "notify.familie"], live_style: "time", live_keep: "ack", paused: false };
   check(`${where}: alles gespeichert`, JSON.stringify(options) === JSON.stringify(want), JSON.stringify(options));
 
   await gear(1);

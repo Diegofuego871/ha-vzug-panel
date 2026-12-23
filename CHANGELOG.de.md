@@ -2,6 +2,27 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.5.0] - 2026-12-23
+
+### Hinzugefügt
+
+- Live-Aktivität: Als Empfänger lassen sich Notify-Gruppen wählen. Wischt jemand aus einer Gruppe die Aktivität weg, bekommt die ganze Gruppe für diesen Lauf keine Aktualisierungen mehr, denn Home Assistant sagt nicht, wer zu einer Gruppe gehört.
+- Erinnern: Die Anzahl der Wiederholungen ist wählbar, 1 bis 10. Ab Werk sind es wie bisher drei.
+
+### Geändert
+
+- Routinen: Eine Erinnerung mit eigenen Zeiten verfällt ausserhalb davon nicht mehr. Sie wartet bis zu deren Beginn.
+
+### Behoben
+
+- Protokoll: Läufe, die zu Ende gingen, während das Gerät nicht erreichbar war, standen doppelt da, einmal als abgebrochen und um Stunden zu lang.
+- Protokoll: Ein Lauf stand doppelt da, wenn die Meldung des Geräts spät oder erst nach "Ausgeräumt" kam. Im zweiten Fall kam auch die Fertig-Meldung noch einmal.
+- Protokoll: Die Dauer war falsch, wenn der Beginn nicht beobachtet wurde. Sie bleibt jetzt leer.
+- Protokoll: Kurze Läufe gleich nach einem anderen fehlten, wenn Home Assistant zu dieser Zeit nicht lief.
+- Eine einzige Meldung des Geräts mit unmöglichem Datum machte das Gerät nicht verfügbar.
+- Die Fertig-Meldung nannte "läuft noch" für Geräte, die nicht erreichbar und über ihr Ende hinaus waren.
+- Wer den Test der Live-Aktivität zweimal startete, konnte sie damit sofort entfernen.
+
 ## [0.4.0] - 2026-12-23
 
 ### Hinzugefügt

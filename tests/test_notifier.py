@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from typing import Any
 
@@ -82,11 +83,15 @@ async def test_paused(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     assert shown(washer) == []
 
 
-async def test_reminders_stop_after_three(hass: HomeAssistant, washer: Appliance, freezer) -> None:
-    await options(hass, washer, push=True, recipients=[PHONE], remind=True, remind_minutes=30)
+@pytest.mark.parametrize(("values", "count"), [({}, 3), ({"remind_times": 1}, 1), ({"remind_times": 5}, 5)])
+async def test_reminders_stop_after_the_chosen_number(hass: HomeAssistant, washer: Appliance, freezer, values: dict[str, int], count: int) -> None:
+    await options(hass, washer, push=True, recipients=[PHONE], remind=True, remind_minutes=30, **values)
     await finish(hass, washer, freezer)
-    await advance(hass, freezer, 3 * 3600)
-    assert shown(washer)[1:] == ["Wartet noch aufs Ausräumen."] * 3
+    await advance(hass, freezer, 4 * 3600)
+    assert shown(washer)[1:] == ["Wartet noch aufs Ausräumen."] * count
+    for bad in (0, 11, "3"):
+        with pytest.raises(vol.Invalid):
+            DEVICE({"remind_times": bad})
 
 
 async def test_buttons(hass: HomeAssistant, washer: Appliance, freezer, caplog: pytest.LogCaptureFixture) -> None:
@@ -200,6 +205,26 @@ async def test_live_swiped_away_on_one_of_two_phones(hass: HomeAssistant, washer
     assert anna[-1]["message"] == "clear_notification"
 
 
+async def test_live_swiped_away_in_a_group(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Wer zu einer Gruppe gehört, sagt Home Assistant nicht: wischt jemand daraus, ruht sie ganz. Ein einzeln gewähltes Telefon läuft weiter. Entfernt wird überall."""
+    family = record(hass, "notify", "familie")
+    await options(hass, washer, live=True, live_recipients=["notify.familie", PHONE], live_keep="0")
+    await washer.run(30)
+    await advance(hass, freezer, 300)
+    assert len(family) == len(washer.sent) > 1
+    before, alone = len(family), len(washer.sent)
+    hass.bus.async_fire("mobile_app_notification_cleared", {"tag": family[0]["data"]["tag"]}, context=Context(user_id="anna"))
+    await advance(hass, freezer, 900)
+    assert len(family) == before and len(washer.sent) > alone
+    await washer.note()
+    await washer.standby()
+    await advance(hass, freezer, 1)
+    assert family[-1]["message"] == "clear_notification" and len(family) == before + 1
+    await washer.run(30)
+    await advance(hass, freezer, 1)
+    assert family[-1]["data"]["live_update"] is True
+
+
 async def test_live_ends_with_abort(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     await options(hass, washer, live=True, live_recipients=[PHONE])
     await washer.run(60)
@@ -291,6 +316,16 @@ async def test_time_left_is_that_of_the_moment_of_sending(hass: HomeAssistant, w
     assert shown(washer) == [f"{DONE_TEXT}\nGeschirrspüler: noch 35 Min. (10:35)\nTumbler: läuft noch"]
 
 
+async def test_time_left_not_of_an_appliance_out_of_reach(hass: HomeAssistant, washer: Appliance, others, freezer) -> None:
+    """Am Wandschalter aus und über das angesagte Ende hinaus: "läuft noch" wäre erfunden. Ein Ende in der Zukunft gilt weiter."""
+    await options(hass, washer, push=True, recipients=[PHONE], others=True)
+    for other in others:
+        await other.set(program="unavailable")
+    await advance(hass, freezer, 40 * 60)
+    await finish(hass, washer, freezer)
+    assert shown(washer) == [f"{DONE_TEXT}\nGeschirrspüler: noch 45 Min. (10:35)"]
+
+
 @pytest.mark.parametrize(("event", "message", "first"), [("done", "", DONE_TEXT), ("done", "Eigener Text", "Eigener Text"), ("start", "Eigener Text", "Eigener Text")])
 async def test_time_left_in_a_routine(hass: HomeAssistant, washer: Appliance, others, freezer, event: str, message: str, first: str) -> None:
     """Die Einstellung gilt für jede Fertig-Meldung des Geräts, auch aus Routinen und mit eigenem Text; für andere Ereignisse nicht."""
@@ -340,3 +375,30 @@ async def test_live_trial_run_pressed_twice(hass: HomeAssistant, washer: Applian
     await hass.config_entries.async_unload(washer.entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert not notifier._live_tests and washer.sent[-1]["message"] == "clear_notification"
+
+
+async def test_live_trial_run_pressed_twice_keeps_the_order(hass: HomeAssistant, washer: Appliance, monkeypatch) -> None:
+    """Das Entfernen des ersten Probelaufs braucht länger als der Start des zweiten: es darf ihn nicht überholen."""
+    sent, released = [], asyncio.Event()
+
+    async def send(_hass: HomeAssistant, _targets: list[str], payload: dict[str, Any]) -> int:
+        if payload["message"] == "clear_notification":
+            await released.wait()
+        sent.append(payload["message"])
+        return 1
+
+    async def sleep(_seconds: float) -> None:
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr("custom_components.vzug_panel.notifier.async_send", send)
+    monkeypatch.setattr("custom_components.vzug_panel.notifier._sleep", sleep)
+    notifier, machine = hass.data[DATA_MANAGER].notifier, hass.data[DATA_MANAGER].tracker.machines[washer.id]
+    draft = DEVICE({"live_recipients": [PHONE], "live_style": "time"})
+    assert await notifier.async_test_live(machine, draft)
+    await asyncio.sleep(0)
+    second = hass.async_create_task(notifier.async_test_live(machine, draft))
+    for _ in range(5):
+        await asyncio.sleep(0)
+    released.set()
+    assert await second
+    assert [message == "clear_notification" for message in sent] == [False, True, False]

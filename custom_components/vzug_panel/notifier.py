@@ -17,7 +17,7 @@ from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.util import dt as dt_util, slugify
 
 from .calls import async_bounded_call
-from .const import DOMAIN, LIVE_INTERVAL, LIVE_TEST, LIVE_TEST_KEEP, LIVE_TEST_STEP, PANEL_URL_PATH, REMIND_MAX
+from .const import DOMAIN, LIVE_INTERVAL, LIVE_TEST, LIVE_TEST_KEEP, LIVE_TEST_STEP, PANEL_URL_PATH
 from .devices import Machine
 from .settings import Settings
 from .texts import decimal, text
@@ -30,6 +30,7 @@ ACK, LATER = "VZUG_PANEL_ACK_", "VZUG_PANEL_LATER_"
 EVENT_ACTION = "mobile_app_notification_action"
 # Android meldet weggewischte Meldungen; das Ereignis für iOS gibt es nicht in jeder Version von Home Assistant
 EVENTS_DISMISSED = ("mobile_app_notification_cleared", "mobile_app_live_activity_dismissed")
+PHONE = "notify.mobile_app_"
 NOT_A_TARGET = ("notify", "send_message", "persistent_notification")
 ICONS = {"wash": "mdi:washing-machine", "dry": "mdi:tumble-dryer", "dish": "mdi:dishwasher", "other": "mdi:stove"}
 
@@ -149,6 +150,8 @@ class Notifier:
                 continue
             end = parse(cycle["end"])
             if end is None or end <= now:  # kein Ende gemeldet oder darüber hinaus
+                if not self.tracker.reachable(key):
+                    continue  # ob es noch läuft, weiss niemand
                 found.append((dt_util.utc_from_timestamp(2**33), text(self.hass, "left_plain", name=self.name(other))))
                 continue
             hours, minutes = divmod(max(1, round((end - now).total_seconds() / 60)), 60)
@@ -212,7 +215,7 @@ class Notifier:
                     remind["at"] = until.isoformat()
                 else:
                     count = remind["count"] + 1
-                    again = options["remind"] and count < REMIND_MAX
+                    again = options["remind"] and count < options["remind_times"]
                     cycle["remind"] = {"at": (now + timedelta(minutes=options["remind_minutes"])).isoformat(), "count": count} if again else None
                     self._push(machine, options, text(self.hass, "remind"), "remind")
                 self.tracker.async_save()
@@ -262,7 +265,9 @@ class Notifier:
         async def send(**state: bool) -> int:
             payload = self.live_payload(machine, cycle, options, **state)
             payload["data"]["tag"] = tag
-            return await async_send(self.hass, targets, payload)
+            # Gleiche Sperre wie beim Entfernen: das des abgelösten Probelaufs darf den neuen nicht überholen
+            async with self._locks.setdefault(tag, asyncio.Lock()):
+                return await async_send(self.hass, targets, payload)
 
         async def run() -> None:
             try:
@@ -370,6 +375,10 @@ class Notifier:
             live = cycle["live"]
             # Kurz nach eigenem Senden ist es unser Ersetzen, kein Wegwischen
             if live and tag == self.live_tag(key) and dt_util.utcnow() - parse(live["at"]) > timedelta(seconds=5):
-                owners = phone_owners(self.hass)
-                live["gone"] = [target for target in live["targets"] if target in live["gone"] or owners.get(target, "") == event.context.user_id]
+                owners, user = phone_owners(self.hass), event.context.user_id
+                gone = {target for target in live["targets"] if user and owners.get(target) == user}
+                if not gone:
+                    # Kein einzeln gewähltes Telefon, also eines aus einer Gruppe. Welche es enthält, ist nicht bekannt: sie ruhen für diesen Lauf ganz
+                    gone = {target for target in live["targets"] if not target.startswith(PHONE)}
+                live["gone"] = [target for target in live["targets"] if target in live["gone"] or target in gone]
                 self.tracker.async_save()

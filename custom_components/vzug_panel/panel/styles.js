@@ -79,6 +79,7 @@ b { font-weight: 600; }
 .vz-syms { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .vz-syms button { height: 52px; padding: 0; border: 1px solid var(--vz-line); border-radius: 14px; display: grid; place-items: center; background: none; }
 .vz-syms button[aria-checked="true"] { border-color: transparent; background: var(--c); color: #fff; }
+.vz-pair { display: flex; flex-wrap: wrap; column-gap: 36px; }
 .vz-dev { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; }
 .vz-dev > .vz-tx > b { font-weight: 500; }
 .vz-dev + .vz-dev, .vz-dev + div > .vz-dev:first-child { border-top: 1px solid var(--vz-line); }

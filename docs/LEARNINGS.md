@@ -32,6 +32,8 @@ Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten 
 - Live-Updates nur bei Änderung und gedrosselt, der Countdown läuft auf dem Telefon.
 - `clear_notification` wirkt auf iOS nicht zuverlässig: zuerst still ersetzen.
 - Farbe und Symbol: Die Apps zeichnen und färben nur Symbole aus Material Design Icons (`notification_icon`, `notification_icon_color`, `color`). Ein eigenes Bild ginge nur über eine Adresse ohne Anmeldung.
+- Wegwischen: Android sendet `mobile_app_notification_cleared` mit `tag`, gemerkt wird es je Telefon und Lauf. Vom iPhone erfährt Home Assistant 2026.12.1 es zwar (Webhook `live_activity_dismissed`), löscht aber nur still den Token und sendet kein Ereignis; jede weitere Aktualisierung startet die Aktivität neu. Ablesbar wäre es nur an `hass.data["mobile_app"]`, und Interna anderer Integrationen sind tabu (HACS, oben). Auf `mobile_app_live_activity_dismissed` hören wir schon. Device Panel löst es gleich, Alarmageddon hat keine Live-Aktivität.
+- Notify-Gruppen: die Mitglieder sind nicht auslesbar. Wischt jemand daraus, ruht die ganze Gruppe; Knöpfe in Pushmeldungen wirken nur für einzeln gewählte Telefone.
 - Nie auf echten Telefonen geprüft (auch in Device Panel offen): Live-Aktivität auf iPhone, Android und mit Gruppen.
 
 ## Panel

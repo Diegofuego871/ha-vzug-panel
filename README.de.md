@@ -76,8 +76,9 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 - **Sprache des Geräts:** Die Fertig-Meldung der Maschine wird nur auf Deutsch erkannt. In anderen Sprachen gilt der Lauf als fertig, wenn die Maschine zwei Minuten im Standby ist.
 - **Neustart:** Eine laufende Routine wird nach einem Neustart von Home Assistant nicht fortgesetzt.
 - **Restlaufzeit in Meldungen:** Sie gilt für den Moment der Meldung und zählt dort nicht weiter. Darum steht die Uhrzeit dabei.
-- **Protokoll:** Es beginnt mit dieser Version. Von früheren Läufen kommen nur jene dazu, die das Gerät noch meldet, ohne Dauer.
-- **Weggewischte Live-Aktivität:** Auf dem iPhone meldet Home Assistant das Wegwischen noch nicht. Sie kann deshalb bei der nächsten Aktualisierung wieder erscheinen.
+- **Protokoll:** Es beginnt mit Version 0.4.0. Von früheren Läufen kommen nur jene dazu, die das Gerät noch meldet. Die Dauer fehlt, wenn der Beginn nicht beobachtet wurde.
+- **Gruppen:** Notify-Gruppen aus der Konfigurationsdatei lassen sich wählen. Gruppen, die in der Oberfläche von Home Assistant angelegt sind, nehmen nur Text an und stehen deshalb nicht zur Wahl. Die Knöpfe in einer Pushmeldung wirken nur auf Telefonen, die einzeln als Empfänger gewählt sind.
+- **Weggewischte Live-Aktivität:** Auf Android kommt sie für diesen Lauf nicht zurück; bei einer Gruppe ruht dann die ganze Gruppe. Auf dem iPhone meldet Home Assistant das Wegwischen noch nicht. Sie kann deshalb bei der nächsten Aktualisierung wieder erscheinen.
 
 ## Sicherheit
 

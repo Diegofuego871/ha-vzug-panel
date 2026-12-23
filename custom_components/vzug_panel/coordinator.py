@@ -61,6 +61,19 @@ class Readings:
     """Die letzten Meldungen der Maschine, neueste zuerst"""
 
 
+def dated(notes: list[dict[str, Any]]) -> tuple[tuple[datetime, str], ...]:
+    """Meldungen mit brauchbarem Zeitpunkt. Eine Maschine ohne Uhrzeit liefert auch unmögliche: sie zählen nicht und stören die anderen nicht."""
+    found = []
+    for item in notes:
+        try:
+            at = dt_util.parse_datetime(item["date"])
+            if at is not None and at.tzinfo:
+                found.append((dt_util.as_utc(at), item["message"]))
+        except ValueError, OverflowError:
+            continue
+    return tuple(found)
+
+
 def remaining(status: dict[str, Any]) -> timedelta | None:
     """Restzeit aus {"ProgramEnd": {"End": "1h23"}}; leer oder null heisst: keine."""
     end = status.get("ProgramEnd")
@@ -117,13 +130,12 @@ class Appliance(DataUpdateCoordinator[Readings]):
     async def _read(self) -> Readings:
         now = dt_util.utcnow()
         old = self.data
-        notes = await self.client.notifications()
+        told = dated(await self.client.notifications())
         note, note_at = old.note if old else None, old.note_at if old else None
         fresh = False
-        if notes and (at := dt_util.parse_datetime(notes[0]["date"])) and at.tzinfo:
-            fresh = at != note_at
-            note, note_at = notes[0]["message"], dt_util.as_utc(at)
-        told = tuple((dt_util.as_utc(at), item["message"]) for item in notes if (at := dt_util.parse_datetime(item["date"])) and at.tzinfo)
+        if told:
+            fresh = told[0][0] != note_at
+            note_at, note = told[0]
         # Eine neue Meldung heisst: am Gerät ist etwas geschehen, es ist jetzt ohnehin wach
         if old and self._asleep and self._probed and now - self._probed < PROBE and not (fresh and old.note_at):
             return replace(old, note=note, note_at=note_at, notes=told)

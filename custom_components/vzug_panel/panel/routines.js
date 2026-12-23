@@ -93,7 +93,7 @@ async function openEditor(ctx, routine, deviceId) {
   // Zeit nur für diesen Schritt; beim Ausschalten merkt sich das Formular die Zeiten
   const hoursPart = (s, changed) => {
     const hours = s.hours || { from: "07:00", to: "21:00" };
-    return toggleRow({ iconName: "clock", color: "#6366f1", title: t("hoursTitle"), text: t("hoursText"), value: !!s.hours, key: "hours", extra: times(hours, changed), onChange: (on) => { s.hours = on ? hours : null; changed(); } });
+    return toggleRow({ iconName: "clock", color: "#6366f1", title: t("hoursTitle"), text: t(s.type === "remind" ? "hoursRemind" : "hoursText"), value: !!s.hours, key: "hours", extra: times(hours, changed), onChange: (on) => { s.hours = on ? hours : null; changed(); } });
   };
   const forms = {
     push: (s, changed) => [targets(s, changed), message(s, changed)],

@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 from .calls import async_bounded_call
 from .const import DOMAIN
 from .devices import Machine
-from .notifier import Notifier, async_send, in_window
+from .notifier import Notifier, async_send, in_window, window_end
 from .settings import Settings
 from .sounds import Speakers
 from .texts import text
@@ -132,12 +132,15 @@ class Routines:
         elif kind == "remind":
             for _ in range(step["times"]):
                 await _sleep(step["minutes"] * 60)
+                # Ausserhalb der Stunden verfällt nichts: die Erinnerung wartet bis zu deren Beginn
+                while not self._in_hours(step):
+                    now = dt_util.now()
+                    await _sleep(max(1, (dt_util.as_utc(window_end(now, step["hours"]["from"])) - dt_util.as_utc(now)).total_seconds()))
                 cycle = self.tracker.cycles.get(machine.id)
                 # Ausgeräumt oder schon der nächste Lauf: nicht mehr erinnern
                 if cycle is None or cycle["phase"] not in (CREASING, DONE) or cycle["finished"] != finished:
                     break
                 if set(step["unless"]) & set(cycle["seen"]):
                     break  # jemand war seither da
-                if self._in_hours(step):
-                    await async_send(self.hass, step["targets"], self.notifier.push_payload(machine, step["message"] or text(self.hass, "remind")))
+                await async_send(self.hass, step["targets"], self.notifier.push_payload(machine, step["message"] or text(self.hass, "remind")))
         return True

@@ -76,8 +76,9 @@ The button "Start programme" is disabled by default, because it starts the appli
 - **Language of the appliance:** Its message that a programme is finished is only recognised in German. In other languages a run counts as finished once the appliance has been in standby for two minutes.
 - **Restart:** A running routine is not continued after a restart of Home Assistant.
 - **Remaining time in messages:** It applies to the moment of the message and does not count down there. The time of day is therefore next to it.
-- **Log:** It starts with this version. From earlier runs only those the appliance still reports are taken over, without duration.
-- **Live Activity swiped away:** Home Assistant does not report this for the iPhone yet. It may therefore reappear with the next update.
+- **Log:** It starts with version 0.4.0. From earlier runs only those the appliance still reports are taken over. The duration is missing if the start was not observed.
+- **Groups:** Notify groups from the configuration file can be chosen. Groups created in the user interface of Home Assistant only accept text and are therefore not offered. The buttons in a push message only work on phones that are chosen individually as recipients.
+- **Live Activity swiped away:** On Android it does not come back for this run; with a group, the whole group then rests. Home Assistant does not report this for the iPhone yet. It may therefore reappear with the next update.
 
 ## Security
 

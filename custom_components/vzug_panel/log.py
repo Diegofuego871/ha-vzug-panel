@@ -17,7 +17,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import LOG_DAYS, STORE_LOG
+from .const import LOG_DAYS, MAX_AGE_MINUTES, STORE_LOG
 from .devices import Machine
 from .tracker import FINISHED, Tracker, parse, usage
 
@@ -25,6 +25,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # So weit liegen das erkannte Ende und die Meldung der Maschine zum selben Lauf höchstens auseinander
 SAME_RUN = timedelta(minutes=15)
+# So lange nach dem angesagten Ende kann die Meldung eines Laufs kommen, der ausser Reichweite zu Ende ging
+LOST_WITHIN = timedelta(hours=6)
 # Danach räumt die Laufverfolgung selbst auf: das hiess nie, dass jemand da war
 EMPTIED_WITHIN = timedelta(hours=12)
 
@@ -41,6 +43,10 @@ ENTRY = vol.Schema(
     {
         vol.Required("id"): str, vol.Required("start"): vol.Any(None, _stamp), vol.Required("finished"): _stamp, vol.Required("emptied"): vol.Any(None, _stamp),
         vol.Required("program"): TEXT, vol.Required("energy"): TEXT, vol.Required("water"): TEXT, vol.Required("result"): vol.In(("done", "aborted")),
+        # Zeitpunkt der Meldung, die zu diesem Lauf gehört; daran wird sie wiedererkannt. Fehlt in Einträgen aus 0.4.0
+        vol.Optional("note", default=None): vol.Any(None, _stamp),
+        # Unerreichbar geworden: das Ende ist nur das angesagte, bis die Maschine es selbst meldet
+        vol.Optional("lost", default=False): bool,
     }
 )
 
@@ -76,7 +82,7 @@ class Log:
 
     @callback
     def _add(self, device_id: str, **values: Any) -> None:
-        entry = {"id": values["finished"], "start": None, "emptied": None, "program": None, "energy": None, "water": None, "result": "done", **values}
+        entry = {"id": values["finished"], "start": None, "emptied": None, "program": None, "energy": None, "water": None, "result": "done", "note": None, "lost": False, **values}
         self._entries[device_id] = sorted([*self.entries(device_id), entry], key=lambda item: parse(item["finished"]))
         self._save()
 
@@ -84,9 +90,9 @@ class Log:
     def _on_event(self, event: str, machine: Machine, cycle: dict[str, Any]) -> None:
         if event in ("done", "ended", "aborted"):
             self._finished(event, machine, cycle)
-        elif event == "noted" and (entry := self._current(machine, cycle)):
+        elif event == "noted" and (entry := self._current(machine, cycle)) and parse(cycle["last_finished"]) - parse(entry["finished"]) < timedelta(minutes=MAX_AGE_MINUTES):
             # Der Status hat das Ende vor der Meldung verraten: jetzt ist der Verbrauch bekannt
-            entry.update(program=cycle["last_program"] or entry["program"], energy=cycle["energy"], water=cycle["water"])
+            entry.update(note=cycle["last_finished"], program=cycle["last_program"] or entry["program"], energy=cycle["energy"], water=cycle["water"])
             self._save()
         elif event == "notes":
             self._fill(machine)
@@ -99,26 +105,63 @@ class Log:
     def _current(self, machine: Machine, cycle: dict[str, Any]) -> dict[str, Any] | None:
         return next((item for item in reversed(self.entries(machine.id)) if item["id"] == cycle["finished"]), None)
 
+    def _told(self, machine: Machine) -> list[tuple[datetime, dict[str, Any]]]:
+        """Beendete Programme aus den Meldungen der Maschine, die noch zu keinem Eintrag gehören, ältestes zuerst."""
+        limit, known = dt_util.utcnow() - timedelta(days=LOG_DAYS), {item["note"] for item in self.entries(machine.id)}
+        notes = machine.readings.notes if machine.readings else ()
+        return sorted(
+            ((at, {"note": at.isoformat(), "program": found["program"], **usage(text)}) for at, text in notes if at > limit and at.isoformat() not in known and (found := FINISHED.search(text))),
+            key=lambda item: item[0],
+        )
+
     def _finished(self, event: str, machine: Machine, cycle: dict[str, Any]) -> None:
         now = dt_util.utcnow().isoformat()
-        start = cycle["start"]
-        if any(item["start"] == start for item in self.entries(machine.id)):
-            start = None  # ein zweites Ende ohne gesehenen Beginn: der alte gehört zum vorigen Lauf
+        start = cycle["start"] if cycle["start_known"] else None
         if event == "aborted":
-            self._add(machine.id, start=start, finished=now, program=cycle["program"], result="aborted")
+            # Ausser Reichweite zählt das angesagte Ende, nicht der Zeitpunkt, an dem wir aufgeben
+            lost = machine.readings is None and cycle["end"] is not None
+            self._add(machine.id, start=start, finished=cycle["end"] if lost else now, program=cycle["program"], result="aborted", lost=lost)
             return
         # Verspätet bemerkt: es zählt die Zeit der Maschine, nicht die der Entdeckung
         finished = (cycle["last_finished"] if cycle["noted"] else cycle["end"] if event == "ended" else None) or cycle["finished"]
-        values = {"energy": cycle["energy"], "water": cycle["water"]} if cycle["noted"] else {}
+        if start and (earlier := next(((at, values) for at, values in self._told(machine) if parse(start) < at < parse(finished)), None)):
+            # Seit dem Beginn ging schon ein anderes Programm zu Ende: der Beginn gehört zu jenem
+            self._add(machine.id, finished=earlier[0].isoformat(), start=start, **earlier[1])
+            start = None
+        values = {"energy": cycle["energy"], "water": cycle["water"], "note": cycle["last_finished"]} if cycle["noted"] else {}
         self._add(machine.id, id=cycle["finished"], start=start, finished=finished, program=cycle["program"], **values)
 
     def _fill(self, machine: Machine) -> None:
-        """Läufe nachtragen, die nur die Maschine selbst kennt."""
-        limit = dt_util.utcnow() - timedelta(days=LOG_DAYS)
-        for stamp, text in machine.readings.notes if machine.readings else ():
-            known = [parse(item["finished"]) for item in self.entries(machine.id)]
-            if stamp > limit and (found := FINISHED.search(text)) and not any(abs(at - stamp) < SAME_RUN for at in known):
-                self._add(machine.id, finished=stamp.isoformat(), program=found["program"], **usage(text))
+        """Läufe nachtragen, die nur die Maschine selbst kennt. Jede Meldung gehört zu genau einem Eintrag."""
+        told, items = self._told(machine), self.entries(machine.id)
+        # Zuerst, was genau passt (Einträge aus 0.4.0), damit die Suche in der Nähe es niemandem wegnimmt
+        for at, values in told:
+            if entry := next((item for item in items if item["note"] is None and parse(item["finished"]) == at), None):
+                entry["note"] = values["note"]
+                self._save()
+        for at, values in self._told(machine):
+            if entry := self._open(items, at):
+                if entry["lost"]:
+                    entry.update(finished=values["note"], result="done", lost=False)
+                entry.update({key: value for key, value in values.items() if value is not None})
+                items.sort(key=lambda item: parse(item["finished"]))
+                self._save()
+            else:
+                self._add(machine.id, finished=values["note"], **values)
+                items = self.entries(machine.id)
+
+    @staticmethod
+    def _open(items: list[dict[str, Any]], at: datetime) -> dict[str, Any] | None:
+        """Der beobachtete Lauf ohne Meldung, zu dem diese passt."""
+        for item in items:
+            end = parse(item["finished"])
+            if item["note"] is not None:
+                continue
+            if item["lost"] and (parse(item["start"]) or end - SAME_RUN) < at < end + LOST_WITHIN:
+                return item
+            if item["result"] == "done" and abs(end - at) < SAME_RUN:
+                return item
+        return None
 
     def _prune(self) -> None:
         now = dt_util.utcnow()

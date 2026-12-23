@@ -17,7 +17,7 @@ PANEL_STATIC_URL_PATH = "/vzug_panel_files"
 PANEL_TITLE = "V-ZUG"
 PANEL_URL_PATH = "vzug-panel"
 # Cache-Buster: erhöhen, sobald sich eine Datei unter panel/ ändert
-PANEL_VERSION = "6"
+PANEL_VERSION = "7"
 
 DATA_STATIC = f"{DOMAIN}_static"
 DATA_LOCK = f"{DOMAIN}_lock"
@@ -40,7 +40,6 @@ MAX_AGE_MINUTES = 60
 STANDBY_HOLD = 120
 # Geht die Maschine mit mehr Restzeit als dieser in den Standby, wurde das Programm abgebrochen
 ABORT_MINUTES = 15
-REMIND_MAX = 3
 # Probelauf der Live-Aktivität in Sekunden: Dauer, Abstand der Schritte, wie lange "Fertig" stehen bleibt
 LIVE_TEST, LIVE_TEST_STEP, LIVE_TEST_KEEP = 30, 5, 10
 LIVE_INTERVAL = 240

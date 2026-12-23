@@ -1,8 +1,8 @@
 # Stand
 
-2026-12-23, Version 0.4.0 auf "main", bereit für den Tag. Zuletzt veröffentlicht: v0.3.0.
+2026-12-23, Version 0.5.0 auf "main", bereit für den Tag. Zuletzt veröffentlicht: v0.4.0.
 
-**Fertig:** eigene Verbindung zu den Geräten (Suche, Adresse, Anmeldung, Sensoren, Übernahme aus 0.2), Routinen direkt in den Einstellungen des Geräts, Routine entscheidet über die Meldung, Erinnerung endet nach Tür oder Bewegung, neues Icon, alle Einstellungen des Geräts als Entitäten mit eigenem Fenster, Kacheln nach Bereichen gerahmt und darin zu ordnen. Neu in 0.4.0: Protokoll, Restlaufzeit anderer Geräte, Anzeigename, Farbe und Symbol bis in die Meldung, Test der Live-Aktivität, Zeit je Schritt, Breite höchstens 1680 px.
+**Fertig:** eigene Verbindung zu den Geräten (Suche, Adresse, Anmeldung, Sensoren, Übernahme aus 0.2), Routinen direkt in den Einstellungen des Geräts, Routine entscheidet über die Meldung, Erinnerung endet nach Tür oder Bewegung, neues Icon, alle Einstellungen des Geräts als Entitäten mit eigenem Fenster, Kacheln nach Bereichen gerahmt und darin zu ordnen. Neu in 0.4.0: Protokoll, Restlaufzeit anderer Geräte, Anzeigename, Farbe und Symbol bis in die Meldung, Test der Live-Aktivität, Zeit je Schritt, Breite höchstens 1680 px. Neu in 0.5.0: Gruppen für die Live-Aktivität, Anzahl der Erinnerungen, zehn Fehler aus einer Durchsicht behoben (vor allem doppelte Läufe und falsche Dauer im Protokoll).
 
 **Im echten Home Assistant gesehen (Bilder des Nutzers, 2026-12-23, Version 0.2.0 und 0.3.0):** Panel und Einstellungen öffnen sich; bei einer AdoraWash V4000 werden Programm, Ende und Verbrauch aus der Meldung gelesen. Mit 0.3.0 und der eigenen Verbindung zeigen eine AdoraWash V2000 und eine AdoraDry V4000 letztes Programm, Ende und Verbrauch.
 

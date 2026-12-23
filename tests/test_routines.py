@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util import dt as dt_util
 
 from custom_components.vzug_panel import calls as calls_module
 from custom_components.vzug_panel.const import DATA_MANAGER
@@ -178,14 +179,34 @@ async def test_hours_of_one_step(hass: HomeAssistant, washer: Appliance, freezer
     assert len(washer.lamp) == sounds + 1
 
 
-async def test_hours_of_a_reminder_count_at_each_repetition(hass: HomeAssistant, washer: Appliance, freezer) -> None:
-    await routine(hass, washer, [{"type": "remind", "targets": PUSH["targets"], "minutes": 60, "times": 3, "hours": {"from": "07:00", "to": "10:30"}}])
+async def test_reminder_waits_for_its_hours(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Ausserhalb der Stunden verfällt keine Erinnerung: sie wartet bis zum nächsten Beginn, wie die Ruhezeit der allgemeinen Meldung."""
+    await routine(hass, washer, [{"type": "remind", "targets": PUSH["targets"], "minutes": 60, "times": 3, "hours": {"from": "15:00", "to": "17:30"}}])
+    sent = []
 
     async def sleep(seconds: float) -> None:
+        sent.append((len(washer.sent), dt_util.utcnow().strftime("%H:%M")))
         freezer.tick(seconds)
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr("custom_components.vzug_panel.routines._sleep", sleep)
         await finish(hass, washer, freezer)
         await hass.async_block_till_done(wait_background_tasks=True)
-    assert len(washer.sent) == 2
+    # Fertig um 08:05: eine Stunde, dann bis 15:00; danach stündlich
+    assert [count for count, _ in sent] == [0, 0, 1, 2] and [at for _, at in sent][2:] == ["15:00", "16:00"]
+    assert [call["message"] for call in washer.sent] == ["Wartet noch aufs Ausräumen."] * 3
+
+
+async def test_reminder_unloaded_while_waiting_for_its_hours(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await routine(hass, washer, [{"type": "remind", "targets": PUSH["targets"], "minutes": 60, "times": 3, "hours": {"from": "20:00", "to": "21:00"}}])
+
+    async def sleep(seconds: float) -> None:
+        freezer.tick(seconds)
+        if dt_util.utcnow().hour == 20:
+            hass.data[DATA_MANAGER].tracker.async_acknowledge(washer.id)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("custom_components.vzug_panel.routines._sleep", sleep)
+        await finish(hass, washer, freezer)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert [call["message"] for call in washer.sent if call["message"] != "clear_notification"] == []

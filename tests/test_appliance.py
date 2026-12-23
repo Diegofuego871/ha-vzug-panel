@@ -199,3 +199,16 @@ async def test_take_over_from_0_2(hass: HomeAssistant, hass_storage) -> None:
     assert settings.device("andere")["others_devices"] == [washer.id] and settings.device(washer.id)["color"] == "#2563eb" and settings.routines[0]["device_id"] == washer.id
     assert hass.config_entries.async_entries(DOMAIN) == [washer.entry] and hass.data[DATA_MANAGER].settings is settings
     assert "vzug_panel.settings" in hass_storage and PANEL_URL_PATH in hass.data[DATA_PANELS]
+
+
+@pytest.mark.parametrize("date", ["2026-00-00T00:00:00Z", "0001-01-01T00:00:00+02:00", "2026-12-23T09:00:00", "gestern"])
+@pytest.mark.parametrize("place", [0, 1])
+async def test_message_with_an_impossible_date(hass: HomeAssistant, setup, freezer, date: str, place: int) -> None:
+    """Etwa nach einem Stromausfall ohne Uhrzeit: diese Meldung zählt nicht, das Gerät bleibt verfügbar."""
+    freezer.move_to("2026-12-23T08:00:00+00:00")
+    machine = Appliance(hass)
+    machine.notes = [{"date": "2026-12-23T07:00:00Z", "message": "Programm Eins beendet"}, {"date": "2026-12-22T07:00:00Z", "message": "Programm Zwei beendet"}]
+    machine.notes.insert(place, {"date": date, "message": "Programm Falsch beendet"})
+    await setup()
+    assert machine.appliance.last_update_success and machine.cycle["last_program"] == "Eins"
+    assert [text for _, text in machine.appliance.data.notes] == ["Programm Eins beendet", "Programm Zwei beendet"]
