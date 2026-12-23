@@ -11,7 +11,7 @@ import voluptuous as vol
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.vzug_panel.const import DATA_MANAGER
 from custom_components.vzug_panel.notifier import in_window
@@ -254,6 +254,146 @@ async def test_live_swiped_away_in_a_group(hass: HomeAssistant, washer: Applianc
     await washer.run(30)
     await advance(hass, freezer, 1)
     assert family[-1]["data"]["live_update"] is True
+
+
+class IPhone:
+    """Legt die Kennungen der Live-Aktivitäten ab wie Home Assistant 2026.12: kein Ereignis beim Wegwischen, die Kennung ist einfach weg."""
+
+    def __init__(self, hass: HomeAssistant, name: str, service: str | None = None) -> None:
+        self.hass, self.key, self.sent, self.silent = hass, f"webhook-{name}", [], False
+        MockConfigEntry(domain="mobile_app", data={"device_name": name, "user_id": name.lower(), "webhook_id": self.key}).add_to_hass(hass)
+        hass.data.setdefault("mobile_app", {"live_activity_tokens": {}})
+        hass.services.async_register("notify", service or f"mobile_app_{name.lower()}", self.receive)
+
+    @property
+    def tokens(self) -> dict[str, Any]:
+        return self.hass.data["mobile_app"]["live_activity_tokens"].setdefault(self.key, {})
+
+    async def receive(self, call: Any) -> None:
+        self.sent.append(dict(call.data))
+        tag = call.data["data"]["tag"]
+        if call.data["message"] == "clear_notification":
+            self.tokens.pop(tag, None)
+        elif call.data["data"].get("live_update") and not self.silent:
+            self.tokens.setdefault(tag, {"token": "erfunden", "expires_at": dt_util.utcnow().timestamp() + 8 * 3600})
+
+    def swipe(self) -> None:
+        self.tokens.clear()
+
+
+async def test_live_swiped_away_on_an_iphone(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    phone = IPhone(hass, "Carla")
+    await options(hass, washer, live=True, live_recipients=["notify.mobile_app_carla"], push=True, recipients=["notify.mobile_app_carla"])
+    await washer.run(60)
+    await advance(hass, freezer, 600)
+    assert len(phone.sent) > 1
+    phone.swipe()
+    phone.sent.clear()
+    # Ein neues Ende verlangt sofort eine Aktualisierung: unmittelbar davor wird nochmals geprüft
+    await washer.set(program_end=dt_util.utcnow() + timedelta(minutes=30))
+    await advance(hass, freezer, 900)
+    assert phone.sent == [] and washer.cycle["live"]["gone"] == ["notify.mobile_app_carla"]
+    # Gemerkt wird es im Lauf, also auch über einen Neustart
+    assert await hass.config_entries.async_reload(washer.entry.entry_id)
+    await advance(hass, freezer, 600)
+    assert phone.sent == []
+    # Weggewischt ist nur die Live-Aktivität, die Meldung kommt
+    await washer.note()
+    await washer.standby()
+    await advance(hass, freezer, 1)
+    assert [call["message"].split(".")[0] for call in phone.sent] == ["Die Wäsche ist fertig"]
+    phone.sent.clear()
+    await washer.run(30)
+    await advance(hass, freezer, 1)
+    assert phone.sent[-1]["data"]["live_update"] is True and "silent" not in phone.sent[-1]["data"]
+    await advance(hass, freezer, 900)
+    assert len(phone.sent) > 3 and washer.cycle["live"]["gone"] == []
+
+
+@pytest.mark.parametrize("case", ["never seen", "expired", "store missing", "store broken", "store breaks later"])
+async def test_missing_token_is_not_always_a_swipe(hass: HomeAssistant, washer: Appliance, freezer, case: str) -> None:
+    phone = IPhone(hass, "Carla")
+    phone.silent = case == "never seen"
+    await options(hass, washer, live=True, live_recipients=["notify.mobile_app_carla"])
+    if case in ("store missing", "store broken"):
+        phone.silent = True
+        hass.data["mobile_app"] = {} if case == "store missing" else {"live_activity_tokens": {phone.key: {f"vzug_live_{washer.id}": "kaputt"}, "x": None}}
+        hass.services.async_register("notify", "mobile_app_carla", lambda call: phone.sent.append(dict(call.data)))
+    await washer.run(60)
+    await advance(hass, freezer, 300)
+    if case == "expired":
+        for token in phone.tokens.values():
+            token["expires_at"] = dt_util.utcnow().timestamp() + 30
+        await advance(hass, freezer, 20)
+        phone.silent = True
+        await advance(hass, freezer, 60)
+        phone.swipe()
+    if case == "store breaks later":
+        hass.data["mobile_app"] = {"live_activity_tokens": None}
+        phone.silent = True
+    before = len(phone.sent)
+    await advance(hass, freezer, 900)
+    assert len(phone.sent) > before and washer.cycle["live"]["gone"] == []
+
+
+async def test_own_removal_is_not_a_swipe(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Ein neuer Lauf entfernt die alte Anzeige und startet eine neue mit derselben Kennung, auch wenn das Telefon langsam ist."""
+    phone = IPhone(hass, "Carla")
+    await options(hass, washer, live=True, live_recipients=["notify.mobile_app_carla"], live_keep="ack")
+    await washer.run(30)
+    await advance(hass, freezer, 600)
+    await washer.note()
+    await washer.standby()
+    await advance(hass, freezer, 60)
+    release, receive = asyncio.Event(), phone.receive
+
+    async def slow(call: Any) -> None:
+        await release.wait()
+        await receive(call)
+
+    hass.services.async_register("notify", "mobile_app_carla", slow)
+    await washer.run(60)
+    for _ in range(3):
+        freezer.tick(10)
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done()
+        await asyncio.sleep(0)
+    release.set()
+    await advance(hass, freezer, 900)
+    assert washer.cycle["live"]["gone"] == [] and phone.sent[-1]["data"]["silent"] is True
+
+
+async def test_iphone_swipe_counts_for_its_phone_or_group(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    carla, dora = IPhone(hass, "Carla"), IPhone(hass, "Dora", "familie")
+    await options(hass, washer, live=True, live_recipients=["notify.mobile_app_carla", "notify.familie"])
+    await washer.run(60)
+    await advance(hass, freezer, 600)
+    carla.swipe()
+    await advance(hass, freezer, 30)
+    assert washer.cycle["live"]["gone"] == ["notify.mobile_app_carla"]
+    before = len(carla.sent), len(dora.sent)
+    await advance(hass, freezer, 600)
+    assert len(carla.sent) == before[0] and len(dora.sent) > before[1]
+    dora.swipe()
+    await advance(hass, freezer, 30)
+    assert set(washer.cycle["live"]["gone"]) == {"notify.mobile_app_carla", "notify.familie"}
+
+
+async def test_live_test_can_be_swiped_away(hass: HomeAssistant, washer: Appliance) -> None:
+    phone, steps = IPhone(hass, "Carla"), 0
+    notifier = hass.data[DATA_MANAGER].notifier
+
+    async def sleep(seconds: float) -> None:
+        nonlocal steps
+        steps += 1
+        if steps == 3:
+            phone.swipe()
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("custom_components.vzug_panel.notifier._sleep", sleep)
+        await notifier.async_test_live(hass.data[DATA_MANAGER].tracker.machines[washer.id], DEVICE({"live": True, "live_recipients": ["notify.mobile_app_carla"]}))
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert [call["message"] == "clear_notification" for call in phone.sent] == [False, False, False, True]
 
 
 async def test_live_ends_with_abort(hass: HomeAssistant, washer: Appliance, freezer) -> None:

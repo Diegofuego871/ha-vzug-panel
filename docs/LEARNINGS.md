@@ -22,7 +22,7 @@ Was die Prüfer bei der Aufnahme unserer Integrationen beanstandet haben. Jeder 
 |---|---|---|
 | Alarmageddon 2.16.0 | Hochgeladene Töne liessen sich ohne Anmeldung herunterladen | Jeder Ton, auch die mitgelieferten, nur mit Anmeldung oder signierter, kurz gültiger Adresse |
 | Alarmageddon 2.16.0 | Suche nach Dateien und Programmen im Event-Loop | Dateien nur über `async_add_executor_job` |
-| Device Panel 2.112.1 | Zugriff auf Interna von HACS (`hass.data["hacs"]`), im Browser auf dessen Befehle | Andere Integrationen nur über Zustände, Dienste und Verzeichnisse |
+| Device Panel 2.112.1 | Zugriff auf Interna von HACS (`hass.data["hacs"]`), im Browser auf dessen Befehle | Andere Integrationen nur über Zustände, Dienste und Verzeichnisse. Einzige Ausnahme, Entscheid des Nutzers (2026-12-23): `live_tokens.py` liest von `mobile_app`, um das Wegwischen auf dem iPhone zu erkennen. Bei der Aufnahme in HACS kann das auffallen |
 | UniFi Dynamic, Device Panel 2.100.0 | Entitäten einer anderen Integration aktiviert, deaktiviert und geschaltet | Von sich aus nie. Schalten nur in Routinen, was der Nutzer dort selbst auswählt |
 
 Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten von Anfang an eine Anmeldung. Hier gibt es keine eigenen Bilder. Kommen welche dazu, etwa in Pushmeldungen, gilt dieselbe Regel wie für Töne.
@@ -33,7 +33,7 @@ Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten 
 - Live-Updates nur bei Änderung und gedrosselt, der Countdown läuft auf dem Telefon.
 - `clear_notification` wirkt auf iOS nicht zuverlässig: zuerst still ersetzen.
 - Farbe und Symbol: Die Apps zeichnen und färben nur Symbole aus Material Design Icons (`notification_icon`, `notification_icon_color`, `color`). Ein eigenes Bild ginge nur über eine Adresse ohne Anmeldung.
-- Wegwischen: Android sendet `mobile_app_notification_cleared` mit `tag`, gemerkt wird es je Telefon und Lauf. Vom iPhone erfährt Home Assistant 2026.12.1 es zwar (Webhook `live_activity_dismissed`), löscht aber nur still den Token und sendet kein Ereignis; jede weitere Aktualisierung startet die Aktivität neu. Ablesbar wäre es nur an `hass.data["mobile_app"]`, und Interna anderer Integrationen sind tabu (HACS, oben). Auf `mobile_app_live_activity_dismissed` hören wir schon. Device Panel löst es gleich, Alarmageddon hat keine Live-Aktivität.
+- Wegwischen: Android sendet `mobile_app_notification_cleared` mit `tag`, gemerkt wird es je Telefon und Lauf. Vom iPhone erfährt Home Assistant 2026.12.1 es zwar (Webhook `live_activity_dismissed`), löscht aber nur still den Token und sendet kein Ereignis; jede weitere Aktualisierung startet die Aktivität neu. Ablesbar ist es nur an `hass.data["mobile_app"]` (`live_tokens.py`): Der Token war da, fehlt und wäre noch gültig. Geprüft alle 10 s und vor jedem Senden, nicht während wir selbst senden (unser Entfernen löscht ihn auch). Ist die Ablage nicht lesbar, gilt nichts als weggewischt. Auf `mobile_app_live_activity_dismissed` hören wir schon; kommt es in Home Assistant, kann `live_tokens.py` weg.
 - Notify-Gruppen: die Mitglieder sind nicht auslesbar. Wischt jemand daraus, ruht die ganze Gruppe; Knöpfe in Pushmeldungen wirken nur für einzeln gewählte Telefone.
 - Nie auf echten Telefonen geprüft (auch in Device Panel offen): Live-Aktivität auf iPhone, Android und mit Gruppen.
 

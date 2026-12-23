@@ -8,26 +8,60 @@
 
 # V-ZUG Panel
 
-A sidebar panel for V-ZUG appliances in Home Assistant. It talks directly to the appliances in your home network, without a cloud and without another integration.
+A sidebar panel for V-ZUG appliances in Home Assistant: see what is running and get told when something is finished. It talks directly to the appliances in your home network, without a cloud and without another integration.
 
-> **Early development.** Reading a real washing machine and a real dryer works. Messages, Live Activity, tones and changing settings have so far only been checked with simulated appliances.
+> **Early development.** Reading a real washing machine and a real dryer works. Notifications, Live Activity, tones and changing settings have so far only been tested with simulated appliances.
 
-![Tiles of a washing machine, a dryer and a dishwasher](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/panel.png)
+![Tiles of washing machine, dryer and dishwasher](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/panel.png)
+
+## Supported appliances
+
+| Appliance | Models | Tested |
+|---|---|---|
+| Washing machine | AdoraWash V2000, V4000, V6000 and older Adora SLQ | V2000 on a real appliance, V6000 and SLQ with a recording |
+| Dryer | AdoraDry V2000, V4000, V6000 and older Adora TSLQ | V4000 on a real appliance, TSLQ with a recording |
+| Dishwasher | AdoraDish V2000, V4000, V6000 | V6000 with a recording |
+| Oven and steamer | Combair V4000, V6000; CombairSteamer V6000; CombiSteamer V6000; CombiSteam HSL, MSLQ, XSL | CombairSteamer V6000 with a recording |
+| Hob | CookTop V6000 | not yet |
+| Refrigerator | CombiCooler V4000, Cooler V2000 | not yet |
+| Wine cabinet | WineCooler V4000 | not yet |
+
+"With a recording" means: with stored answers of a real appliance. Other models with V-ZUG-Home speak the same language and can be added. Please report how well yours works in an [issue](https://github.com/Diegofuego871/ha-vzug-panel/issues).
+
+What an appliance can do depends on its type:
+
+- **Washing machine, dryer, dishwasher:** everything on this page
+- **Oven and steamer:** tile, notifications, routines and log as soon as the appliance reports a remaining time, plus consumption and software. Temperatures, cooking chamber and light are not available
+- **Hob, refrigerator, wine cabinet:** status, messages of the appliance, settings and software. Cooking zones, temperatures and doors are not available. Without a programme there is no "finished" either
 
 ## Features
 
-- **Tiles:** grouped by the areas of Home Assistant, in the order you drag them into; programme, remaining time, progress as a ring and a drum that turns while the appliance is running
-- **Settings:** messages, display and routines per appliance through the gear icon, with a preview. Name, colour and symbol can be chosen, the name in Home Assistant stays unchanged
-- **Appliance:** everything the appliance offers through the slider icon, such as child lock, brightness, consumption and updates of its software
-- **Log:** every programme of the last year with duration, energy and water through the clock icon, to search, filter and sort
-- **Push message:** when the appliance is finished, with reminder, quiet time and the buttons "Unloaded" and "Remind me later", in the colour and with the symbol of the appliance. If you like, with the remaining time of other appliances
-- **Live Activity:** remaining time on the lock screen of iPhone and Android, independent of the push message, off by default, with a test of 30 seconds
-- **Routines:** when an appliance is finished, is almost finished, starts or crease protection ends: push message, tone on media players, action, wait, remind. Several steps can be repeated as a group, for example every 30 minutes while nobody has been in the laundry room. If you like, only when conditions are met, and each step only at certain times
-- **Tones:** bell, chime, marimba and pip are included and can be listened to in the browser or the app. A tone plays at the volume chosen in the routine; afterwards the media player returns to its previous volume by itself
-- **Remind only if nobody was there:** door contacts and motion sensors end the reminder
-- **Everything as entities:** each setting, value and action is an entity of Home Assistant. Automations, dashboards and other integrations can use them
+### Panel
+
+- **Tiles:** programme, remaining time, progress as a ring and a drum that turns while the machine is running. Grouped by the areas of Home Assistant, ordered within them by dragging
+- **Look:** name, colour and symbol for each appliance. The name in Home Assistant stays unchanged
+- **Appliance:** everything the appliance offers, such as child lock, brightness, consumption and updates of its software
+- **Log:** every programme of the last year with duration, electricity and water, to search, filter and sort
+
+### Notifications
+
+- **Push message:** when the machine is finished, with the buttons "Unloaded" and "Remind me later", in the colour and with the symbol of the appliance. If you like, with quiet hours and the remaining time of other appliances
+- **Reminder:** as often and at the interval you enter. Door contacts and motion sensors end it as soon as somebody was there
+- **Live Activity:** remaining time on the lock screen of iPhone and Android. Swiped away, it stays away until the next programme. Off by default, with a test of 30 seconds
+
+### Routines
+
+A routine begins when a machine is finished, is almost finished, starts or crease protection ends. Then its steps run from top to bottom.
 
 ![Routine as a flow from top to bottom](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
+
+- **Steps:** push message, tone on media players, action, wait, remind. Each one only at certain times if you like
+- **Conditions:** time of day, somebody home, nobody there or the state of an entity, also for a certain time already
+- **Repeat:** several steps as a group, for example a tone every 30 minutes while nobody has been in the laundry room
+- **Tones:** bell, chime, marimba and pip, to listen to in the browser or in the app. After the tone the volume of the media player returns to what it was
+- **Times:** every duration can be chosen freely, from 1 minute to 12 hours
+
+![Group "Repeat" with a tone while nobody was there](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/gruppe.png)
 
 ## Requirements
 
@@ -58,7 +92,7 @@ Its entities disappear with it. Automations and cards that use them have to be c
 
 ## Entities of an appliance
 
-Which ones exist is decided by the appliance. They appear by themselves, their names come from the appliance in its language.
+Which ones exist is decided by the appliance. They appear by themselves, their names come from the appliance in its language. Automations, dashboards and other integrations can use them.
 
 - **Settings:** switches, numbers and selections, for instance child lock, button tone or drying level
 - **Programme:** select, start delay, send to the appliance, stop. Only on appliances that offer it
@@ -70,7 +104,6 @@ The button "Start programme" is disabled by default, because it starts the appli
 ## Limits
 
 - **Changing settings:** V-ZUG-Home on the appliance must be set to "Operate and display". Otherwise it refuses changes.
-- **Ovens, hobs and fridges:** Temperatures and functions of individual zones are not available.
 - **Setting up Wi-Fi:** The appliance must already be on your home network. Adding it over Bluetooth is not available here.
 - **Delay:** The appliances are polled. "Finished" arrives about 30 to 60 seconds late, a run started by hand is noticed up to 5 minutes later.
 - **Language of the appliance:** Its message that a programme is finished is only recognised in German. In other languages a run counts as finished once the appliance has been in standby for two minutes.
@@ -79,7 +112,7 @@ The button "Start programme" is disabled by default, because it starts the appli
 - **Remaining time in messages:** It applies to the moment of the message and does not count down there. The time of day is therefore next to it.
 - **Log:** It starts with version 0.4.0. From earlier runs only those the appliance still reports are taken over. The duration is missing if the start was not observed.
 - **Groups:** Notify groups from the configuration file can be chosen. Groups created in the user interface of Home Assistant only accept text and are therefore not offered. The buttons in a push message only work on phones that are chosen individually as recipients.
-- **Live Activity swiped away:** On Android it does not come back for this run; with a group, the whole group then rests. Home Assistant does not report this for the iPhone yet. It may therefore reappear with the next update.
+- **Live Activity swiped away:** On the iPhone this is recognised once it has been visible for about 20 seconds. If you are faster, you see it again. With a group of phones, the whole group rests after swiping. The message "finished" still arrives.
 
 ## Security
 

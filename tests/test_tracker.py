@@ -231,5 +231,5 @@ async def test_door_opened_right_after_the_end(hass: HomeAssistant, washer: Appl
 def test_usage_and_kind() -> None:
     assert usage("Programm Party beendet – Energie: <0,1 kWh, Wasser: 0 l") == {"energy": "<0.1", "water": "0"}
     assert usage("Programm Korb beendet. - Energie:  0,4 kWh.") == {"energy": "0.4", "water": None}
-    names = {"Adora TSLQ WP": "dry", "AdoraDry V4000": "dry", "Adora SLQ": "wash", "AdoraWash V2000": "wash", "AdoraDish V6000": "dish", "CombairSteamer V6000 76C": "other"}
+    names = {"Adora TSLQ WP": "dry", "AdoraDry V4000": "dry", "Adora SLQ": "wash", "AdoraWash V2000": "wash", "AdoraDish V6000": "dish", "CombairSteamer V6000 76C": "other", "CombiSteam MSLQ": "other", "CombiSteam XSL": "other", "CombiCooler V4000": "other"}
     assert {name: guess_kind(name, "") for name in names} == names

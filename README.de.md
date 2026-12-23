@@ -8,26 +8,60 @@
 
 # V-ZUG Panel
 
-Ein Seitenpanel für V-ZUG-Geräte in Home Assistant. Es spricht direkt mit den Geräten im Heimnetz, ohne Cloud und ohne weitere Integration.
+Ein Seitenpanel für V-ZUG-Geräte in Home Assistant: sehen, was läuft, und Bescheid bekommen, wenn etwas fertig ist. Es spricht direkt mit den Geräten im Heimnetz, ohne Cloud und ohne weitere Integration.
 
 > **Frühe Entwicklung.** Das Auslesen einer echten Waschmaschine und eines echten Tumblers funktioniert. Meldungen, Live-Aktivität, Töne und das Ändern von Einstellungen sind bisher nur mit nachgestellten Geräten geprüft.
 
 ![Kacheln von Waschmaschine, Tumbler und Geschirrspüler](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/panel.png)
 
+## Unterstützte Geräte
+
+| Gerät | Modelle | Geprüft |
+|---|---|---|
+| Waschmaschine | AdoraWash V2000, V4000, V6000 und ältere Adora SLQ | V2000 am echten Gerät, V6000 und SLQ mit Aufzeichnung |
+| Tumbler | AdoraDry V2000, V4000, V6000 und ältere Adora TSLQ | V4000 am echten Gerät, TSLQ mit Aufzeichnung |
+| Geschirrspüler | AdoraDish V2000, V4000, V6000 | V6000 mit Aufzeichnung |
+| Backofen und Steamer | Combair V4000, V6000; CombairSteamer V6000; CombiSteamer V6000; CombiSteam HSL, MSLQ, XSL | CombairSteamer V6000 mit Aufzeichnung |
+| Kochfeld | CookTop V6000 | noch nicht |
+| Kühlschrank | CombiCooler V4000, Cooler V2000 | noch nicht |
+| Weinkühler | WineCooler V4000 | noch nicht |
+
+"Mit Aufzeichnung" heisst: mit gespeicherten Antworten eines echten Geräts. Andere Modelle mit V-ZUG-Home sprechen dieselbe Sprache und lassen sich hinzufügen. Wie gut deines funktioniert, gehört in ein [Issue](https://github.com/Diegofuego871/ha-vzug-panel/issues).
+
+Was ein Gerät kann, hängt von seiner Art ab:
+
+- **Waschmaschine, Tumbler, Geschirrspüler:** alle Funktionen dieser Seite
+- **Backofen und Steamer:** Kachel, Meldungen, Routinen und Protokoll, sobald das Gerät eine Restzeit meldet, dazu Verbrauch und Software. Temperaturen, Garraum und Licht gibt es nicht
+- **Kochfeld, Kühlschrank, Weinkühler:** Status, Meldungen des Geräts, Einstellungen und Software. Kochzonen, Temperaturen und Türen gibt es nicht. Ohne Programm gibt es auch kein "Fertig"
+
 ## Funktionen
 
-- **Kacheln:** nach den Bereichen von Home Assistant gruppiert, darin durch Ziehen geordnet; Programm, Restzeit, Fortschritt als Ring und eine Trommel, die sich dreht, solange die Maschine läuft
-- **Einstellungen:** Meldungen, Anzeige und Routinen je Maschine über das Zahnrad, mit Vorschau. Name, Farbe und Symbol sind wählbar, der Name in Home Assistant bleibt unverändert
-- **Gerät:** alles, was das Gerät anbietet, über das Regler-Symbol: etwa Kindersicherung, Helligkeit, Verbrauch und Aktualisierungen seiner Software
-- **Protokoll:** jedes Programm des letzten Jahres mit Dauer, Strom und Wasser über das Uhr-Symbol, zum Suchen, Filtern und Sortieren
-- **Pushmeldung:** wenn die Maschine fertig ist, mit Erinnerung, Ruhezeit und den Knöpfen "Ausgeräumt" und "Später erinnern", in der Farbe und mit dem Symbol des Geräts. Auf Wunsch mit der Restlaufzeit anderer Geräte
-- **Live-Aktivität:** Restzeit auf dem Sperrbildschirm von iPhone und Android, unabhängig von der Pushmeldung, ab Werk aus, mit einem Test von 30 Sekunden
-- **Routinen:** Wenn eine Maschine fertig ist, bald fertig ist, startet oder der Knitterschutz endet: Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Mehrere Schritte lassen sich als Gruppe wiederholen, zum Beispiel alle 30 Minuten, solange niemand in der Waschküche war. Auf Wunsch nur, wenn Bedingungen erfüllt sind, und jeder Schritt nur zu bestimmten Zeiten
-- **Töne:** Glocke, Klangspiel, Marimba und Pieps sind dabei und lassen sich im Browser oder in der App anhören. Ein Ton spielt in der Lautstärke, die in der Routine steht; danach stellt sich der Medienplayer von selbst auf die vorherige zurück
-- **Erinnern nur, wenn niemand da war:** Türkontakte und Bewegungsmelder beenden die Erinnerung
-- **Alles als Entitäten:** Jede Einstellung, jeder Wert und jede Aktion ist eine Entität von Home Assistant. Automationen, Dashboards und andere Integrationen können sie nutzen
+### Panel
+
+- **Kacheln:** Programm, Restzeit, Fortschritt als Ring und eine Trommel, die sich dreht, solange die Maschine läuft. Gruppiert nach den Bereichen von Home Assistant, darin durch Ziehen geordnet
+- **Aussehen:** Name, Farbe und Symbol je Gerät. Der Name in Home Assistant bleibt unverändert
+- **Gerät:** alles, was das Gerät anbietet, etwa Kindersicherung, Helligkeit, Verbrauch und Aktualisierungen seiner Software
+- **Protokoll:** jedes Programm des letzten Jahres mit Dauer, Strom und Wasser, zum Suchen, Filtern und Sortieren
+
+### Meldungen
+
+- **Pushmeldung:** wenn die Maschine fertig ist, mit den Knöpfen "Ausgeräumt" und "Später erinnern", in der Farbe und mit dem Symbol des Geräts. Auf Wunsch mit Ruhezeit und der Restlaufzeit anderer Geräte
+- **Erinnerung:** so oft und in dem Abstand, den du eingibst. Türkontakte und Bewegungsmelder beenden sie, sobald jemand da war
+- **Live-Aktivität:** Restzeit auf dem Sperrbildschirm von iPhone und Android. Weggewischt bleibt sie bis zum nächsten Programm weg. Ab Werk aus, mit einem Test von 30 Sekunden
+
+### Routinen
+
+Eine Routine beginnt, wenn eine Maschine fertig ist, bald fertig ist, startet oder der Knitterschutz endet. Danach laufen ihre Schritte von oben nach unten.
 
 ![Routine als Ablauf von oben nach unten](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
+
+- **Schritte:** Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Jeder auf Wunsch nur zu bestimmten Zeiten
+- **Bedingungen:** Uhrzeit, jemand zuhause, niemand da oder der Zustand einer Entität, auch seit einer bestimmten Dauer
+- **Wiederholen:** mehrere Schritte als Gruppe, zum Beispiel ein Ton alle 30 Minuten, solange niemand in der Waschküche war
+- **Töne:** Glocke, Klangspiel, Marimba und Pieps, im Browser oder in der App anzuhören. Nach dem Ton stellt sich die Lautstärke des Medienplayers von selbst zurück
+- **Zeiten:** jede Dauer frei wählbar, von 1 Minute bis 12 Stunden
+
+![Gruppe "Wiederholen" mit einem Ton, solange niemand da war](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/gruppe.png)
 
 ## Voraussetzungen
 
@@ -58,7 +92,7 @@ Deren Entitäten verschwinden damit. Automationen und Karten, die sie verwenden,
 
 ## Entitäten eines Geräts
 
-Welche es gibt, bestimmt das Gerät. Sie erscheinen von selbst, ihre Namen kommen vom Gerät in dessen Sprache.
+Welche es gibt, bestimmt das Gerät. Sie erscheinen von selbst, ihre Namen kommen vom Gerät in dessen Sprache. Automationen, Dashboards und andere Integrationen können sie nutzen.
 
 - **Einstellungen:** Schalter, Zahlen und Auswahlen, etwa Kindersicherung, Tastenton oder Trockengrad
 - **Programm:** wählen, Startaufschub, an das Gerät senden, stoppen. Nur bei Geräten, die das anbieten
@@ -70,7 +104,6 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 ## Grenzen
 
 - **Einstellungen ändern:** V-ZUG-Home muss am Gerät auf "Bedienen und anzeigen" stehen. Sonst lehnt es Änderungen ab.
-- **Backöfen, Kochfelder und Kühlschränke:** Temperaturen und Funktionen einzelner Zonen gibt es nicht.
 - **WLAN einrichten:** Das Gerät muss schon im Heimnetz sein. Die Aufnahme über Bluetooth gibt es hier nicht.
 - **Verzögerung:** Die Geräte werden abgefragt. "Fertig" kommt rund 30 bis 60 Sekunden später an, ein von Hand gestarteter Lauf wird bis zu 5 Minuten später bemerkt.
 - **Sprache des Geräts:** Die Fertig-Meldung der Maschine wird nur auf Deutsch erkannt. In anderen Sprachen gilt der Lauf als fertig, wenn die Maschine zwei Minuten im Standby ist.
@@ -79,7 +112,7 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 - **Restlaufzeit in Meldungen:** Sie gilt für den Moment der Meldung und zählt dort nicht weiter. Darum steht die Uhrzeit dabei.
 - **Protokoll:** Es beginnt mit Version 0.4.0. Von früheren Läufen kommen nur jene dazu, die das Gerät noch meldet. Die Dauer fehlt, wenn der Beginn nicht beobachtet wurde.
 - **Gruppen:** Notify-Gruppen aus der Konfigurationsdatei lassen sich wählen. Gruppen, die in der Oberfläche von Home Assistant angelegt sind, nehmen nur Text an und stehen deshalb nicht zur Wahl. Die Knöpfe in einer Pushmeldung wirken nur auf Telefonen, die einzeln als Empfänger gewählt sind.
-- **Weggewischte Live-Aktivität:** Auf Android kommt sie für diesen Lauf nicht zurück; bei einer Gruppe ruht dann die ganze Gruppe. Auf dem iPhone meldet Home Assistant das Wegwischen noch nicht. Sie kann deshalb bei der nächsten Aktualisierung wieder erscheinen.
+- **Weggewischte Live-Aktivität:** Auf dem iPhone wird das Wegwischen erkannt, sobald sie etwa 20 Sekunden zu sehen war. Wer schneller ist, sieht sie nochmals. Bei einer Gruppe von Telefonen ruht nach dem Wegwischen die ganze Gruppe. Die Meldung "Fertig" kommt trotzdem.
 
 ## Sicherheit
 

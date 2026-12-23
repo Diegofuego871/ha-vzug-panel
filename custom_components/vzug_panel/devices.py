@@ -38,11 +38,12 @@ class Machine:
 
 def guess_kind(model: str | None, name: str | None) -> str:
     """Art aus Modell und Name. Der Nutzer kann sie in den Einstellungen übersteuern."""
-    text = f"{model or ''} {name or ''}".casefold()
+    # Das Leerzeichen gehört dazu: der CombiSteam MSLQ ist ein Backofen, keine Adora SLQ
+    text = f" {model or ''} {name or ''}".casefold()
     for kind, words in (
-        ("dry", ("dry", "tslq", "tumbler", "trockner")),
+        ("dry", ("dry", " tslq", "tumbler", "trockner")),
         ("dish", ("dish", "geschirr")),
-        ("wash", ("wash", "slq", "waschm")),
+        ("wash", ("wash", " slq", "waschm")),
     ):
         if any(word in text for word in words):
             return kind

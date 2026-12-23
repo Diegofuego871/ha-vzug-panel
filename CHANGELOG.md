@@ -17,6 +17,11 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - Reminders and "Almost finished" come within 10 seconds of the chosen time, before it was up to a minute.
 - Routines: while dragging a step, the place where it will go now lights up, instead of the other steps moving aside.
 
+### Fixed
+
+- Live Activity: swiped away on an iPhone, it came back with the next update. It now stays away until the next programme, as on Android. The message "finished" still arrives.
+- A CombiSteam MSLQ was taken for a washing machine.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added

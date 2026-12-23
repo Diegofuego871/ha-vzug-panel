@@ -17,6 +17,11 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 - Erinnerungen und "Bald fertig" kommen auf 10 Sekunden genau, bisher bis zu einer Minute später.
 - Routinen: Beim Ziehen eines Schritts leuchtet jetzt die Stelle, an die er kommt. Bisher wichen die anderen Schritte aus.
 
+### Behoben
+
+- Live-Aktivität: Auf einem iPhone weggewischt, kam sie mit der nächsten Aktualisierung zurück. Jetzt bleibt sie wie auf Android bis zum nächsten Programm weg. Die Meldung "Fertig" kommt trotzdem.
+- Ein CombiSteam MSLQ galt als Waschmaschine.
+
 ## [0.5.0] - 2026-12-23
 
 ### Hinzugefügt

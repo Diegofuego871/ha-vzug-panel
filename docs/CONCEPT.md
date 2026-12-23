@@ -16,6 +16,7 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 | `tracker.py`, `visits.py` | Lauf je Maschine beurteilen, speichern, Ereignisse melden; Tür und Bewegung seit dem Ende |
 | `settings.py` | Optionen und Routinen: Schema, eigener Speicher (kein Neuladen beim Speichern) |
 | `notifier.py`, `texts.py` | Pushmeldung, Erinnerung, Ruhezeit, Live-Aktivität |
+| `live_tokens.py` | Wegwischen der Live-Aktivität auf dem iPhone erkennen, liest als einzige Stelle von `mobile_app` |
 | `routines.py`, `sounds.py`, `calls.py` | Schritte ausführen, Töne, Aufrufe mit Zeitlimit |
 | `manager.py`, `websocket_api.py` | Stand für offene Panels, Befehle |
 

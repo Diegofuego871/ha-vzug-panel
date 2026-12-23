@@ -127,11 +127,12 @@ async def test_no_file_access_in_the_event_loop(hass: HomeAssistant, setup, hass
 
 
 def test_no_internals_of_other_integrations() -> None:
-    """Fremde Daten nur über Zustände, Dienste und Verzeichnisse von Home Assistant, nie über `hass.data` oder interne Befehle."""
+    """Fremde Daten nur über Zustände, Dienste und Verzeichnisse von Home Assistant, nie über `hass.data` oder interne Befehle. Einzige Ausnahme, vom Nutzer entschieden: live_tokens.py liest von `mobile_app`."""
     code = {path.name: path.read_text(encoding="utf-8") for folder in (INTEGRATION, INTEGRATION / "panel") for path in folder.glob("*.*") if path.suffix in (".py", ".js")}
     assert not [name for name, text in code.items() if re.search(r"hacs", text, re.IGNORECASE)]
     foreign = {(name, key) for name, text in code.items() for key in re.findall(r"hass\.data(?:\[|\.\w+\()\s*([^\],)]+)", text) if not key.startswith("DATA_")}
-    assert not foreign
+    assert foreign == {("live_tokens.py", '"mobile_app"')}
+    assert not re.search(r"\bdel |stored(?:\[|\.(?!get\())", code["live_tokens.py"]), "nur lesen"
     # Nichts davon darf die Integration tun: Entitäten oder Einträge anderer ein- und ausschalten oder entfernen
     banned = r"disabled_by\s*=|hidden_by|async_set_disabled_by|er\.async_get\(\w+\)\.async_(?:update|remove)|config_entries/|config/entity_registry/update"
     assert not [name for name, text in code.items() if re.search(banned, text)]
