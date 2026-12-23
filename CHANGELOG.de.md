@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.8.0] - 2026-12-23
+
+### Hinzugefügt
+
+- Auswahl von Entitäten: Filter unter dem Suchfeld, zum Beispiel "Bewegungsmelder", "Türen und Fenster" oder "Licht". Es erscheinen nur Gruppen, die es gibt. Bei Aktionen filtern sie nach der Art des Ziels.
+- Routinen: Bei der Bedingung "Zustand" lässt sich "Seit dem Programmende" wählen. Der Wert muss seither ohne Unterbruch gelten.
+- Routinen: Ein Hinweis, wenn eine Bedingung "seit dem Programmende" ohne "Nach X Minuten" gleich beim Ende geprüft würde.
+
 ## [0.7.0] - 2026-12-23
 
 ### Hinzugefügt

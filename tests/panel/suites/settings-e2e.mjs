@@ -113,7 +113,10 @@ for (const mobile of devices) {
   await dlg.locator(".vz-picker input").fill("tür");
   check(`${where}: bleibt beim Suchen und Rollen stehen`, (await pinned()) === "Melder 9,Bewegung Flur" && (await dlg.locator(".vz-hits button").count()) === 1);
   await dlg.locator(".vz-picker input").fill("");
+  await dlg.locator(".vz-groups").getByText("Türen und Fenster").click();
+  check(`${where}: Filter lässt Gewähltes stehen`, (await pinned()) === "Melder 9,Bewegung Flur" && (await dlg.locator(".vz-hits button").count()) === 1);
   await layout("auswahl");
+  await dlg.locator(".vz-groups").getByText("Alle", { exact: true }).click();
   await picked.locator('[data-id="binary_sensor.melder_9"]').click();
   check(`${where}: Abwählen legt es zurück`, (await pinned()) === "Bewegung Flur" && (await dlg.locator('.vz-hits [data-id="binary_sensor.melder_9"]').count()) === 1);
 

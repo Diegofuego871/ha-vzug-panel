@@ -71,8 +71,9 @@ export function chips({ label, items, value, multi, onChange }) {
 }
 
 // Auswahl aus vielen Einträgen: bis acht alle auf einmal, Gewähltes zuerst. Ab neun mit Suchfeld in einer rollenden Liste, höchstens 60 sichtbar;
-// Gewähltes steigt aus ihr nach oben und bleibt dort stehen, auch beim Suchen und Rollen (Wunsch des Nutzers)
-export function picker(t, { label, items, value, multi, onChange }) {
+// Gewähltes steigt aus ihr nach oben und bleibt dort stehen, auch beim Suchen und Rollen (Wunsch des Nutzers).
+// groups ergibt Filter unter dem Suchfeld, passend zu group der Einträge; gezeigt werden nur jene, die etwas enthalten.
+export function picker(t, { label, items, value, multi, groups = [], onChange }) {
   const chosen = () => (multi ? value : value ? [value] : []);
   const all = [...chosen().filter((id) => !items.some((i) => i.id === id)).map((id) => ({ id, name: id, missing: true })), ...items];
   const nothing = (key) => h("p", { class: "vz-sub" }, t(key));
@@ -86,10 +87,12 @@ export function picker(t, { label, items, value, multi, onChange }) {
 
   const top = h("div", { class: "vz-chosen" });
   const list = h("div", { class: "vz-hits" });
+  const filters = groups.filter((g) => all.some((i) => i.group === g.id));
+  let group = "";
   let query = "";
   const draw = () => {
     const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    const hits = all.filter((i) => words.every((w) => `${i.name} ${i.id}`.toLocaleLowerCase().includes(w)));
+    const hits = all.filter((i) => (!group || i.group === group) && words.every((w) => `${i.name} ${i.id}`.toLocaleLowerCase().includes(w)));
     const rest = hits.filter((i) => !chosen().includes(i.id));
     top.hidden = !chosen().length;
     top.replaceChildren(box(chosen().map((id) => all.find((i) => i.id === id)), moved));
@@ -111,7 +114,8 @@ export function picker(t, { label, items, value, multi, onChange }) {
   };
   draw();
   return h("div", { class: "vz-picker" }, h("label", { class: "vz-search" }, icon("search", 18),
-    h("input", { type: "search", placeholder: t("search"), "aria-label": `${label}: ${t("search")}`, oninput: (e) => { query = e.target.value; list.scrollTop = 0; draw(); } })), top, list);
+    h("input", { type: "search", placeholder: t("search"), "aria-label": `${label}: ${t("search")}`, oninput: (e) => { query = e.target.value; list.scrollTop = 0; draw(); } })),
+    filters.length > 1 && h("div", { class: "vz-groups" }, chips({ label: `${label}: ${t("filter")}`, value: "", items: [{ id: "", label: t("filterAll") }, ...filters], onChange: (id) => { group = id; list.scrollTop = 0; draw(); } })), top, list);
 }
 
 // Dauer in Minuten: jede ganze Zahl lässt sich eintippen, die Knöpfe gehen unter 10 in Einerschritten (gleiche Grenzen wie MINUTES in settings.py)
@@ -138,8 +142,10 @@ export const field = (label, control) => h("label", { class: "vz-field" }, h("sp
 export const section = (title, ...content) => h("div", { class: "vz-section" }, h("div", { class: "vz-ch" }, title), ...content);
 
 // Türkontakte und Bewegungsmelder, nach denen eine Erinnerung entfällt
+// Melder und Türen, wie sie der Server für "jemand war da" liefert
+export const visitChoice = (t, items) => ({ items: items.map((i) => ({ ...i, iconName: i.kind, group: i.kind })), groups: ["motion", "door"].map((id) => ({ id, label: t(`filter_${id}`), iconName: id })) });
 export const visitPicker = (t, items, value, onChange) => section(t("unless"), h("p", { class: "vz-sub vz-why" }, t("unlessText")),
-  picker(t, { label: t("unless"), multi: true, items: items.map((i) => ({ ...i, iconName: i.kind })), value, onChange }));
+  picker(t, { label: t("unless"), multi: true, ...visitChoice(t, items), value, onChange }));
 
 // Reiter mit gleitender Marke
 // Reiterleiste mit gleitender Kapsel, gleiche Werte und Gesten wie in Alarmageddon (seg.js): sie steht sofort beim Öffnen, gleitet mit leichtem

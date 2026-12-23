@@ -145,6 +145,7 @@ section + .vz-frame { margin-top: 18px; }
 .vz-set :is(input, select, .vz-tg):disabled { opacity: .45; }
 .vz-more { margin-top: 12px; }
 .vz-db .vz-notice { margin-bottom: 12px; }
+.vz-db .vz-hint { margin: 10px 0; }
 
 /* Bewegung: eigener Schalter je Maschine */
 .vz-spin { transform-box: view-box; transform-origin: 100px 100px; }
@@ -236,6 +237,10 @@ section + .vz-frame { margin-top: 18px; }
 .vz-search { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding-left: 14px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 22px; color: var(--vz-muted); }
 .vz-search:focus-within { outline: 2px solid var(--vz-accent); outline-offset: 1px; }
 .vz-search input { flex: 1; min-width: 0; height: 42px; border: 0; outline: 0; background: none; color: var(--vz-text); font-size: 16px; }
+/* Filter der Auswahl: ohne Rand, damit sie sich von den Einträgen abheben; am Telefon eine Zeile zum Wischen */
+.vz-groups { margin-bottom: 8px; }
+.vz-groups .vz-chip { border-color: transparent; background: var(--vz-soft); font-size: 13px; }
+.vz-groups .vz-chip[aria-checked="true"] { border-color: transparent; background: var(--vz-accent); color: var(--vz-on-accent); }
 .vz-chosen { position: relative; z-index: 1; padding: 2px 2px 10px; }
 .vz-hits { max-height: 230px; overflow: auto; padding: 2px; }
 
@@ -302,6 +307,8 @@ section + .vz-frame { margin-top: 18px; }
   .vz-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vz-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vz-filter .vz-search { grid-column: 1 / -1; }
+  .vz-groups { overflow-x: auto; scrollbar-width: none; padding: 2px; }
+  .vz-groups .vz-chips { flex-wrap: nowrap; width: max-content; }
   .vz-filter .vz-select { width: 100%; max-width: none; font-size: 16px; }
   .vz-sort { display: block; }
   .vz-log, .vz-log tbody { display: block; }

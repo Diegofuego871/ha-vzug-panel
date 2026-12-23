@@ -1,10 +1,18 @@
 // Routinen: Liste und Editor als Ablauf von oben nach unten (Entscheid "Routinen A").
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, iconButton, badge, toggle, chips, picker, stepper, minuteStepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitPicker }, { lookOf }] = await Promise.all(["ui", "tiles"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, iconButton, badge, toggle, chips, picker, stepper, minuteStepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitChoice, visitPicker }, { lookOf }] = await Promise.all(["ui", "tiles"].map((name) => import(`./${name}.js${V}`)));
 
 const EVENTS = { done: "check", soon: "timer", crease: "hanger", start: "play" };
 const STEPS = { push: ["bell", "#2563eb"], sound: ["speaker", "#9333ea"], action: ["bulb", "#0d9488"], wait: ["timer", "#64748b"], remind: ["repeat", "#d97706"], group: ["repeat", "#d97706"] };
 const CONDITIONS = { time: "clock", home: "home", after: "timer", quiet: "motion", state: "state" };
+// Filter in der Auswahl einer Entität, mit Symbol
+const FILTERS = { motion: "motion", door: "door", person: "home", light: "bulb", switch: "power", cover: undefined, sensor: "state", media: "speaker", other: undefined };
+const CLASSES = { motion: "motion", occupancy: "motion", presence: "motion", moving: "motion", door: "door", window: "door", garage_door: "door", opening: "door" };
+const DOMAINS = { person: "person", device_tracker: "person", light: "light", switch: "switch", input_boolean: "switch", cover: "cover", sensor: "sensor", media_player: "media" };
+const filterOf = (id, attributes) => {
+  const domain = id.split(".")[0];
+  return domain === "binary_sensor" ? CLASSES[attributes.device_class] || "sensor" : DOMAINS[domain] || "other";
+};
 // "Erinnern" wiederholt sich schon selbst, und eine Gruppe in einer Gruppe versteht niemand mehr
 const NOT_IN_GROUP = ["remind", "group"];
 
@@ -16,7 +24,7 @@ const newStep = (type, choices) => ({
   remind: { type, targets: [], message: "", minutes: 30, times: 3, unless: [] },
   group: { type, minutes: 30, times: 3, conditions: [], steps: [] },
 })[type];
-const newCondition = (type) => ({ time: { type, from: "07:00", to: "22:00" }, home: { type }, after: { type, minutes: 30 }, quiet: { type, entities: [], minutes: 0 }, state: { type, entity_id: "", state: "", minutes: 0 } })[type];
+const newCondition = (type) => ({ time: { type, from: "07:00", to: "22:00" }, home: { type }, after: { type, minutes: 30 }, quiet: { type, entities: [], minutes: 0 }, state: { type, entity_id: "", state: "", minutes: 0, since: false } })[type];
 
 // Einen Ton auf diesem Gerät anhören, nicht auf dem Medienplayer. Er kommt mit der Anmeldung von Home Assistant und wird vorausgeladen: das iPhone
 // spielt nur, was direkt beim Tippen startet.
@@ -155,7 +163,7 @@ async function openEditor(ctx, routine, deviceId) {
     home: () => t("cond_home"),
     after: (c) => t(`afterSummary_${sinceWhat()}`, { count: c.minutes }),
     quiet: (c) => c.entities.length && t(`quietSummary_${c.minutes ? "for" : sinceWhat()}`, { names: c.entities.map((id) => choices.visits.find((v) => v.id === id)?.name || nameOf(id)).join(", "), count: c.minutes }),
-    state: (c) => { const text = c.entity_id && c.state && `${nameOf(c.entity_id)} = ${c.state}`; return text && c.minutes ? t("stateSummary", { text, count: c.minutes }) : text; },
+    state: (c) => { const text = c.entity_id && c.state && `${nameOf(c.entity_id)} = ${c.state}`; return text && (c.minutes || c.since) ? t(`stateSummary_${c.since ? sinceWhat() : "for"}`, { text, count: c.minutes }) : text; },
     group: (s) => s.steps.length && [t("groupSummary", { count: s.minutes, times: s.times }), s.conditions.length && t("groupWhile", { list: s.conditions.map((c) => describe[c.type](c) || t("incomplete")).join(", ") })].filter(Boolean).join(" · "),
   };
   // Nur die Zusammenfassung nachführen: ein Neuzeichnen nähme dem Eingabefeld den Fokus
@@ -194,7 +202,9 @@ async function openEditor(ctx, routine, deviceId) {
       count(s, "repeat", "repeat", 1, 5, 1, "×", changed),
     ]),
     action: (s, changed) => {
-      const items = Object.entries(choices.actions).flatMap(([domain, group]) => group.entities.map((e) => ({ ...e, name: `${e.name} · ${t(`domain_${domain}`)}` })));
+      const items = Object.entries(choices.actions).flatMap(([domain, group]) => group.entities.map((e) => ({ ...e, group: t(`domain_${domain}`), name: `${e.name} · ${t(`domain_${domain}`)}` })));
+      // Nach Beschriftung: zwei Bereiche von Home Assistant heissen beide "Taste"
+      const groups = [...new Set(items.map((i) => i.group))].map((id) => ({ id, label: id }));
       const services = h("div");
       const drawServices = () => {
         const allowed = choices.actions[s.entity_id.split(".")[0]]?.services || [];
@@ -202,7 +212,7 @@ async function openEditor(ctx, routine, deviceId) {
         services.replaceChildren(...(allowed.length ? [section(t("whatToDo"), chips({ label: t("whatToDo"), value: s.service, items: allowed.map((id) => ({ id, label: t(`service_${id}`) })), onChange: (v) => { s.service = v; changed(); } }))] : []));
       };
       drawServices();
-      return [section(t("target"), picker(t, { label: t("target"), items, value: s.entity_id, onChange: (v) => { s.entity_id = v; drawServices(); changed(); } })), services];
+      return [section(t("target"), picker(t, { label: t("target"), items, groups, value: s.entity_id, onChange: (v) => { s.entity_id = v; drawServices(); changed(); } })), services];
     },
     wait: (s, changed) => [lasting(s, "duration", changed)],
     remind: (s, changed) => [targets(s, changed), message(s, changed), lasting(s, "every", changed), count(s, "times", "atMost", 1, 100, 1, "×", changed), visitPicker(t, choices.visits, s.unless, (v) => { s.unless = v; changed(); })],
@@ -213,20 +223,26 @@ async function openEditor(ctx, routine, deviceId) {
       const length = minuteStepper(t, { label: t("quiet_for"), value: c.minutes || 30, onChange: (v) => { c.minutes = v; changed(); } });
       length.hidden = !c.minutes;
       return [
-        picker(t, { label: t("cond_quiet"), multi: true, items: choices.visits.map((i) => ({ ...i, iconName: i.kind })), value: c.entities, onChange: (v) => { c.entities = v; changed(); } }),
+        picker(t, { label: t("cond_quiet"), multi: true, ...visitChoice(t, choices.visits), value: c.entities, onChange: (v) => { c.entities = v; changed(); } }),
         section(t("quietSince"), chips({ label: t("quietSince"), value: c.minutes ? "for" : "since", items: [{ id: "since", label: t(`quiet_${sinceWhat()}`) }, { id: "for", label: t("quiet_for") }],
           onChange: (v) => { length.hidden = v !== "for"; c.minutes = v === "for" ? Number(length.querySelector("input").value) : 0; changed(); } })), length,
       ];
     },
     state: (c, changed) => {
-      const length = minuteStepper(t, { label: t("stateFor"), value: c.minutes || 30, onChange: (v) => { c.minutes = v; changed(); } });
+      const length = minuteStepper(t, { label: t("quiet_for"), value: c.minutes || 30, onChange: (v) => { c.minutes = v; changed(); } });
+      const how = c.since ? "since" : c.minutes ? "for" : "now";
+      const note = h("p", { class: "vz-sub" }, t("stateSinceText"));
+      const show = (id) => { length.hidden = id !== "for"; note.hidden = id === "now"; };
+      show(how);
       const value = h("input", { class: "vz-input", maxlength: 100, value: c.state, oninput: (e) => { c.state = e.target.value.trim(); changed(); } });
-      return [section(t("entity"), picker(t, { label: t("entity"), items: Object.keys(states()).map((id) => ({ id, name: nameOf(id) })).sort((a, b) => a.name.localeCompare(b.name)), value: c.entity_id, onChange: (id) => {
+      return [section(t("entity"), picker(t, { label: t("entity"), groups: Object.entries(FILTERS).map(([id, iconName]) => ({ id, iconName, label: t(`filter_${id}`) })), items: Object.entries(states()).map(([id, { attributes }]) => { const group = filterOf(id, attributes); return { id, name: nameOf(id), group, iconName: FILTERS[group] }; }).sort((a, b) => a.name.localeCompare(b.name)), value: c.entity_id, onChange: (id) => {
         c.entity_id = id;
         c.state = value.value = states()[id]?.state ?? "";
         changed();
-      } })), field(t("mustBe"), value), toggleRow({ iconName: "timer", color: "#64748b", title: t("stateFor"), text: t("stateForText"), value: !!c.minutes, key: "stateFor",
-        extra: length, onChange: (on) => { c.minutes = on ? Number(length.querySelector("input").value) : 0; changed(); } })];
+      } })), field(t("mustBe"), value), section(t("quietSince"), chips({
+        label: t("quietSince"), value: how, items: ["now", "since", "for"].map((id) => ({ id, label: t(id === "since" ? `quiet_${sinceWhat()}` : id === "now" ? "stateNow" : "quiet_for") })),
+        onChange: (v) => { show(v); c.since = v === "since"; c.minutes = v === "for" ? Number(length.querySelector("input").value) : 0; changed(); },
+      })), length, note];
     },
   };
   const form = (item, changed, key, after = null) => h("div", { class: "vz-form" }, forms[item.type](item, changed), item.type in STEPS && item.type !== "wait" && hoursPart(item, changed), h("div", { class: "vz-actions" }, button(t("ready"), { iconName: "check", onclick: () => go(after, key) })));
@@ -359,12 +375,16 @@ async function openEditor(ctx, routine, deviceId) {
       return h("span", { class: "vz-chip vz-cond" }, h("button", { type: "button", "data-key": `cond${key}`, onclick: () => go(isOpen("cond", key) ? back() : { kind: "cond", index: key }, `cond${key}`) }, icon(CONDITIONS[c.type], 18), labels[index]),
         h("button", { type: "button", "aria-label": t("deleteOf", { name: t(`cond_${c.type}`) }), onclick: () => { items.splice(index, 1); go(back(), adder); } }, icon("close", 18)));
     }), h("button", { type: "button", class: "vz-chip", "data-key": adder, onclick: () => go({ kind: "addCond", index: scope }, adder) }, icon("plus", 18), h("span", {}, t("addCondition"))));
+    // Gleich beim Ende ist "seit dem Programmende" fast immer erfüllt: ohne "Nach X Minuten" bringt es nichts
+    const hint = h("p", { class: "vz-notice vz-hint" }, icon("alert", 18), h("span", {}, t("sinceHint")));
+    const paintHint = () => { hint.hidden = !!scope || draft.event !== "done" || items.some((c) => c.type === "after") || !items.some((c) => (c.type === "quiet" && !c.minutes) || (c.type === "state" && c.since)); };
+    paintHint();
     // Danach bleibt die Gruppe offen
     const back = () => (scope ? { kind: "step", index: scope } : null);
-    if (isOpen("addCond", scope)) return [box, h("div", { class: "vz-gap" }, pick(Object.entries(CONDITIONS).filter(([type]) => type !== "after" || (!scope && !items.some((c) => c.type === type))), "cond", (type) => { items.push(newCondition(type)); const key = conditionKey(scope, items.length - 1); go(type === "home" ? back() : { kind: "cond", index: key }, `cond${key}`); }, adder, back()))];
+    if (isOpen("addCond", scope)) return [box, hint, h("div", { class: "vz-gap" }, pick(Object.entries(CONDITIONS).filter(([type]) => type !== "after" || (!scope && !items.some((c) => c.type === type))), "cond", (type) => { items.push(newCondition(type)); const key = conditionKey(scope, items.length - 1); go(type === "home" ? back() : { kind: "cond", index: key }, `cond${key}`); }, adder, back()))];
     const index = items.findIndex((_, i) => isOpen("cond", conditionKey(scope, i)));
-    if (index < 0) return [box];
-    return [box, h("div", { class: "vz-step vz-openstep" }, form(items[index], () => { summarise(items[index], labels[index]); onChange(); }, `cond${conditionKey(scope, index)}`, back()))];
+    if (index < 0) return [box, hint];
+    return [box, hint, h("div", { class: "vz-step vz-openstep" }, form(items[index], () => { summarise(items[index], labels[index]); paintHint(); onChange(); }, `cond${conditionKey(scope, index)}`, back()))];
   };
 
   const minutes = section(t("howLongBefore"), minuteStepper(t, { label: t("howLongBefore"), value: draft.minutes, onChange: (v) => { draft.minutes = v; } }));
@@ -376,7 +396,7 @@ async function openEditor(ctx, routine, deviceId) {
         const before = sinceWhat();
         draft.event = v;
         minutes.hidden = v !== "soon";
-        if (sinceWhat() !== before) draw();
+        if (sinceWhat() !== before || draft.conditions.length) draw();
       } }), minutes)));
   minutes.hidden = draft.event !== "soon";
 

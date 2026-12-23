@@ -115,7 +115,7 @@ for (const mobile of devices) {
   await at("addCond").click();
   await edit.locator('[data-type="state"]').click();
   await edit.locator('[data-id="input_boolean.ferien"]').click();
-  await at("stateFor").click();
+  await edit.locator(".vz-openstep").last().getByText("Seit einer bestimmten Dauer", { exact: true }).click();
   check(`${where}: Zustand mit Dauer`, (await at("cond2").textContent()) === "Ferien = off, seit 30 Minuten", await at("cond2").textContent());
   await layout("zustand");
 

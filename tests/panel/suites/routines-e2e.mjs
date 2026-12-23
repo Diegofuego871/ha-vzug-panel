@@ -120,10 +120,29 @@ for (const mobile of devices) {
 
   // Bedingung Zustand
   await edit.locator('[data-key="addCond"]').click();
+  await p.page.evaluate(() => { for (const [id, name, kind] of [["binary_sensor.flur", "Bewegung Flur", "motion"], ["binary_sensor.praesenz", "Präsenz Bad", "occupancy"], ["binary_sensor.fenster", "Fenster Bad", "window"], ["binary_sensor.leck", "Leck Bad", "moisture"], ["person.anna", "Anna"]]) window.__state(id, "off", { friendly_name: name, device_class: kind }); });
   await edit.locator('[data-type="state"]').click();
+  // Filter: nur Gruppen, die es gibt; zusammen mit der Suche
+  const groups = edit.locator(".vz-groups");
+  const hits = async () => (await edit.locator(".vz-hits button").allTextContents()).join();
+  check(`${where}: Filter für vorhandene Gruppen`, (await groups.locator("button").allTextContents()).join() === "Alle,Bewegungsmelder,Türen und Fenster,Personen,Schalter,Sensoren,Übrige", (await groups.locator("button").allTextContents()).join());
+  await groups.getByText("Bewegungsmelder").click();
+  check(`${where}: Filter Bewegungsmelder`, (await hits()) === "Bewegung Flur,Präsenz Bad", await hits());
+  await layout("filter");
+  await edit.locator(".vz-picker input").fill("bad");
+  check(`${where}: Filter und Suche zusammen`, (await hits()) === "Präsenz Bad", await hits());
+  await groups.getByText("Türen und Fenster").click();
+  check(`${where}: Filter wechseln behält die Suche`, (await hits()) === "Fenster Bad", await hits());
+  await edit.locator(".vz-picker input").fill("");
+  await groups.getByText("Alle", { exact: true }).click();
   await edit.locator('[data-id="input_boolean.ferien"]').click();
   await layout("bedingung");
   check(`${where}: Bedingung übernimmt den aktuellen Wert`, (await edit.locator('[data-key="cond2"]').textContent()) === "Ferien = off");
+  await edit.locator(".vz-openstep").last().getByText("Seit dem Programmende", { exact: true }).click();
+  check(`${where}: Zustand seit dem Programmende`, (await edit.locator('[data-key="cond2"]').textContent()) === "Ferien = off, seit dem Programmende", await edit.locator('[data-key="cond2"]').textContent());
+  const hint = edit.getByText("Gleich beim Programmende stimmt das fast immer");
+  check(`${where}: Hinweis ohne "Nach X Minuten"`, await hint.isVisible());
+  await layout("zustand");
 
   // Bedingung "X Minuten danach": höchstens einmal, und alle Bedingungen zusammen
   await edit.locator('[data-key="addCond"]').click();
@@ -133,6 +152,7 @@ for (const mobile of devices) {
   await p.page.keyboard.press("Tab");
   check(`${where}: Minuten nach dem Ende`, (await edit.locator('[data-key="cond3"]').textContent()) === "2 Minuten nach dem Programmende", await edit.locator('[data-key="cond3"]').textContent());
   check(`${where}: alle Bedingungen müssen zutreffen`, await edit.getByText("Nur wenn alles zutrifft").isVisible());
+  check(`${where}: Hinweis weg mit "Nach X Minuten"`, !(await hint.isVisible()));
   await layout("danach");
   await edit.locator('[data-key="addCond"]').click();
   check(`${where}: nur einmal wählbar`, (await edit.locator('[data-type="quiet"]').isVisible()) && !(await edit.locator('[data-type="after"]').count()));
@@ -153,7 +173,7 @@ for (const mobile of devices) {
   await edit.getByText("Speichern").click();
   await edit.waitFor({ state: "detached" });
   const saved = (await calls(p.page, "save_routine")).at(-1).routine;
-  check(`${where}: gespeichert`, saved.steps.map((s) => s.type).join() === "push,wait,action,sound,remind" && JSON.stringify(saved.steps[2]) === '{"type":"action","entity_id":"light.waschkueche","service":"toggle"}' && JSON.stringify(saved.steps[3].hours) === '{"from":"07:00","to":"20:30"}' && saved.conditions[0].from === "06:15" && saved.conditions.length === 4 && JSON.stringify(saved.conditions[3]) === '{"type":"after","minutes":2}', JSON.stringify(saved));
+  check(`${where}: gespeichert`, saved.steps.map((s) => s.type).join() === "push,wait,action,sound,remind" && JSON.stringify(saved.steps[2]) === '{"type":"action","entity_id":"light.waschkueche","service":"toggle"}' && JSON.stringify(saved.steps[3].hours) === '{"from":"07:00","to":"20:30"}' && saved.conditions[0].from === "06:15" && saved.conditions.length === 4 && saved.conditions[2].since === true && saved.conditions[2].minutes === 0 && JSON.stringify(saved.conditions[3]) === '{"type":"after","minutes":2}', JSON.stringify(saved));
 
   // Neu: was fehlt, wird der Reihe nach genannt
   await list.getByText("Neue Routine").click();

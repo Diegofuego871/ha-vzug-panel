@@ -59,7 +59,7 @@
   }
   // Wie Home Assistant: bei jeder Änderung ein neues hass, das Verzeichnis bleibt dasselbe Objekt
   window.__state = (id, state, attributes = {}) => {
-    server.states = { ...server.states, [id]: { ...server.states[id], state, attributes: { ...server.states[id].attributes, ...attributes } } };
+    server.states = { ...server.states, [id]: { ...server.states[id], state, attributes: { ...server.states[id]?.attributes, ...attributes } } };
     window.__panel.hass = window.__hass(server.language);
   };
   window.__publish = () => {

@@ -2,6 +2,14 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.8.0] - 2026-12-23
+
+### Added
+
+- Choosing entities: filters below the search field, for example "Motion sensors", "Doors and windows" or "Lights". Only groups that exist are shown. For actions they filter by the type of target.
+- Routines: with the condition "State" you can choose "Since the end of the programme". The value must have applied without interruption since then.
+- Routines: a hint if a condition "since the end of the programme" would be checked right at the end, without "After X minutes".
+
 ## [0.7.0] - 2026-12-23
 
 ### Added

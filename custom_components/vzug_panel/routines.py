@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import timedelta
+from datetime import datetime, timedelta
 import logging
 from typing import Any
 
@@ -78,13 +78,17 @@ class Routines:
             if any(item["type"] == "after" for item in routine["conditions"]) or self.conditions_met(routine["conditions"], cycle):
                 self.async_run(routine, machine, cycle)
 
+    @staticmethod
+    def _since(cycle: dict[str, Any]) -> datetime:
+        """Ende des Programms; solange es läuft, sein Start."""
+        return parse(cycle["start"] if cycle["phase"] == RUNNING else cycle["finished"]) or dt_util.utcnow()
+
     async def _after(self, routine: dict[str, Any], machine: Machine, cycle: dict[str, Any], finished: str | None) -> bool:
         """Wartet bis "X Minuten danach" und prüft erst dann alle Bedingungen; False, wenn sich die Routine inzwischen erledigt hat."""
         minutes = max((item["minutes"] for item in routine["conditions"] if item["type"] == "after"), default=0)
         if not minutes:
             return True  # schon beim Ereignis geprüft
-        since = parse(cycle["start"] if cycle["phase"] == RUNNING else finished) or dt_util.utcnow()
-        await _sleep(max(0.0, (since + timedelta(minutes=minutes) - dt_util.utcnow()).total_seconds()))
+        await _sleep(max(0.0, (self._since(cycle) + timedelta(minutes=minutes) - dt_util.utcnow()).total_seconds()))
         if self._over(machine, finished) or self.settings.device(machine.id)["paused"] or not any(r["id"] == routine["id"] and r["enabled"] for r in self.settings.routines):
             return False
         return self.conditions_met(routine["conditions"], self.tracker.cycles[machine.id])
@@ -113,7 +117,7 @@ class Routines:
             else:
                 # Fehlt die Entität oder ist sie nicht erreichbar, gilt die Bedingung als nicht erfüllt
                 state = self.hass.states.get(item["entity_id"])
-                met = state is not None and state.state == item["state"] and now - state.last_changed >= timedelta(minutes=item["minutes"])
+                met = state is not None and state.state == item["state"] and now - state.last_changed >= timedelta(minutes=item["minutes"]) and (not item["since"] or state.last_changed <= self._since(cycle))
             if not met:
                 return False
         return True

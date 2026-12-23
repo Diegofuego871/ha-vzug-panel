@@ -436,3 +436,34 @@ async def test_after_not_in_groups(hass: HomeAssistant) -> None:
     group = {"type": "group", "minutes": 30, "times": 3, "steps": [LAMP], "conditions": [{"type": "after", "minutes": 20}]}
     with pytest.raises(vol.Invalid):
         ROUTINE({"name": "x", "device_id": "x", "event": "done", "steps": [group]})
+
+
+@pytest.mark.parametrize("changed", [None, "before", "during"])
+async def test_state_since_the_end(hass: HomeAssistant, washer: Appliance, freezer, changed: str | None) -> None:
+    """Der Wert muss seit dem Programmende ohne Unterbruch gelten, auch wenn er jetzt wieder stimmt."""
+
+    def flip() -> None:
+        hass.states.async_set("switch.x", "on")
+        hass.states.async_set("switch.x", "off")
+
+    async def during() -> None:
+        if changed == "during":
+            flip()
+        freezer.tick(1)
+
+    hass.states.async_set("switch.x", "off")
+    if changed == "before":
+        freezer.tick(60)
+        flip()
+    freezer.tick(1)
+    await run_after(hass, washer, freezer, [{"type": "state", "entity_id": "switch.x", "state": "off", "since": True}], during)
+    assert len(washer.lamp) == (0 if changed == "during" else 1)
+
+
+@pytest.mark.parametrize(("offset", "ran"), [(-1, 1), (30, 0)])
+async def test_state_since_the_start(hass: HomeAssistant, washer: Appliance, freezer, offset: int, ran: int) -> None:
+    """Solange das Programm läuft, zählt der Start."""
+    start = dt_util.utcnow()
+    hass.states.async_set("switch.x", "off", timestamp=start.timestamp() + offset)
+    conditions = [{"type": "state", "entity_id": "switch.x", "state": "off", "since": True}]
+    assert hass.data[DATA_MANAGER].routines.conditions_met(ROUTINE({"name": "x", "device_id": "x", "event": "soon", "steps": [LAMP], "conditions": conditions})["conditions"], {"phase": "running", "start": start.isoformat(), "finished": None}) is bool(ran)

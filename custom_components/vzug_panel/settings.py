@@ -145,11 +145,11 @@ CONDITIONS = {
     "quiet": vol.Schema({vol.Required("type"): "quiet", vol.Required("entities"): vol.All(VISITS, vol.Length(min=1)), vol.Optional("minutes", default=0): vol.Any(0, MINUTES)}),
     # Erst so viele Minuten nach dem Ende des Programms, vor dem Ende nach dem Start: alle Bedingungen werden dann geprüft
     "after": vol.Schema({vol.Required("type"): "after", vol.Required("minutes"): MINUTES}),
-    # Mit minutes muss der Wert schon so lange gelten
+    # Mit minutes muss der Wert schon so lange gelten, mit since seit dem Ende des Programms (vor dem Ende: seit dem Start)
     "state": vol.Schema(
         {
             vol.Required("type"): "state", vol.Required("entity_id"): ENTITY, vol.Required("state"): vol.All(str, vol.Length(min=1, max=100)),
-            vol.Optional("minutes", default=0): vol.Any(0, MINUTES),
+            vol.Optional("minutes", default=0): vol.Any(0, MINUTES), vol.Optional("since", default=False): bool,
         }
     ),
 }
