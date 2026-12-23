@@ -1,0 +1,298 @@
+"""
+Pushmeldung, Erinnerungen und Live-Aktivität je Maschine.
+
+Beide sind unabhängig: eigener Schalter, eigene Empfänger, eigene Kennung (`tag`). Stand und Fristen liegen im Lauf (tracker.py) und überleben
+einen Neustart. Felder der Live-Aktivität: https://companion.home-assistant.io/docs/notifications/live-activities
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from datetime import datetime, time, timedelta
+import logging
+from typing import Any
+
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.util import dt as dt_util, slugify
+
+from .calls import async_bounded_call
+from .const import DOMAIN, LIVE_INTERVAL, PANEL_URL_PATH, REMIND_MAX
+from .devices import Machine
+from .settings import Settings
+from .texts import decimal, text
+from .tracker import CREASING, DONE, RUNNING, Tracker, parse
+
+_LOGGER = logging.getLogger(__name__)
+
+ACK, LATER = "VZUG_PANEL_ACK_", "VZUG_PANEL_LATER_"
+EVENT_ACTION = "mobile_app_notification_action"
+# Android meldet weggewischte Meldungen; das Ereignis für iOS gibt es nicht in jeder Version von Home Assistant
+EVENTS_DISMISSED = ("mobile_app_notification_cleared", "mobile_app_live_activity_dismissed")
+NOT_A_TARGET = ("notify", "send_message", "persistent_notification")
+ICONS = {"wash": "mdi:washing-machine", "dry": "mdi:tumble-dryer", "dish": "mdi:dishwasher", "other": "mdi:stove"}
+
+
+def notify_targets(hass: HomeAssistant) -> list[str]:
+    return sorted(f"notify.{name}" for name in hass.services.async_services_for_domain("notify") if name not in NOT_A_TARGET)
+
+
+def in_window(now: datetime, start: str, end: str) -> bool:
+    """Liegt die Ortszeit im Fenster? Über Mitternacht erlaubt; gleiche Zeiten heissen den ganzen Tag."""
+    clock = now.strftime("%H:%M")
+    return start <= clock < end if start < end else clock >= start or clock < end
+
+
+def window_end(now: datetime, end: str) -> datetime:
+    at = datetime.combine(now.date(), time.fromisoformat(end), tzinfo=now.tzinfo)
+    return at if at > now else datetime.combine(now.date() + timedelta(days=1), time.fromisoformat(end), tzinfo=now.tzinfo)
+
+
+def phone_owners(hass: HomeAssistant) -> dict[str, str]:
+    """
+    Benutzer hinter jedem Telefon. Der Inhalt eines Knopf-Ereignisses ist fälschbar, beglaubigt ist nur der Benutzer des Telefons.
+    Gehört ein Dienstname Telefonen verschiedener Benutzer, gilt er für niemanden (Regel aus Alarmageddon).
+    """
+    owners: dict[str, set[str]] = {}
+    for entry in hass.config_entries.async_entries("mobile_app"):
+        if (name := entry.data.get("device_name")) and (user := entry.data.get("user_id")):
+            owners.setdefault(f"notify.{slugify(f'mobile_app_{name}')}", set()).add(user)
+    return {service: next(iter(users)) for service, users in owners.items() if len(users) == 1}
+
+
+async def async_send(hass: HomeAssistant, targets: list[str], payload: dict[str, Any]) -> int:
+    """An jeden Empfänger einzeln und gleichzeitig: ein totes Telefon hält die anderen nicht auf. Anzahl der Zustellungen."""
+    results = await asyncio.gather(*(async_bounded_call(hass, "notify", target.partition(".")[2], payload) for target in dict.fromkeys(targets)))
+    return sum(results)
+
+
+class Notifier:
+    def __init__(self, hass: HomeAssistant, tracker: Tracker, settings: Settings) -> None:
+        self.hass, self.tracker, self.settings = hass, tracker, settings
+        self._unsubs: list[CALLBACK_TYPE] = []
+        # Zusätzliche Empfänger, die eine Routine gerade anschreibt: ihre Knöpfe gelten auch
+        self.routine_targets: Callable[[str], set[str]] = lambda device_id: set()
+        # Reihenfolge der Meldungen je Kennung: ein Beenden darf den Start nie überholen
+        self._locks: dict[str, asyncio.Lock] = {}
+
+    @callback
+    def async_start(self) -> None:
+        self.tracker.async_listen(self._on_event)
+        self._unsubs = [self.hass.bus.async_listen(EVENT_ACTION, self._on_button)]
+        self._unsubs += [self.hass.bus.async_listen(event, self._on_dismissed) for event in EVENTS_DISMISSED]
+
+    @callback
+    def async_stop(self) -> None:
+        for unsub in self._unsubs:
+            unsub()
+        self._unsubs = []
+
+    def _background(self, tag: str, targets: list[str], payload: dict[str, Any]) -> None:
+        async def run() -> None:
+            async with self._locks.setdefault(tag, asyncio.Lock()):
+                await async_send(self.hass, targets, payload)
+
+        self.hass.async_create_background_task(run(), f"{DOMAIN} notify")
+
+    # ----- Pushmeldung -----
+
+    def push_tag(self, device_id: str) -> str:
+        return f"{DOMAIN}_{device_id}"[:64]
+
+    def push_payload(self, machine: Machine, message: str, *, buttons: bool = True) -> dict[str, Any]:
+        url = f"/{PANEL_URL_PATH}"
+        data: dict[str, Any] = {"tag": self.push_tag(machine.id), "group": DOMAIN, "url": url, "clickAction": url, "notification_icon": ICONS[self.kind(machine)]}
+        if buttons:
+            data["actions"] = [
+                {"action": f"{ACK}{machine.id}", "title": text(self.hass, "ack")},
+                {"action": f"{LATER}{machine.id}", "title": text(self.hass, "later")},
+            ]
+        return {"title": machine.name, "message": message, "data": data}
+
+    def kind(self, machine: Machine) -> str:
+        chosen = self.settings.device(machine.id)["kind"]
+        return machine.kind if chosen == "auto" else chosen
+
+    def done_message(self, machine: Machine, cycle: dict[str, Any]) -> str:
+        parts = [cycle["program"] or ""]
+        if cycle["noted"]:  # sonst gehörte der Verbrauch noch zum vorigen Programm
+            parts += [f"{decimal(self.hass, cycle['energy'])} kWh" if cycle["energy"] else "", f"{decimal(self.hass, cycle['water'])} l" if cycle["water"] else ""]
+        details = ", ".join(part for part in parts if part)
+        first = text(self.hass, f"done_{self.kind(machine)}")
+        return f"{first} {details}." if details else first
+
+    def event_message(self, event: str, machine: Machine, cycle: dict[str, Any]) -> str:
+        if event == "done":
+            return self.done_message(machine, cycle)
+        if event == "soon" and (end := parse(cycle["end"])):
+            return text(self.hass, "soon", minutes=max(1, round((end - dt_util.utcnow()).total_seconds() / 60)))
+        return text(self.hass, event if event in ("crease", "start") else f"done_{self.kind(machine)}")
+
+    def _push(self, machine: Machine, options: dict[str, Any], message: str) -> None:
+        self._background(self.push_tag(machine.id), options["recipients"], self.push_payload(machine, message))
+
+    def _quiet_until(self, options: dict[str, Any]) -> datetime | None:
+        now = dt_util.now()
+        if options["quiet"] and in_window(now, options["quiet_from"], options["quiet_to"]):
+            return window_end(now, options["quiet_to"])
+        return None
+
+    # ----- Ereignisse -----
+
+    @callback
+    def _on_event(self, event: str, machine: Machine, cycle: dict[str, Any]) -> None:
+        options = self.settings.device(machine.id)
+        self._live(event, machine, cycle, options)
+        if event == "start":
+            # Neuer Lauf: die alte Fertig-Meldung ist überholt
+            if options["push"] and options["recipients"]:
+                self._background(self.push_tag(machine.id), options["recipients"], {"message": "clear_notification", "data": {"tag": self.push_tag(machine.id)}})
+        elif event == "acknowledged":
+            targets = [*options["recipients"], *self.routine_targets(machine.id)]
+            if targets:
+                self._background(self.push_tag(machine.id), targets, {"message": "clear_notification", "data": {"tag": self.push_tag(machine.id)}})
+        if not options["push"] or not options["recipients"] or options["paused"]:
+            return
+        now = dt_util.utcnow()
+        if event == "done":
+            if until := self._quiet_until(options):
+                cycle["push_at"] = until.isoformat()
+            else:
+                self._push(machine, options, self.done_message(machine, cycle))
+            if options["remind"]:
+                cycle["remind"] = {"at": ((until or now) + timedelta(minutes=options["remind_minutes"])).isoformat(), "count": 0}
+            self.tracker.async_save()
+        elif event == "tick" and cycle["phase"] in (CREASING, DONE):
+            if (at := parse(cycle["push_at"])) and now >= at:
+                cycle["push_at"] = None
+                self.tracker.async_save()
+                self._push(machine, options, self.done_message(machine, cycle))
+            remind = cycle["remind"]
+            if remind and (at := parse(remind["at"])) and now >= at:
+                if until := self._quiet_until(options):
+                    remind["at"] = until.isoformat()
+                else:
+                    count = remind["count"] + 1
+                    again = options["remind"] and count < REMIND_MAX
+                    cycle["remind"] = {"at": (now + timedelta(minutes=options["remind_minutes"])).isoformat(), "count": count} if again else None
+                    self._push(machine, options, text(self.hass, "remind"))
+                self.tracker.async_save()
+
+    # ----- Live-Aktivität -----
+
+    def live_payload(self, machine: Machine, cycle: dict[str, Any], options: dict[str, Any], *, update: bool, done: bool = False) -> dict[str, Any]:
+        now = dt_util.utcnow()
+        url, color = f"/{PANEL_URL_PATH}", options["color"]
+        data: dict[str, Any] = {
+            "tag": self.live_tag(machine.id), "live_update": True, "notification_icon": ICONS[self.kind(machine)], "notification_icon_color": color, "color": color,
+            "url": url, "clickAction": url, "alert_once": True, "sticky": True,
+        }
+        if update:
+            data["silent"] = True
+        start, end = parse(cycle["start"]), parse(cycle["end"])
+        message = text(self.hass, "live_done" if done else "live_run_plain")
+        if done:
+            if options["live_style"] == "bar":
+                data |= {"progress": 100, "progress_max": 100}
+            data["critical_text"] = message
+        elif end is not None and end > now:
+            message = text(self.hass, "live_run", time=dt_util.as_local(end).strftime("%H:%M"))
+            # Der Countdown läuft auf dem Telefon, ohne weitere Meldungen
+            data |= {"chronometer": True, "when": int(end.timestamp())}
+            if options["live_style"] == "bar" and start is not None and end > start:
+                data |= {"progress": round((now - start) / (end - start) * 100), "progress_max": 100}
+        if cycle["program"]:
+            message = f"{cycle['program']} · {message}"
+        return {"title": machine.name, "message": message, "data": data}
+
+    def live_tag(self, device_id: str) -> str:
+        return f"vzug_live_{device_id}"[:64]
+
+    def _live(self, event: str, machine: Machine, cycle: dict[str, Any], options: dict[str, Any]) -> None:
+        now, live, tag = dt_util.utcnow(), cycle["live"], self.live_tag(machine.id)
+        wanted = options["live"] and bool(options["live_recipients"]) and not options["paused"]
+
+        def end() -> None:
+            cycle["live"] = None
+            self.tracker.async_save()
+            self._background(tag, live["targets"], {"message": "clear_notification", "data": {"tag": tag}})
+
+        if event in ("start", "resume") or (event == "tick" and live is None and cycle["phase"] == RUNNING):
+            if live is not None and event != "resume":
+                end()
+                live = None
+            if wanted and live is None:
+                targets = list(options["live_recipients"])
+                cycle["live"] = {"targets": targets, "at": now.isoformat(), "end": cycle["end"], "until": None, "gone": []}
+                self.tracker.async_save()
+                self._background(tag, targets, self.live_payload(machine, cycle, options, update=False))
+            return
+        if live is None:
+            return
+        # Weggewischt gilt je Telefon für diesen Lauf; der Eintrag bleibt, sonst startete der Takt sie neu
+        targets = [target for target in live["targets"] if target not in live["gone"]]
+        if not wanted or event in ("acknowledged", "aborted"):
+            end()
+        elif event in ("done", "ended"):
+            if options["live_keep"] == "0" or event == "ended":
+                end()
+                return
+            minutes = 10 if options["live_keep"] == "10" else 240
+            live.update(at=now.isoformat(), until=(now + timedelta(minutes=minutes)).isoformat())
+            self.tracker.async_save()
+            self._background(tag, targets, self.live_payload(machine, cycle, options, update=True, done=True))
+        elif event in ("tick", "update"):
+            if live["until"]:
+                if now >= parse(live["until"]):
+                    end()
+                return
+            if cycle["phase"] != RUNNING:
+                end()
+                return
+            due = now - parse(live["at"]) >= timedelta(seconds=LIVE_INTERVAL)
+            if live["end"] != cycle["end"] or (event == "tick" and due and options["live_style"] == "bar" and cycle["end"] and self._moved(cycle, live, now)):
+                live.update(at=now.isoformat(), end=cycle["end"])
+                self.tracker.async_save()
+                self._background(tag, targets, self.live_payload(machine, cycle, options, update=True))
+
+    @staticmethod
+    def _moved(cycle: dict[str, Any], live: dict[str, Any], now: datetime) -> bool:
+        """Ist der Balken seit dem letzten Senden um mindestens 5 % gewachsen? Häufigere Updates bremst iOS aus."""
+        start, end = parse(cycle["start"]), parse(cycle["end"])
+        return start is not None and end is not None and start < now < end and (now - parse(live["at"])) / (end - start) >= 0.05
+
+    # ----- Rückmeldungen der Telefone -----
+
+    @callback
+    def _on_button(self, event: Event) -> None:
+        action = event.data.get("action")
+        if not isinstance(action, str):
+            return
+        prefix = next((p for p in (ACK, LATER) if action.startswith(p)), None)
+        if prefix is None or (key := action.removeprefix(prefix)) not in self.tracker.machines:
+            return
+        targets = {*self.settings.device(key)["recipients"], *self.routine_targets(key)}
+        if event.context.user_id not in {user for service, user in phone_owners(self.hass).items() if service in targets}:
+            _LOGGER.warning("A notification button was ignored: its user is not one of the recipients")
+            return
+        if prefix == ACK:
+            self.tracker.async_acknowledge(key)
+            return
+        cycle = self.tracker.cycles[key]
+        if cycle["phase"] in (CREASING, DONE):
+            options = self.settings.device(key)
+            count = (cycle["remind"] or {}).get("count", 0)
+            cycle["remind"] = {"at": (dt_util.utcnow() + timedelta(minutes=options["remind_minutes"])).isoformat(), "count": count}
+            self.tracker.async_save()
+
+    @callback
+    def _on_dismissed(self, event: Event) -> None:
+        data = event.data.get("data")
+        tag = event.data.get("tag") or (data.get("tag") if isinstance(data, dict) else None)
+        for key, cycle in self.tracker.cycles.items():
+            live = cycle["live"]
+            # Kurz nach eigenem Senden ist es unser Ersetzen, kein Wegwischen
+            if live and tag == self.live_tag(key) and dt_util.utcnow() - parse(live["at"]) > timedelta(seconds=5):
+                owners = phone_owners(self.hass)
+                live["gone"] = [target for target in live["targets"] if target in live["gone"] or owners.get(target, "") == event.context.user_id]
+                self.tracker.async_save()

@@ -114,3 +114,28 @@ def test_panel_strings_complete() -> None:
         ["node", "-e", script, (INTEGRATION / "panel" / "strings.js").as_uri()], capture_output=True, text=True, check=True
     )
     assert json.loads(result.stdout) == {"onlyDe": [], "onlyEn": [], "ph_diff": []}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js fehlt")
+def test_panel_uses_only_known_strings() -> None:
+    """Jeder im Panel benutzte Schlüssel hat einen Text, auch die aus Werten des Servers zusammengesetzten; keiner bleibt übrig."""
+    from custom_components.vzug_panel.settings import ACTIONS, CONDITIONS, EVENTS, STEPS
+    from custom_components.vzug_panel.sounds import SOUNDS
+
+    script = "import(process.argv[1]).then(({ STRINGS }) => console.log(JSON.stringify(Object.keys(STRINGS.en))))"
+    known = set(json.loads(subprocess.run(["node", "-e", script, (INTEGRATION / "panel" / "strings.js").as_uri()], capture_output=True, text=True, check=True).stdout))
+    built = {f"sound_{name}" for name in SOUNDS} | {f"event_{name}" for name in EVENTS} | {f"domain_{name}" for name in ACTIONS}
+    built |= {f"service_{name}" for services in ACTIONS.values() for name in services}
+    for prefix, names in (("step", STEPS), ("cond", CONDITIONS)):
+        built |= {f"{prefix}_{name}" for name in names} | {f"{prefix}_{name}_text" for name in names}
+    assert built <= known, sorted(built - known)
+    code = "\n".join(f.read_text(encoding="utf-8") for f in (INTEGRATION / "panel").glob("*.js") if f.stem != "strings")
+    literal = set(re.findall(r'\bt\("(\w+)"', code))
+    assert literal <= known, sorted(literal - known)
+    quoted = set(re.findall(r'"(\w+)"', code))
+    unused = set()
+    for key in known - built - quoted:
+        match = re.fullmatch(r"(\w+?)(Title|Text)", key)
+        if not re.match(r"err_|tab_|kind_|live_|keep_", key) and not (match and match[1] in quoted):
+            unused.add(key)
+    assert not unused, sorted(unused)

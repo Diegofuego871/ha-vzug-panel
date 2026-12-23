@@ -1,13 +1,13 @@
 # Stand
 
-2026-12-23, Version 0.1.0, noch nicht veröffentlicht.
+2026-12-23, Version 0.2.0, noch nicht veröffentlicht.
 
-**Fertig:** Einrichtung, Seitenpanel mit Geräteliste (Deutsch, Englisch), Sicherheitstests, Panel-Simulator, CI, Auswertung der Issues (LEARNINGS.md).
+**Fertig:** Entscheid zu den Mockups umgesetzt (Kacheln B, Einstellungen A, Routinen A, Meldungen A): Laufverfolgung, Pushmeldung, Live-Aktivität, Routinen, Töne, Panel auf Deutsch und Englisch, Tests für Python und Browser.
 
-**Nicht geprüft:** Lauf in einem echten Home Assistant, echte Geräte, Telefone.
+**Nicht geprüft:** Lauf in einem echten Home Assistant, echte Geräte, Pushmeldung und Live-Aktivität auf Telefonen, Ton auf einem echten Medienplayer.
 
 **Nächste Schritte**
 
-1. Entscheide aus [CONCEPT.md](CONCEPT.md) ("Offen") einholen
-2. Echte Werte einer laufenden Waschmaschine und eines Tumblers
-3. Entscheid zu den Mockups (`mockups/grundlage-v1/`), danach umsetzen
+1. In einem echten Home Assistant installieren und einen ganzen Waschgang beobachten: Programm, Status, Programmende, letzte Benachrichtigung
+2. Entscheide aus [CONCEPT.md](CONCEPT.md) ("Offen") einholen
+3. Version veröffentlichen (Tag setzt der Nutzer)

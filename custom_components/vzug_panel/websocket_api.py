@@ -1,7 +1,8 @@
-"""WebSocket-Befehle des Panels."""
+"""WebSocket-Befehle des Panels. Alle nur für Administratoren; Fehler gehen als Schlüssel ans Panel, nie als Ausnahmetext."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import voluptuous as vol
@@ -9,17 +10,153 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DOMAIN
-from .devices import async_devices
+from .const import DATA_MANAGER, DOMAIN
+from .manager import Manager
+from .notifier import async_send, notify_targets
+from .settings import ACTIONS, DEVICE, ROUTINE, STEP, Conflict
+from .sounds import SOUNDS
+from .texts import text
+
+type Connection = websocket_api.ActiveConnection
+type Msg = dict[str, Any]
 
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    websocket_api.async_register_command(hass, ws_devices)
+    for command in (ws_subscribe, ws_choices, ws_save_device, ws_save_routine, ws_delete_routine, ws_test_routine, ws_test_step, ws_test_push, ws_acknowledge):
+        websocket_api.async_register_command(hass, command)
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/devices"})
+def _manager(hass: HomeAssistant, connection: Connection, msg: Msg) -> Manager | None:
+    """Der laufende Verwalter; sonst geht "not_loaded" oder "unknown_device" an das Panel und das Ergebnis ist None."""
+    manager: Manager | None = hass.data.get(DATA_MANAGER)
+    if manager is None:
+        connection.send_error(msg["id"], "not_loaded", "not_loaded")
+        return None
+    device_id = msg.get("device_id") or (msg.get("routine") or {}).get("device_id")
+    if device_id is not None and device_id not in manager.tracker.machines:
+        connection.send_error(msg["id"], "unknown_device", "unknown_device")
+        return None
+    return manager
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
 @websocket_api.require_admin
 @callback
-def ws_devices(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    connection.send_result(msg["id"], async_devices(hass))
+def ws_subscribe(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    if (manager := _manager(hass, connection, msg)) is None:
+        return
+
+    @callback
+    def send(data: dict[str, Any]) -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], data))
+
+    connection.subscriptions[msg["id"]] = manager.async_subscribe(send)
+    connection.send_result(msg["id"])
+    send(manager.snapshot())
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/choices"})
+@websocket_api.require_admin
+@callback
+def ws_choices(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    """Auswahl für die Editoren: Telefone, Medienplayer, schaltbare Entitäten, Töne."""
+
+    def names(domain: str) -> list[dict[str, str]]:
+        return sorted(({"id": s.entity_id, "name": s.name} for s in hass.states.async_all(domain)), key=lambda item: item["name"].casefold())
+
+    connection.send_result(
+        msg["id"],
+        {
+            "notify": notify_targets(hass),
+            "players": names("media_player"),
+            "actions": {domain: {"services": list(services), "entities": names(domain)} for domain, services in ACTIONS.items()},
+            "sounds": list(SOUNDS),
+        },
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/save_device", vol.Required("device_id"): str, vol.Required("options"): DEVICE})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_save_device(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    if (manager := _manager(hass, connection, msg)) is None:
+        return
+    await manager.settings.async_save_device(msg["device_id"], msg["options"])
+    manager.async_changed()
+    connection.send_result(msg["id"])
+
+
+async def _change(manager: Manager, connection: Connection, msg: Msg, save: Callable[[], Any]) -> None:
+    try:
+        await save()
+    except Conflict:
+        connection.send_error(msg["id"], "conflict", "conflict")
+        return
+    manager.async_changed()
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/save_routine", vol.Required("rev"): int, vol.Required("routine"): ROUTINE})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_save_routine(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    if (manager := _manager(hass, connection, msg)) is not None:
+        await _change(manager, connection, msg, lambda: manager.settings.async_save_routine(msg["routine"], msg["rev"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/delete_routine", vol.Required("rev"): int, vol.Required("routine_id"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_delete_routine(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    if (manager := _manager(hass, connection, msg)) is not None:
+        await _change(manager, connection, msg, lambda: manager.settings.async_delete_routine(msg["routine_id"], msg["rev"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/test_routine", vol.Required("routine"): ROUTINE})
+@websocket_api.require_admin
+@callback
+def ws_test_routine(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    """Auch ungespeichert testbar. Bedingungen gelten nicht, Warten und Erinnern werden übersprungen."""
+    if (manager := _manager(hass, connection, msg)) is not None:
+        key = msg["routine"]["device_id"]
+        manager.routines.async_run(msg["routine"], manager.tracker.machines[key], manager.tracker.cycles[key], test=True)
+        connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/test_step", vol.Required("device_id"): str, vol.Required("step"): STEP})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_test_step(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    if (manager := _manager(hass, connection, msg)) is None:
+        return
+    step = msg["step"]
+    if step["type"] == "remind":
+        step = {"type": "push", "targets": step["targets"], "message": step["message"] or text(hass, "remind")}
+    ok = step["type"] == "wait" or await manager.routines.async_step(step, manager.tracker.machines[msg["device_id"]], text(hass, "test"))
+    if ok:
+        connection.send_result(msg["id"])
+    else:
+        connection.send_error(msg["id"], "test_failed", "test_failed")
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/test_push", vol.Required("device_id"): str, vol.Required("options"): DEVICE})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_test_push(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    if (manager := _manager(hass, connection, msg)) is None:
+        return
+    payload = manager.notifier.push_payload(manager.tracker.machines[msg["device_id"]], text(hass, "test"), buttons=False)
+    if await async_send(hass, msg["options"]["recipients"], payload):
+        connection.send_result(msg["id"])
+    else:
+        connection.send_error(msg["id"], "test_failed", "test_failed")
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/acknowledge", vol.Required("device_id"): str})
+@websocket_api.require_admin
+@callback
+def ws_acknowledge(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    if (manager := _manager(hass, connection, msg)) is not None:
+        manager.tracker.async_acknowledge(msg["device_id"])
+        connection.send_result(msg["id"])

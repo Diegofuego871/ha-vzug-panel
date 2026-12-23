@@ -9,7 +9,7 @@ Stand 2026-12-23, alle Daten erfunden. `index.html` ist eine einzige Datei ohne 
 | Routinen | A Ablauf von oben nach unten, B Bausteine ziehen | A |
 | Meldungen | A Balken und Restzeit, B nur Restzeit | A |
 
-**Entscheid des Nutzers:** offen.
+**Entscheid des Nutzers (2026-12-23):** Kacheln B, Einstellungen A, Routinen A, Meldungen A. Umgesetzt in 0.2.0.
 
 Nur gezeichnet: Ziehen, Testen, Bearbeiten und Speichern haben keine Wirkung. Das Aussehen der Live-Aktivität bestimmt die Companion App.
 Der Fortschrittsbalken braucht die Startzeit; startet jemand von Hand, wird sie bis zu 5 Minuten zu spät bemerkt.

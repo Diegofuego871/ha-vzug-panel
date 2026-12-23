@@ -1,0 +1,106 @@
+// Kachel einer Maschine: Ring mit Fortschritt um die Trommel (Entscheid "Kachel B"). Wird nur nachgeführt, nie neu gebaut: sonst spränge die Trommel.
+const V = new URL(import.meta.url).search;
+const [{ h, icon, iconButton, button }, { drum }] = await Promise.all([import(`./ui.js${V}`), import(`./drum.js${V}`)]);
+
+const RING = 2 * Math.PI * 62;
+const MINUTE = 60000;
+
+export function timeText(ctx, value) {
+  const { locale, timeZone } = ctx.format();
+  const date = new Date(value);
+  const clock = date.toLocaleTimeString(locale.tag, { hour: "2-digit", minute: "2-digit", hour12: locale.hour12, timeZone });
+  const day = (d) => d.toLocaleDateString("sv", { timeZone });
+  if (day(date) === day(new Date())) return clock;
+  return `${date.toLocaleDateString(locale.tag, { day: "numeric", month: "short", timeZone })}, ${clock}`;
+}
+
+// Was die Kachel zeigt, aus dem Stand des Servers und den (evtl. ungespeicherten) Optionen
+export function view(ctx, device, options) {
+  const { t } = ctx;
+  const now = Date.now();
+  const start = device.start ? Date.parse(device.start) : null;
+  const end = device.end ? Date.parse(device.end) : null;
+  const usage = [device.energy && `${ctx.number(device.energy)} kWh`, device.water && `${ctx.number(device.water)} l`].filter(Boolean).join(" · ");
+  const out = { mode: "off", percent: 0, state: t(device.reachable ? "idle" : "unreachable"), big: "–", small: "", when: "", program: "", usage: options.show_usage ? usage : "", done: false };
+  if (device.phase === "running") {
+    const minutes = end ? Math.ceil((end - now) / MINUTE) : null;
+    out.mode = "run";
+    if (device.reachable) out.state = t("running");
+    out.program = device.program || "";
+    if (minutes > 0) {
+      out.big = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+      out.small = t("hours");
+      if (options.show_end) out.when = t("doneAt", { time: timeText(ctx, end) });
+      if (start && end > start) out.percent = Math.min(100, Math.max(1, ((now - start) / (end - start)) * 100));
+    } else {
+      out.big = t(end ? "soonDone" : "runningBig");
+      out.percent = end ? 100 : 0;
+    }
+  } else if (device.phase === "crease" || device.phase === "done") {
+    out.mode = device.phase === "crease" ? "crease" : "done";
+    out.state = t(device.phase === "crease" ? "crease" : "finished");
+    out.big = t("finished");
+    out.percent = 100;
+    out.program = device.program || "";
+    if (device.finished) out.when = t("since", { time: timeText(ctx, device.finished) });
+    out.done = true;
+  } else if (device.last_finished) {
+    out.program = [t("last", { program: device.last_program || "" }), timeText(ctx, device.last_finished)].join(" · ");
+  }
+  if (!device.tracked) out.state = t("notTracked");
+  return out;
+}
+
+export function createTile(ctx, { preview = false, onSettings, onAcknowledge } = {}) {
+  const { t } = ctx;
+  const p = Object.fromEntries(["title", "place", "stateText", "bigText", "smallText", "when", "program", "usage", "notice"].map((name) => [name, h("span")]));
+  p.title = h("h3");
+  p.drum = h("div", { class: "vz-drum" });
+  p.ring = h("div", { class: "vz-ring" });
+  p.ring.innerHTML = `<svg viewBox="0 0 136 136" aria-hidden="true"><circle class="vz-track" cx="68" cy="68" r="62"/><circle class="vz-arc" cx="68" cy="68" r="62" transform="rotate(-90 68 68)"/></svg>`;
+  p.ring.append(p.drum);
+  for (const name of ["place", "when", "program", "usage"]) p[name].className = "vz-sub";
+  p.notice.className = "vz-notice";
+  const ack = !preview && button(t("unloaded"), { iconName: "check", onclick: (e) => onAcknowledge(e.currentTarget) });
+  const gear = !preview && iconButton("cog", "", () => onSettings());
+  const el = h("article", { class: "vz-tile" },
+    h("div", { class: "vz-tl" }, h("div", { class: "vz-tx" }, p.title, p.place), gear),
+    h("div", { class: "vz-ringrow" }, p.ring, h("div", { class: "vz-info" }, h("span", { class: "vz-state" }, h("i"), p.stateText), h("div", { class: "vz-big" }, p.bigText, p.smallText), p.when, p.program, p.usage)),
+    p.notice, ack);
+  p.smallText.className = "vz-small-unit";
+  const text = (node, value) => {
+    if (node.textContent !== value) node.textContent = value;
+    node.hidden = !value;
+  };
+  let key;
+  return {
+    el,
+    update(device, options = device.options, kind = device.kind) {
+      const v = view(ctx, device, options);
+      el.className = `vz-tile vz-${v.mode}${kind === "dry" || kind === "other" ? " vz-warm" : ""}${options.animation ? "" : " vz-still"}${options.paused ? " vz-paused" : ""}`;
+      el.style.setProperty("--c", options.color);
+      const next = `${kind}:${v.mode === "off"}`;
+      if (next !== key) p.drum.innerHTML = drum(kind, v.mode === "off");
+      key = next;
+      el.querySelector(".vz-arc").style.strokeDasharray = `${(RING * v.percent) / 100} ${RING}`;
+      el.querySelector(".vz-arc").style.opacity = v.percent ? 1 : 0;
+      text(p.title, device.name);
+      text(p.place, [device.area, options.paused && t("paused")].filter(Boolean).join(" · "));
+      text(p.stateText, v.state);
+      text(p.bigText, v.big);
+      text(p.smallText, v.small);
+      text(p.when, v.when);
+      text(p.program, v.program);
+      text(p.usage, v.usage);
+      // Hinweis der Maschine, etwa "Bitte Glanzmittel nachfüllen"
+      const notice = v.mode !== "crease" && device.status ? device.status : "";
+      p.notice.replaceChildren(...(notice ? [icon("alert", 18), h("span", {}, notice)] : []));
+      p.notice.hidden = !notice;
+      if (ack) ack.hidden = !v.done;
+      if (gear) {
+        gear.setAttribute("aria-label", t("settingsOf", { name: device.name }));
+        gear.title = t("settings");
+      }
+    },
+  };
+}

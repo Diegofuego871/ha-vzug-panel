@@ -1,0 +1,81 @@
+"""Hält Einstellungen, Laufverfolgung, Meldungen und Routinen zusammen und benachrichtigt offene Panels."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from homeassistant.core import HomeAssistant, callback
+
+from .const import DATA_PANELS_OPEN
+from .devices import as_dict, source_ready
+from .notifier import Notifier
+from .routines import Routines
+from .settings import Settings
+from .tracker import Tracker
+
+_CYCLE_KEYS = ("phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished")
+
+
+class Manager:
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self.settings = Settings(hass)
+        self.tracker = Tracker(hass, self.async_changed)
+        self.notifier = Notifier(hass, self.tracker, self.settings)
+        self.routines = Routines(hass, self.tracker, self.settings, self.notifier)
+        # Überlebt ein Neuladen der Integration: offene Panels bleiben sonst still auf dem alten Stand stehen
+        self._panels: set[Callable[[dict[str, Any]], None]] = hass.data.setdefault(DATA_PANELS_OPEN, set())
+        self._scheduled = False
+
+    async def async_start(self) -> None:
+        await self.settings.async_load()
+        # Zuerst zuhören, dann verfolgen: der erste Stand nach einem Neustart kann schon ein Ende sein
+        self.notifier.async_start()
+        self.routines.async_start()
+        await self.tracker.async_start()
+        self.async_changed()
+
+    async def async_stop(self) -> None:
+        self.notifier.async_stop()
+        await self.routines.async_stop()
+        await self.tracker.async_stop()
+
+    @callback
+    def async_subscribe(self, send: Callable[[dict[str, Any]], None]) -> Callable[[], None]:
+        self._panels.add(send)
+        return lambda: self._panels.discard(send)
+
+    @callback
+    def async_changed(self) -> None:
+        """Mehrere Änderungen im selben Durchlauf ergeben eine Nachricht."""
+        if self._panels and not self._scheduled:
+            self._scheduled = True
+            self.hass.loop.call_soon(self._publish)
+
+    @callback
+    def _publish(self) -> None:
+        self._scheduled = False
+        if self._panels:
+            data = self.snapshot()
+            for send in list(self._panels):
+                send(data)
+
+    @callback
+    def snapshot(self) -> dict[str, Any]:
+        devices = []
+        for key, machine in self.tracker.machines.items():
+            cycle = self.tracker.cycles[key]
+            devices.append(
+                {
+                    **as_dict(machine),
+                    "kind": self.notifier.kind(machine),
+                    "guess": machine.kind,
+                    "tracked": "program" in machine.entities,
+                    "reachable": self.tracker.reachable(key),
+                    "status": self.tracker.status(key),
+                    **{name: cycle[name] for name in _CYCLE_KEYS},
+                    "options": self.settings.device(key),
+                }
+            )
+        return {"source": source_ready(self.hass), "devices": devices, "routines": self.settings.routines, "rev": self.settings.rev}

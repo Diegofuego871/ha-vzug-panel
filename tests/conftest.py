@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -31,9 +32,26 @@ def no_deprecated_home_assistant_use(caplog: pytest.LogCaptureFixture):
 
 
 @pytest.fixture
-async def entry(hass: HomeAssistant) -> MockConfigEntry:
+def pending_entry(hass: HomeAssistant) -> MockConfigEntry:
     item = MockConfigEntry(domain=DOMAIN, title="V-ZUG Panel")
     item.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(item.entry_id)
-    await hass.async_block_till_done()
     return item
+
+
+@pytest.fixture
+def setup(hass: HomeAssistant, pending_entry: MockConfigEntry):
+    """Erst einrichten, wenn der Test seine Geräte angelegt hat."""
+
+    async def run() -> MockConfigEntry:
+        assert await hass.config_entries.async_setup(pending_entry.entry_id)
+        await hass.async_block_till_done()
+        return pending_entry
+
+    return run
+
+
+@pytest.fixture
+async def entry(hass: HomeAssistant, setup, pending_entry: MockConfigEntry) -> MockConfigEntry:
+    if pending_entry.state is ConfigEntryState.NOT_LOADED:
+        await setup()
+    return pending_entry

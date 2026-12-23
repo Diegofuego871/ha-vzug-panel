@@ -1,0 +1,195 @@
+"""Einstellungen je Gerät und Routinen: Schema, Laden, Speichern. Eigener Store statt Optionen, damit eine Änderung nie laufende Abläufe abbricht."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+from typing import Any
+from uuid import uuid4
+
+import voluptuous as vol
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.storage import Store
+
+from .const import STORE_SETTINGS
+from .sounds import SOUNDS
+
+_LOGGER = logging.getLogger(__name__)
+
+EVENTS = ("done", "soon", "crease", "start")
+# Was eine Routine schalten darf, und womit
+ACTIONS = {
+    "light": ("turn_on", "turn_off", "toggle"),
+    "switch": ("turn_on", "turn_off", "toggle"),
+    "input_boolean": ("turn_on", "turn_off", "toggle"),
+    "fan": ("turn_on", "turn_off", "toggle"),
+    "scene": ("turn_on",),
+    "script": ("turn_on",),
+    "automation": ("trigger",),
+    "button": ("press",),
+    "input_button": ("press",),
+}
+
+
+def _match(pattern: str) -> Any:
+    def check(value: Any) -> str:
+        # Zuerst der Typ: eine Liste statt eines Texts darf kein Serverfehler werden
+        if not isinstance(value, str) or not re.fullmatch(pattern, value):
+            raise vol.Invalid("invalid format")
+        return value
+
+    return check
+
+
+CLOCK = _match(r"([01]\d|2[0-3]):[0-5]\d")
+NOTIFY = _match(r"notify\.[a-z0-9_]+")
+COLOR = _match(r"#[0-9a-fA-F]{6}")
+IDENT = _match(r"[0-9a-f]{32}")
+NOTIFIES = vol.All([NOTIFY], vol.Length(max=20))
+PLAYERS = vol.All([vol.All(cv.entity_id, cv.entity_domain("media_player"))], vol.Length(max=20))
+ENTITY = vol.All(str, cv.entity_id)
+
+DEVICE = vol.Schema(
+    {
+        vol.Optional("kind", default="auto"): vol.In(("auto", "wash", "dry", "dish", "other")),
+        vol.Optional("animation", default=True): bool,
+        vol.Optional("show_end", default=True): bool,
+        vol.Optional("show_usage", default=True): bool,
+        vol.Optional("color", default="#0d9488"): COLOR,
+        vol.Optional("push", default=False): bool,
+        vol.Optional("recipients", default=list): NOTIFIES,
+        vol.Optional("remind", default=False): bool,
+        vol.Optional("remind_minutes", default=30): vol.All(int, vol.Range(5, 240)),
+        vol.Optional("quiet", default=False): bool,
+        vol.Optional("quiet_from", default="22:00"): CLOCK,
+        vol.Optional("quiet_to", default="07:00"): CLOCK,
+        vol.Optional("live", default=False): bool,
+        vol.Optional("live_recipients", default=list): NOTIFIES,
+        vol.Optional("live_style", default="bar"): vol.In(("bar", "time")),
+        vol.Optional("live_keep", default="10"): vol.In(("0", "10", "ack")),
+        vol.Optional("paused", default=False): bool,
+    }
+)
+
+
+def _action(step: dict[str, Any]) -> dict[str, Any]:
+    if step["service"] not in ACTIONS.get(step["entity_id"].partition(".")[0], ()):
+        raise vol.Invalid("action not allowed for this entity")
+    return step
+
+
+TEXT = vol.All(str, vol.Length(max=300))
+STEPS = {
+    "push": vol.Schema({vol.Required("type"): "push", vol.Required("targets"): vol.All(NOTIFIES, vol.Length(min=1)), vol.Optional("message", default=""): TEXT}),
+    "sound": vol.Schema(
+        {
+            vol.Required("type"): "sound",
+            vol.Required("players"): vol.All(PLAYERS, vol.Length(min=1)),
+            vol.Required("sound"): vol.In(tuple(SOUNDS)),
+            vol.Optional("volume", default=35): vol.All(int, vol.Range(1, 100)),
+            vol.Optional("repeat", default=1): vol.All(int, vol.Range(1, 5)),
+        }
+    ),
+    "action": vol.All(vol.Schema({vol.Required("type"): "action", vol.Required("entity_id"): ENTITY, vol.Required("service"): str}), _action),
+    "wait": vol.Schema({vol.Required("type"): "wait", vol.Required("minutes"): vol.All(int, vol.Range(1, 240))}),
+    "remind": vol.Schema(
+        {
+            vol.Required("type"): "remind",
+            vol.Required("targets"): vol.All(NOTIFIES, vol.Length(min=1)),
+            vol.Optional("message", default=""): TEXT,
+            vol.Optional("minutes", default=30): vol.All(int, vol.Range(5, 240)),
+            vol.Optional("times", default=3): vol.All(int, vol.Range(1, 10)),
+        }
+    ),
+}
+CONDITIONS = {
+    "time": vol.Schema({vol.Required("type"): "time", vol.Required("from"): CLOCK, vol.Required("to"): CLOCK}),
+    "home": vol.Schema({vol.Required("type"): "home"}),
+    "state": vol.Schema({vol.Required("type"): "state", vol.Required("entity_id"): ENTITY, vol.Required("state"): vol.All(str, vol.Length(min=1, max=100))}),
+}
+
+
+def _by_type(schemas: dict[str, Any]) -> Any:
+    def check(value: Any) -> dict[str, Any]:
+        kind = value.get("type") if isinstance(value, dict) else None
+        if not isinstance(kind, str) or kind not in schemas:
+            raise vol.Invalid("unknown type")
+        return schemas[kind](value)
+
+    return check
+
+
+STEP = _by_type(STEPS)
+ROUTINE = vol.Schema(
+    {
+        vol.Optional("id", default=lambda: uuid4().hex): IDENT,
+        vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1, max=60)),
+        vol.Optional("enabled", default=True): bool,
+        vol.Required("device_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("event"): vol.In(EVENTS),
+        vol.Optional("minutes", default=10): vol.All(int, vol.Range(1, 60)),
+        vol.Optional("conditions", default=list): vol.All([_by_type(CONDITIONS)], vol.Length(max=10)),
+        vol.Required("steps"): vol.All([STEP], vol.Length(min=1, max=20)),
+    }
+)
+
+
+class Conflict(Exception):
+    """Die Routinen wurden inzwischen anderswo geändert."""
+
+
+class Settings:
+    def __init__(self, hass: HomeAssistant) -> None:
+        self._store: Store[dict[str, Any]] = Store(hass, 1, STORE_SETTINGS)
+        self._lock = asyncio.Lock()
+        self.devices: dict[str, dict[str, Any]] = {}
+        self.routines: list[dict[str, Any]] = []
+        self.rev = 0
+
+    async def async_load(self) -> None:
+        """Jeden Eintrag einzeln prüfen: ein beschädigter fällt weg, der Rest bleibt."""
+        data = await self._store.async_load() or {}
+        self.rev = data.get("rev", 0) if isinstance(data.get("rev"), int) else 0
+        for key, value in (data.get("devices") or {}).items():
+            try:
+                self.devices[key] = DEVICE(value)
+            except vol.Invalid:
+                _LOGGER.warning("Damaged settings of one appliance were dropped; the defaults apply")
+        for value in data.get("routines") or []:
+            try:
+                self.routines.append(ROUTINE(value))
+            except vol.Invalid:
+                _LOGGER.warning("One damaged routine was dropped")
+
+    def device(self, device_id: str) -> dict[str, Any]:
+        return self.devices.get(device_id) or DEVICE({})
+
+    async def _save(self, devices: dict[str, Any], routines: list[dict[str, Any]], rev: int) -> None:
+        # Erst schreiben, dann übernehmen: scheitert das Schreiben, gilt weiter der alte Stand
+        await self._store.async_save({"rev": rev, "devices": devices, "routines": routines})
+        self.devices, self.routines, self.rev = devices, routines, rev
+
+    async def async_save_device(self, device_id: str, options: dict[str, Any]) -> None:
+        async with self._lock:
+            await self._save({**self.devices, device_id: options}, self.routines, self.rev)
+
+    async def async_save_routine(self, routine: dict[str, Any], rev: int) -> None:
+        async with self._lock:
+            if rev != self.rev:
+                raise Conflict
+            known = any(item["id"] == routine["id"] for item in self.routines)
+            routines = [routine if item["id"] == routine["id"] else item for item in self.routines] if known else [*self.routines, routine]
+            await self._save(self.devices, routines, self.rev + 1)
+
+    async def async_delete_routine(self, routine_id: str, rev: int) -> None:
+        async with self._lock:
+            if rev != self.rev:
+                raise Conflict
+            await self._save(self.devices, [item for item in self.routines if item["id"] != routine_id], self.rev + 1)
+
+
+async def async_remove(hass: HomeAssistant) -> None:
+    await Store(hass, 1, STORE_SETTINGS).async_remove()

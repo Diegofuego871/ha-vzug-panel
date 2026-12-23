@@ -1,0 +1,193 @@
+"""Pushmeldung, Erinnerungen, Ruhezeit, Knöpfe und Live-Aktivität."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any
+
+import pytest
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import MockConfigEntry
+
+from custom_components.vzug_panel.const import DATA_MANAGER
+from custom_components.vzug_panel.notifier import in_window
+from custom_components.vzug_panel.settings import DEVICE
+
+from .common import Appliance, advance, record
+
+PHONE = "notify.mobile_app_ben"
+
+
+@pytest.fixture
+async def washer(hass: HomeAssistant, freezer, setup) -> Appliance:
+    await hass.config.async_update(time_zone="Europe/Zurich", language="de", country="CH")
+    freezer.move_to("2026-12-23T08:00:00+00:00")
+    MockConfigEntry(domain="mobile_app", data={"device_name": "Ben", "user_id": "ben"}).add_to_hass(hass)
+    machine = Appliance(hass)
+    machine.sent = record(hass, "notify", "mobile_app_ben")
+    await setup()
+    await machine.note("Programm 30°C beendet")
+    await machine.standby()
+    return machine
+
+
+async def options(hass: HomeAssistant, machine: Appliance, **values: Any) -> None:
+    await hass.data[DATA_MANAGER].settings.async_save_device(machine.id, DEVICE(values))
+
+
+async def finish(hass: HomeAssistant, machine: Appliance, freezer) -> None:
+    await machine.run(10)
+    await advance(hass, freezer, 600)
+    await machine.note()
+    await machine.standby()
+    await advance(hass, freezer, 1)
+
+
+def shown(machine: Appliance) -> list[str]:
+    return [call["message"] for call in machine.sent if call["message"] != "clear_notification"]
+
+
+async def test_nothing_without_settings(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await finish(hass, washer, freezer)
+    assert washer.sent == []
+
+
+async def test_push(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await options(hass, washer, push=True, recipients=[PHONE, "notify.weg"])
+    await finish(hass, washer, freezer)
+    assert shown(washer) == ["Die Wäsche ist fertig. 40°C Buntwäsche, 0.4 kWh, 102 l."]
+    data = washer.sent[-1]["data"]
+    assert data["url"] == data["clickAction"] == "/vzug-panel" and len(data["tag"]) <= 64 and len(data["actions"]) == 2
+
+
+async def test_paused(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await options(hass, washer, push=True, recipients=[PHONE], live=True, live_recipients=[PHONE], paused=True)
+    await finish(hass, washer, freezer)
+    assert shown(washer) == []
+
+
+async def test_reminders_stop_after_three(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await options(hass, washer, push=True, recipients=[PHONE], remind=True, remind_minutes=30)
+    await finish(hass, washer, freezer)
+    await advance(hass, freezer, 3 * 3600)
+    assert shown(washer)[1:] == ["Wartet noch aufs Ausräumen."] * 3
+
+
+async def test_buttons(hass: HomeAssistant, washer: Appliance, freezer, caplog: pytest.LogCaptureFixture) -> None:
+    async def press(action: str, user: str) -> None:
+        hass.bus.async_fire("mobile_app_notification_action", {"action": f"VZUG_PANEL_{action}_{washer.id}"}, context=Context(user_id=user))
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    await options(hass, washer, push=True, recipients=[PHONE], remind_minutes=15)
+    await finish(hass, washer, freezer)
+    await press("LATER", "ben")
+    await advance(hass, freezer, 16 * 60)
+    assert len(shown(washer)) == 2
+    # Das Ereignis kann jedes angemeldete Telefon feuern: ein fremder Benutzer bewirkt nichts
+    await press("ACK", "fremd")
+    assert washer.cycle["phase"] == "done" and "not one of the recipients" in caplog.text
+    await press("ACK", "ben")
+    assert washer.cycle["phase"] == "idle" and washer.sent[-1]["message"] == "clear_notification"
+
+
+async def test_ambiguous_phone_name_counts_for_nobody(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    MockConfigEntry(domain="mobile_app", data={"device_name": "ben", "user_id": "fremd"}).add_to_hass(hass)
+    await options(hass, washer, push=True, recipients=[PHONE])
+    await finish(hass, washer, freezer)
+    for user in ("ben", "fremd"):
+        hass.bus.async_fire("mobile_app_notification_action", {"action": f"VZUG_PANEL_ACK_{washer.id}"}, context=Context(user_id=user))
+    await hass.async_block_till_done()
+    assert washer.cycle["phase"] == "done"
+
+
+async def test_quiet_time_delivers_later(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    # Ortszeit 9 Uhr (UTC+1)
+    await options(hass, washer, push=True, recipients=[PHONE], quiet=True, quiet_from="09:00", quiet_to="10:00", remind=True, remind_minutes=30)
+    await finish(hass, washer, freezer)
+    assert shown(washer) == []
+    await advance(hass, freezer, 49 * 60)
+    assert shown(washer) == []
+    await advance(hass, freezer, 3 * 60)
+    assert len(shown(washer)) == 1
+    await advance(hass, freezer, 31 * 60)
+    assert len(shown(washer)) == 2
+
+
+def test_window() -> None:
+    at = dt_util.parse_datetime
+    assert in_window(at("2026-12-23T23:00:00+01:00"), "22:00", "07:00") and in_window(at("2026-12-23T06:59:00+01:00"), "22:00", "07:00")
+    assert not in_window(at("2026-12-23T07:00:00+01:00"), "22:00", "07:00") and not in_window(at("2026-12-23T12:00:00+01:00"), "13:00", "14:00")
+
+
+async def test_live_activity(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await options(hass, washer, live=True, live_recipients=[PHONE])
+    await washer.run(60)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    start = washer.sent[0]
+    end = dt_util.parse_datetime(washer.cycle["end"])
+    assert start["title"] == "Waschmaschine" and start["message"] == "40°C Buntwäsche · Fertig um 10:00"
+    assert start["data"]["live_update"] is True and start["data"]["chronometer"] is True and start["data"]["when"] == int(end.timestamp())
+    assert (start["data"]["progress"], start["data"]["progress_max"]) == (0, 100) and "silent" not in start["data"]
+    await advance(hass, freezer, 3600)
+    # Der Balken wächst in Schritten von mindestens 5 %, nicht jede Minute
+    updates = washer.sent[1:]
+    assert 10 <= len(updates) <= 20 and all(call["data"]["silent"] and call["data"]["tag"] == start["data"]["tag"] for call in updates)
+    washer.sent.clear()
+    await washer.note()
+    await advance(hass, freezer, 1)
+    assert washer.sent[0]["message"] == "40°C Buntwäsche · Fertig" and "chronometer" not in washer.sent[0]["data"]
+    await advance(hass, freezer, 11 * 60)
+    assert [call["message"] for call in washer.sent[1:]] == ["clear_notification"]
+    assert washer.cycle["live"] is None
+
+
+async def test_live_time_only_needs_no_updates(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await options(hass, washer, live=True, live_recipients=[PHONE], live_style="time", live_keep="0")
+    await washer.run(60)
+    await advance(hass, freezer, 3000)
+    assert len(washer.sent) == 1 and "progress" not in washer.sent[0]["data"]
+    # Neues Ende: der Countdown wird nachgestellt
+    await washer.set(program_end=dt_util.utcnow() + timedelta(minutes=40))
+    await advance(hass, freezer, 1)
+    assert len(washer.sent) == 2
+    await washer.note()
+    await advance(hass, freezer, 1)
+    assert washer.sent[-1]["message"] == "clear_notification"
+
+
+async def test_live_swiped_away(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await options(hass, washer, live=True, live_recipients=[PHONE])
+    await washer.run(30)
+    await advance(hass, freezer, 60)
+    hass.bus.async_fire("mobile_app_notification_cleared", {"tag": washer.sent[0]["data"]["tag"]}, context=Context(user_id="ben"))
+    await advance(hass, freezer, 900)
+    assert len(washer.sent) == 1
+    await washer.note()
+    await washer.standby()
+    washer.sent.clear()
+    await washer.run(30)
+    await advance(hass, freezer, 1)
+    assert [call["message"] for call in washer.sent][-1].endswith("Fertig um 09:46")
+
+
+async def test_live_swiped_away_on_one_of_two_phones(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    MockConfigEntry(domain="mobile_app", data={"device_name": "Anna", "user_id": "anna"}).add_to_hass(hass)
+    anna = record(hass, "notify", "mobile_app_anna")
+    await options(hass, washer, live=True, live_recipients=[PHONE, "notify.mobile_app_anna"], live_keep="0")
+    await washer.run(30)
+    await advance(hass, freezer, 60)
+    hass.bus.async_fire("mobile_app_notification_cleared", {"tag": washer.sent[0]["data"]["tag"]}, context=Context(user_id="ben"))
+    await advance(hass, freezer, 900)
+    assert len(washer.sent) == 1 and len(anna) > 1
+    await washer.note()
+    await advance(hass, freezer, 1)
+    assert anna[-1]["message"] == "clear_notification"
+
+
+async def test_live_ends_with_abort(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await options(hass, washer, live=True, live_recipients=[PHONE])
+    await washer.run(60)
+    await washer.standby()
+    await advance(hass, freezer, 180)
+    assert washer.sent[-1]["message"] == "clear_notification"
