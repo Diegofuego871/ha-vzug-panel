@@ -220,6 +220,22 @@ async def test_stale_idle_does_not_hide_a_run(hass: HomeAssistant, washer: Appli
     assert washer.events == ["start"]
 
 
+async def test_door_opened_right_after_the_end(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """hass-vzug fragt den Zustand nur alle 5 Minuten ab: "active" kann nach dem Ende noch dastehen."""
+    washer.add_state()
+    await advance(hass, freezer, 5)
+    await washer.set(state="active")
+    await washer.run(1)
+    await advance(hass, freezer, 60)
+    await washer.note()
+    await washer.standby()
+    await washer.set(program="active")
+    await advance(hass, freezer, 60)
+    await washer.standby()
+    await advance(hass, freezer, 300)
+    assert washer.events == ["start", "done"]
+
+
 def test_usage_and_kind() -> None:
     assert usage("Programm Party beendet – Energie: <0,1 kWh, Wasser: 0 l") == {"energy": "<0.1", "water": "0"}
     assert usage("Programm Korb beendet. - Energie:  0,4 kWh.") == {"energy": "0.4", "water": None}

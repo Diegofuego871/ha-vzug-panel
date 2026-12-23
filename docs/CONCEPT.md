@@ -56,7 +56,7 @@ Regeln:
 - Einschränkung: die Texte kommen vom Gerät in dessen Sprache. Bekannt sind nur deutsche; für andere bleibt der Rückfall.
 - Verzögerung: rund 30 bis 60 s über die Meldung. Ein von Hand gestarteter Lauf wird bis zu 5 Minuten später bemerkt.
 - Abbruch: geht die Maschine mit mehr als 15 Minuten Restzeit in den Standby, wird nichts gemeldet.
-- Neuere Geräte melden den Zustand des Programms (`program_state`); "active" ist ein Lauf, "timed" (vorgewählter Start) trotz Restzeit nicht. Ein veraltetes "idle" verdeckt keinen Lauf.
+- Neuere Geräte melden den Zustand des Programms (`program_state`); hass-vzug fragt ihn nur alle 5 Minuten ab, darum belegt er keinen Lauf. "timed" (vorgewählter Start) verhindert einen, solange es dasteht.
 - **Offen:** echte Werte einer laufenden Maschine. In den Testdaten von hass-vzug sind alle Geräte im Ruhezustand.
 
 ## Panel

@@ -185,10 +185,9 @@ class Tracker:
         if cycle["phase"] == CREASING:
             cycle["phase"] = DONE
             self.async_save()
-        # Neuere Geräte melden den Zustand des Programms. Er kann veraltet sein (hass-vzug behält ihn bei Fehlern), darum gilt sonst die Restzeit;
-        # nur ein vorgewählter Start ist trotz Restzeit noch kein Lauf
-        state = self._value(machine, "state")
-        running = not standby and (state in ("active", "paused") or (end is not None and state not in ("timed", "selected")))
+        # Nur die Restzeit belegt einen Lauf. Den Zustand des Programms (neuere Geräte) fragt hass-vzug bloss alle 5 Minuten ab: "active" kann nach dem
+        # Ende noch dastehen, "idle" nach dem Start. Er dient einzig dazu, einen vorgewählten Start nicht für einen Lauf zu halten
+        running = not standby and end is not None and self._value(machine, "state") not in ("timed", "selected")
         if not running and not cycle["rearmed"]:
             cycle["rearmed"] = True
             self.async_save()
