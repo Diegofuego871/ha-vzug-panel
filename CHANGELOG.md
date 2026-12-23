@@ -24,6 +24,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ### Fixed
 
 - Confirmations such as "Discard changes?" filled the whole height of the screen. They are now only as high as their content.
+- After a tone the previous volume now returns reliably, also if the media player was switched off before, if two tones follow each other, or if a group could not be restored.
+- A muted media player now plays the tone and is muted again afterwards.
 
 ## [0.2.0] - 2026-12-23
 

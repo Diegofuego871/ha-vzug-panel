@@ -24,6 +24,8 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 ### Behoben
 
 - Rückfragen wie "Änderungen verwerfen?" gingen über die ganze Bildschirmhöhe. Sie sind jetzt nur so hoch wie ihr Inhalt.
+- Nach einem Ton kommt die vorherige Lautstärke jetzt zuverlässig zurück, auch wenn der Medienplayer vorher ausgeschaltet war, zwei Töne aufeinander folgen oder sich eine Gruppe nicht zurückstellen liess.
+- Ein stummgeschalteter Medienplayer spielt den Ton jetzt und wird danach wieder stumm.
 
 ## [0.2.0] - 2026-12-23
 

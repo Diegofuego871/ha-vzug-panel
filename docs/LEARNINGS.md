@@ -11,7 +11,7 @@ Quellen: Code und Dokumente von Alarmageddon, Device Panel und UniFi Dynamic. Da
 - `async_delay_save` verschiebt seine Frist bei jedem Aufruf: Merker verwenden, sonst wird bei häufigen Änderungen nie gespeichert.
 - Routinen in einem `Store`, nicht in den Optionen: sonst lädt jede Änderung die Integration neu und bricht laufende Abläufe ab.
 - Gleichzeitiges Speichern mit Revisionsnummer erkennen, sonst gewinnt still der letzte.
-- Lautstärke im `finally` zurückstellen. Enden zwei Maschinen zugleich, braucht jeder Lautsprecher eine Warteschlange.
+- Lautstärke im `finally` zurückstellen. Enden zwei Maschinen zugleich, braucht jeder Lautsprecher eine Warteschlange. Der Zustand in Home Assistant hinkt nach: ein zweiter Ton direkt danach merkt sich sonst die Lautstärke des ersten. Ausgeschaltete nennen ihre Lautstärke oft nicht.
 
 ## Meldungen
 

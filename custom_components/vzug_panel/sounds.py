@@ -8,10 +8,12 @@ Home Assistant, gültig bis kurz nach dem Ende des Tons. Ohne Signatur gibt es n
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from datetime import timedelta
 import io
 import logging
 from pathlib import Path
+import time
 from typing import Any
 import wave
 
@@ -34,6 +36,10 @@ _sleep = asyncio.sleep
 SOUNDS = {"bell": 2.4, "chime": 2.4, "marimba": 2.0, "pip": 1.2}
 URL = "/api/vzug_panel/sound"
 SIGNED_MARGIN = 120
+# So lange auf die Lautstärke eines eben eingeschalteten Medienplayers warten: 30 × 0,1 s
+WAKE_TRIES, WAKE_PAUSE = 30, 0.1
+# So lange kann der Zustand nach dem Zurückstellen noch den Ton zeigen (manche werden nur alle 10 s abgefragt)
+STALE = 30
 
 
 def _render(name: str, repeat: int) -> bytes:
@@ -71,11 +77,24 @@ def _base_url(hass: HomeAssistant) -> str | None:
             return None
 
 
+@dataclass(frozen=True, slots=True)
+class Before:
+    """Stand eines Medienplayers vor dem Ton. None heisst: er nennt ihn nicht."""
+
+    volume: float | None
+    muted: bool | None
+    off: bool
+
+
 class Speakers:
+    """Spielt einen Ton in der gewählten Lautstärke und stellt danach immer alles zurück, auch nach einem Fehler oder Abbruch."""
+
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         # Ein Ton nach dem anderen: endeten zwei Maschinen zugleich, merkte sich der zweite sonst die Lautstärke des ersten Tons
         self._lock = asyncio.Lock()
+        self._last: dict[str, tuple[float, float, Before]] = {}
+        """Zuletzt zurückgestellt: Zeit, Lautstärke des Tons, eigentlicher Stand"""
 
     async def async_play(self, step: dict[str, Any]) -> bool:
         async with self._lock:
@@ -83,6 +102,24 @@ class Speakers:
 
     async def _call(self, domain: str, service: str, data: dict[str, Any]) -> bool:
         return await async_bounded_call(self.hass, domain, service, data)
+
+    async def _before(self, player: str) -> Before:
+        state = self.hass.states.get(player)
+        assert state is not None
+        off = state.state == "off"
+        if off and state.attributes.get("volume_level") is None and state.attributes.get("supported_features", 0) & MediaPlayerEntityFeature.TURN_ON:
+            # Ausgeschaltet nennt er seine Lautstärke nicht. Ohne sie bliebe er nach dem Ton laut
+            await self._call("media_player", "turn_on", {"entity_id": player})
+            for _ in range(WAKE_TRIES):
+                state = self.hass.states.get(player) or state
+                if state.attributes.get("volume_level") is not None:
+                    break
+                await _sleep(WAKE_PAUSE)
+        volume, muted = state.attributes.get("volume_level"), state.attributes.get("is_volume_muted")
+        if (last := self._last.get(player)) and time.monotonic() - last[0] < STALE and volume is not None and abs(volume - last[1]) < 0.01:
+            # Der Zustand in Home Assistant hinkt nach und zeigt noch den vorigen Ton
+            volume, muted = last[2].volume, last[2].muted
+        return Before(volume, muted, off)
 
     async def _play(self, step: dict[str, Any]) -> bool:
         players = [p for p in step["players"] if (s := self.hass.states.get(p)) is not None and s.state != "unavailable"]
@@ -93,30 +130,40 @@ class Speakers:
             return False
         length = SOUNDS[step["sound"]] * step["repeat"]
         path = async_sign_path(self.hass, f"{URL}/{step['repeat']}/{step['sound']}.wav", timedelta(seconds=length + SIGNED_MARGIN), use_content_user=True)
-        before = {p: self.hass.states.get(p) for p in players}
+        level = step["volume"] / 100
+        before = dict(zip(players, await asyncio.gather(*(self._before(p) for p in players)), strict=True))
         registry = er.async_get(self.hass)
+        # Sonos kann auch die laufende Musik und die Gruppe festhalten
         whole = [p for p in players if (e := registry.async_get(p)) and e.platform == "sonos"] if self.hass.services.has_service("sonos", "snapshot") else []
         if whole:
             await self._call("sonos", "snapshot", {"entity_id": whole, "with_group": True})
         try:
-            await self._call("media_player", "volume_set", {"entity_id": players, "volume_level": step["volume"] / 100})
+            await self._call("media_player", "volume_set", {"entity_id": players, "volume_level": level})
+            if muted := [p for p in players if before[p].muted]:
+                await self._call("media_player", "volume_mute", {"entity_id": muted, "is_volume_muted": False})
             ok = await self._call("media_player", "play_media", {"entity_id": players, "media_content_id": base + path, "media_content_type": "music"})
             if ok:
                 await _sleep(length + 0.5)
             return ok
         finally:
             # Auch nach Abbruch oder Fehler zurückstellen; als eigene Aufgabe, damit ein Abbruch das Zurückstellen nicht mit abbricht
-            task = self.hass.async_create_background_task(self._restore(before, whole), "vzug_panel restore speakers")
+            task = self.hass.async_create_background_task(self._restore(before, whole, level), "vzug_panel restore speakers")
             await asyncio.shield(task)
 
-    async def _restore(self, before: dict[str, Any], whole: list[str]) -> None:
+    async def _restore(self, before: dict[str, Before], whole: list[str], level: float) -> None:
         await self._call("media_player", "media_stop", {"entity_id": list(before)})
-        for player, state in before.items():
-            if player in whole:
-                await self._call("sonos", "restore", {"entity_id": player, "with_group": True})
-                continue
-            for key, service, field in (("volume_level", "volume_set", "volume_level"), ("is_volume_muted", "volume_mute", "is_volume_muted")):
-                if state.attributes.get(key) is not None:
-                    await self._call("media_player", service, {"entity_id": player, field: state.attributes[key]})
-            if state.state == "off" and state.attributes.get("supported_features", 0) & MediaPlayerEntityFeature.TURN_OFF:
-                await self._call("media_player", "turn_off", {"entity_id": player})
+        if whole:
+            # In einem Aufruf: eine Gruppe wird gemeinsam zurückgestellt, ein zweiter fände keine Aufnahme mehr
+            await self._call("sonos", "restore", {"entity_id": whole, "with_group": True})
+        # Die Lautstärke auch bei Sonos selbst: misslingt dort das Zurückstellen, meldet der Dienst keinen Fehler
+        await asyncio.gather(*(self._restore_one(player, state, level) for player, state in before.items()))
+
+    async def _restore_one(self, player: str, before: Before, level: float) -> None:
+        if before.volume is not None:
+            await self._call("media_player", "volume_set", {"entity_id": player, "volume_level": before.volume})
+        if before.muted is not None:
+            await self._call("media_player", "volume_mute", {"entity_id": player, "is_volume_muted": before.muted})
+        self._last[player] = (time.monotonic(), level, before)
+        state = self.hass.states.get(player)
+        if before.off and state and state.attributes.get("supported_features", 0) & MediaPlayerEntityFeature.TURN_OFF:
+            await self._call("media_player", "turn_off", {"entity_id": player})
