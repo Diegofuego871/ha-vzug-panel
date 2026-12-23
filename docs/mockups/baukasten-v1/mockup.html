@@ -1,0 +1,2246 @@
+<!DOCTYPE html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Mockup Inhalt der Meldung</title><style>
+:root{--primary-background-color:#f4f6f9;--card-background-color:#fff;--primary-text-color:#1f2328;--secondary-text-color:#6b7280;--divider-color:rgba(15,23,42,.09);color-scheme:light}
+:root.dark{--primary-background-color:#111;--card-background-color:#1c1c1c;--primary-text-color:#e6e6e6;--secondary-text-color:#9ba1a8;--divider-color:rgba(255,255,255,.08);color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--primary-background-color);font-family:system-ui,sans-serif}vz-mock{display:block;height:100%}</style></head><body><script type="module">
+const __defs = {}, __done = {}; const __mod = (name) => (__done[name] ||= __defs[name]());
+__defs["icons"] = async () => { // Erzeugt mit docs/brand/make_icons.mjs aus Material Design Icons (pictogrammers.com, Apache 2.0). Nicht von Hand ändern.
+const ICONS = {
+  cog: "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z",
+  flow: "M9,2V8H11V11H5C3.89,11 3,11.89 3,13V16H1V22H7V16H5V13H11V16H9V22H15V16H13V13H19V16H17V22H23V16H21V13C21,11.89 20.11,11 19,11H13V8H15V2H9Z",
+  sync: "M12,18A6,6 0 0,1 6,12C6,11 6.25,10.03 6.7,9.2L5.24,7.74C4.46,8.97 4,10.43 4,12A8,8 0 0,0 12,20V23L16,19L12,15M12,4V1L8,5L12,9V6A6,6 0 0,1 18,12C18,13 17.75,13.97 17.3,14.8L18.76,16.26C19.54,15.03 20,13.57 20,12A8,8 0 0,0 12,4Z",
+  clock: "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z",
+  leaf: "M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z",
+  bell: "M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21",
+  hanger: "M12 4A3.5 3.5 0 0 0 8.5 7.5H10.5A1.5 1.5 0 0 1 12 6A1.5 1.5 0 0 1 13.5 7.5A1.5 1.5 0 0 1 12 9C11.45 9 11 9.45 11 10V11.75L2.4 18.2A1 1 0 0 0 3 20H21A1 1 0 0 0 21.6 18.2L13 11.75V10.85A3.5 3.5 0 0 0 15.5 7.5A3.5 3.5 0 0 0 12 4M12 13.5L18 18H6Z",
+  power: "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13",
+  phone: "M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z",
+  repeat: "M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z",
+  moon: "M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z",
+  cell: "M17,19V5H7V19H17M17,1A2,2 0 0,1 19,3V21A2,2 0 0,1 17,23H7C5.89,23 5,22.1 5,21V3C5,1.89 5.89,1 7,1H17M9,7H15V9H9V7M9,11H13V13H9V11Z",
+  palette: "M17.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,9A1.5,1.5 0 0,1 19,10.5A1.5,1.5 0 0,1 17.5,12M14.5,8A1.5,1.5 0 0,1 13,6.5A1.5,1.5 0 0,1 14.5,5A1.5,1.5 0 0,1 16,6.5A1.5,1.5 0 0,1 14.5,8M9.5,8A1.5,1.5 0 0,1 8,6.5A1.5,1.5 0 0,1 9.5,5A1.5,1.5 0 0,1 11,6.5A1.5,1.5 0 0,1 9.5,8M6.5,12A1.5,1.5 0 0,1 5,10.5A1.5,1.5 0 0,1 6.5,9A1.5,1.5 0 0,1 8,10.5A1.5,1.5 0 0,1 6.5,12M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3Z",
+  check: "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",
+  close: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",
+  pause: "M14,19H18V5H14M6,19H10V5H6V19Z",
+  drag: "M9,3H11V5H9V3M13,3H15V5H13V3M9,7H11V9H9V7M13,7H15V9H13V7M9,11H11V13H9V11M13,11H15V13H13V11M9,15H11V17H9V15M13,15H15V17H13V15M9,19H11V21H9V19M13,19H15V21H13V19Z",
+  play: "M8,5.14V19.14L19,12.14L8,5.14Z",
+  stop: "M18,18H6V6H18V18Z",
+  pen: "M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z",
+  trash: "M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z",
+  speaker: "M12,12A3,3 0 0,0 9,15A3,3 0 0,0 12,18A3,3 0 0,0 15,15A3,3 0 0,0 12,12M12,20A5,5 0 0,1 7,15A5,5 0 0,1 12,10A5,5 0 0,1 17,15A5,5 0 0,1 12,20M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8C10.89,8 10,7.1 10,6C10,4.89 10.89,4 12,4M17,2H7C5.89,2 5,2.89 5,4V20A2,2 0 0,0 7,22H17A2,2 0 0,0 19,20V4C19,2.89 18.1,2 17,2Z",
+  bulb: "M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21M12,4A5,5 0 0,0 7,9C7,11.05 8.23,12.81 10,13.58V16H14V13.58C15.77,12.81 17,11.05 17,9A5,5 0 0,0 12,4Z",
+  timer: "M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M19.03,7.39L20.45,5.97C20,5.46 19.55,5 19.04,4.56L17.62,6C16.07,4.74 14.12,4 12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22C17,22 21,17.97 21,13C21,10.88 20.26,8.93 19.03,7.39M11,14H13V8H11M15,1H9V3H15V1Z",
+  wash: "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z",
+  dry: "M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8M8.11,10.5H10C9.76,11.88 10,12.67 10.58,13.29C11.68,14.36 12.16,15.71 11.89,17.5H10C10.24,16.12 10,15.33 9.42,14.71C8.32,13.64 7.85,12.29 8.11,10.5M12.11,10.5H14C13.76,11.88 14,12.67 14.58,13.29C15.68,14.36 16.16,15.71 15.89,17.5H14C14.24,16.12 14,15.33 13.42,14.71C12.32,13.64 11.85,12.29 12.11,10.5Z",
+  dish: "M18,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V4A2,2 0 0,0 18,2M10,4A1,1 0 0,1 11,5A1,1 0 0,1 10,6A1,1 0 0,1 9,5A1,1 0 0,1 10,4M7,4A1,1 0 0,1 8,5A1,1 0 0,1 7,6A1,1 0 0,1 6,5A1,1 0 0,1 7,4M18,20H6V8H18V20M14.67,15.33C14.69,16.03 14.41,16.71 13.91,17.21C12.86,18.26 11.15,18.27 10.09,17.21C9.59,16.71 9.31,16.03 9.33,15.33C9.4,14.62 9.63,13.94 10,13.33C10.37,12.5 10.81,11.73 11.33,11L12,10C13.79,12.59 14.67,14.36 14.67,15.33",
+  other: "M6,14H8L11,17H9L6,14M4,4H5V3A1,1 0 0,1 6,2H10A1,1 0 0,1 11,3V4H13V3A1,1 0 0,1 14,2H18A1,1 0 0,1 19,3V4H20A2,2 0 0,1 22,6V19A2,2 0 0,1 20,21V22H17V21H7V22H4V21A2,2 0 0,1 2,19V6A2,2 0 0,1 4,4M18,7A1,1 0 0,1 19,8A1,1 0 0,1 18,9A1,1 0 0,1 17,8A1,1 0 0,1 18,7M14,7A1,1 0 0,1 15,8A1,1 0 0,1 14,9A1,1 0 0,1 13,8A1,1 0 0,1 14,7M20,6H4V10H20V6M4,19H20V12H4V19M6,7A1,1 0 0,1 7,8A1,1 0 0,1 6,9A1,1 0 0,1 5,8A1,1 0 0,1 6,7M13,14H15L18,17H16L13,14Z",
+  home: "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z",
+  door: "M8,3C6.89,3 6,3.89 6,5V21H18V5C18,3.89 17.11,3 16,3H8M8,5H16V19H8V5M13,11V13H15V11H13Z",
+  motion: "M10,0.2C9,0.2 8.2,1 8.2,2C8.2,3 9,3.8 10,3.8C11,3.8 11.8,3 11.8,2C11.8,1 11,0.2 10,0.2M15.67,1A7.33,7.33 0 0,0 23,8.33V7A6,6 0 0,1 17,1H15.67M18.33,1C18.33,3.58 20.42,5.67 23,5.67V4.33C21.16,4.33 19.67,2.84 19.67,1H18.33M21,1A2,2 0 0,0 23,3V1H21M7.92,4.03C7.75,4.03 7.58,4.06 7.42,4.11L2,5.8V11H3.8V7.33L5.91,6.67L2,22H3.8L6.67,13.89L9,17V22H10.8V15.59L8.31,11.05L9.04,8.18L10.12,10H15V8.2H11.38L9.38,4.87C9.08,4.37 8.54,4.03 7.92,4.03Z",
+  plus: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
+  minus: "M19,13H5V11H19V13Z",
+  state: "M6.27 17.05C6.72 17.58 7 18.25 7 19C7 20.66 5.66 22 4 22S1 20.66 1 19 2.34 16 4 16C4.18 16 4.36 16 4.53 16.05L7.6 10.69L5.86 9.7L9.95 8.58L11.07 12.67L9.33 11.68L6.27 17.05M20 16C18.7 16 17.6 16.84 17.18 18H11V16L8 19L11 22V20H17.18C17.6 21.16 18.7 22 20 22C21.66 22 23 20.66 23 19S21.66 16 20 16M12 8C12.18 8 12.36 8 12.53 7.95L15.6 13.31L13.86 14.3L17.95 15.42L19.07 11.33L17.33 12.32L14.27 6.95C14.72 6.42 15 5.75 15 5C15 3.34 13.66 2 12 2S9 3.34 9 5 10.34 8 12 8Z",
+  alert: "M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z",
+  back: "M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z",
+  search: "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z",
+  menu: "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z",
+  tune: "M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z",
+  order: "M13,6V11H18V7.75L22.25,12L18,16.25V13H13V18H16.25L12,22.25L7.75,18H11V13H6V16.25L1.75,12L6,7.75V11H11V6H7.75L12,1.75L16.25,6H13Z",
+  history: "M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3",
+  eye: "M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z",
+  bolt: "M11 15H6L13 1V9H18L11 23V15Z",
+  "washing-machine": "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z",
+  dishwasher: "M18,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V4A2,2 0 0,0 18,2M10,4A1,1 0 0,1 11,5A1,1 0 0,1 10,6A1,1 0 0,1 9,5A1,1 0 0,1 10,4M7,4A1,1 0 0,1 8,5A1,1 0 0,1 7,6A1,1 0 0,1 6,5A1,1 0 0,1 7,4M18,20H6V8H18V20M14.67,15.33C14.69,16.03 14.41,16.71 13.91,17.21C12.86,18.26 11.15,18.27 10.09,17.21C9.59,16.71 9.31,16.03 9.33,15.33C9.4,14.62 9.63,13.94 10,13.33C10.37,12.5 10.81,11.73 11.33,11L12,10C13.79,12.59 14.67,14.36 14.67,15.33",
+  stove: "M6,14H8L11,17H9L6,14M4,4H5V3A1,1 0 0,1 6,2H10A1,1 0 0,1 11,3V4H13V3A1,1 0 0,1 14,2H18A1,1 0 0,1 19,3V4H20A2,2 0 0,1 22,6V19A2,2 0 0,1 20,21V22H17V21H7V22H4V21A2,2 0 0,1 2,19V6A2,2 0 0,1 4,4M18,7A1,1 0 0,1 19,8A1,1 0 0,1 18,9A1,1 0 0,1 17,8A1,1 0 0,1 18,7M14,7A1,1 0 0,1 15,8A1,1 0 0,1 14,9A1,1 0 0,1 13,8A1,1 0 0,1 14,7M20,6H4V10H20V6M4,19H20V12H4V19M6,7A1,1 0 0,1 7,8A1,1 0 0,1 6,9A1,1 0 0,1 5,8A1,1 0 0,1 6,7M13,14H15L18,17H16L13,14Z",
+  microwave: "M4,5A2,2 0 0,0 2,7V17A2,2 0 0,0 4,19H20A2,2 0 0,0 22,17V7A2,2 0 0,0 20,5H4M4,7H16V17H4V7M19,7A1,1 0 0,1 20,8A1,1 0 0,1 19,9A1,1 0 0,1 18,8A1,1 0 0,1 19,7M13,9V15H15V9H13M19,11A1,1 0 0,1 20,12A1,1 0 0,1 19,13A1,1 0 0,1 18,12A1,1 0 0,1 19,11Z",
+  "toaster-oven": "M4,5A2,2 0 0,0 2,7V17A2,2 0 0,0 4,19H20A2,2 0 0,0 22,17V7A2,2 0 0,0 20,5H4M4,7H16V17H4V7M19,7A1,1 0 0,1 20,8A1,1 0 0,1 19,9A1,1 0 0,1 18,8A1,1 0 0,1 19,7M6,9V11H14V9H6M19,11A1,1 0 0,1 20,12A1,1 0 0,1 19,13A1,1 0 0,1 18,12A1,1 0 0,1 19,11Z",
+  "pot-steam": "M19 19C19 20.11 18.11 21 17 21H7C5.9 21 5 20.11 5 19V12H3V10H21V12H19M8 1.5C6.15 1.5 4.65 3 4.65 4.85C4.65 6.7 6.15 8.2 8 8.2H9.53C9.92 8.2 10.29 8.3 10.61 8.5H12.63C12.05 7.45 10.86 6.75 9.53 6.75H8C7 6.75 6.15 5.77 6.15 4.75C6.15 3.73 7 3 8 3M12.85 2C12.85 3 12 3.85 11 3.85V5.35C12.92 5.35 14.5 6.7 14.89 8.5H16.42C16.12 6.67 14.96 5.15 13.35 4.38C13.97 3.77 14.35 2.93 14.35 2Z",
+  fridge: "M7,2H17A2,2 0 0,1 19,4V9H5V4A2,2 0 0,1 7,2M19,19A2,2 0 0,1 17,21V22H15V21H9V22H7V21A2,2 0 0,1 5,19V10H19V19M8,5V7H10V5H8M8,12V15H10V12H8Z",
+  "coffee-maker": "M18 6V4H20V2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H20V20H15.97C17.2 19.09 18 17.64 18 16V11H8V16C8 17.64 8.81 19.09 10.03 20H6V4H8V6C8 6.55 8.45 7 9 7H17C17.55 7 18 6.55 18 6M13 8C13.55 8 14 8.45 14 9S13.55 10 13 10 12 9.55 12 9 12.45 8 13 8Z",
+  fan: "M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z",
+  "tshirt-crew": "M16,21H8A1,1 0 0,1 7,20V12.07L5.7,13.07C5.31,13.46 4.68,13.46 4.29,13.07L1.46,10.29C1.07,9.9 1.07,9.27 1.46,8.88L7.34,3H9C9,4.1 10.34,5 12,5C13.66,5 15,4.1 15,3H16.66L22.54,8.88C22.93,9.27 22.93,9.9 22.54,10.29L19.71,13.12C19.32,13.5 18.69,13.5 18.3,13.12L17,12.12V20A1,1 0 0,1 16,21",
+  basket: "M5.5,21C4.72,21 4.04,20.55 3.71,19.9V19.9L1.1,10.44L1,10A1,1 0 0,1 2,9H6.58L11.18,2.43C11.36,2.17 11.66,2 12,2C12.34,2 12.65,2.17 12.83,2.44L17.42,9H22A1,1 0 0,1 23,10L22.96,10.29L20.29,19.9C19.96,20.55 19.28,21 18.5,21H5.5M12,4.74L9,9H15L12,4.74M12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17A2,2 0 0,0 14,15A2,2 0 0,0 12,13Z",
+  iron: "M21 6C19.34 6 18 7.34 18 9V13C18 13.55 17.55 14 17 14V10C17 8.34 15.66 7 14 7H10C8.34 7 7 8.34 7 10H9C9 9.45 9.45 9 10 9H14C14.55 9 15 9.45 15 10V11H6C3.79 11 2 12.79 2 15V18H17V16C18.66 16 20 14.66 20 13V9C20 8.45 20.45 8 21 8H22V6H21Z",
+  "shoe-sneaker": "M2 15C2 15 2 12 4 12C4.68 12 5.46 11.95 6.28 11.82C7.2 12.54 8.5 13 10 13H10.25L8.56 11.29C8.91 11.18 9.25 11.05 9.59 10.91L11.5 12.82C11.89 12.74 12.25 12.63 12.58 12.5L10.55 10.45C10.85 10.28 11.14 10.11 11.43 9.91L13.5 12C13.8 11.79 14.04 11.56 14.25 11.32L12.22 9.29C12.46 9.07 12.7 8.83 12.92 8.58L14.79 10.45C14.91 10.14 15 9.83 15 9.5C15 8.65 14.55 7.89 13.84 7.28C13.89 7.19 13.95 7.1 14 7L15.53 6.23C16.38 7.17 18.14 7.84 20.25 7.97L20.3 8H21C21 8 22 9 22 12.5C22 13.07 22 13.57 21.96 14H19C17.9 14 16.58 14.26 15.3 14.5C14.12 14.76 12.9 15 12 15H2M21 17C21 17 21.58 17 21.86 15H19C17 15 14 16 12 16H2.28C2.62 16.6 3.26 17 4 17H21Z",
+  water: "M12,20A6,6 0 0,1 6,14C6,10 12,3.25 12,3.25C12,3.25 18,10 18,14A6,6 0 0,1 12,20Z",
+  "spray-bottle": "M16.72 10.43C14.68 8.39 14.5 4.66 14.5 4H13V6H9V4H7C7 2.9 7.9 2 9 2H16V3C16 3.08 16.04 7.63 17.78 9.37L16.72 10.43M17 2V4H18V2H17M15 12C13 10 13 7 13 7H9V9C9 10 9 10 8 11S7 13 7 13V20C7 21.1 7.9 22 9 22H13C14.1 22 15 21.1 15 20V12Z",
+  "silverware-fork-knife": "M11,9H9V2H7V9H5V2H3V9C3,11.12 4.66,12.84 6.75,12.97V22H9.25V12.97C11.34,12.84 13,11.12 13,9V2H11V9M16,6V14H18.5V22H21V2C18.24,2 16,4.24 16,6Z",
+  "glass-wine": "M15.5,21.27L14.66,21.18C13.9,21.11 13.25,20.6 13,19.87C12.47,17.91 12.47,15.83 13,13.87C15.32,13.4 17,11.37 17,9C17,7 15,2 15,2H9C9,2 7,7 7,9C7,11.38 8.67,13.42 11,13.9C11.53,15.86 11.53,17.94 11,19.9C10.76,20.62 10.12,21.13 9.37,21.21L8.5,21.3C8.5,21.3 8,21.28 8,22H16C16,21.28 15.5,21.27 15.5,21.27M9.44,7L10.44,4H13.56L14.56,7H9.44Z",
+  snowflake: "M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z",
+  "lock-outline": "M12,17C10.89,17 10,16.1 10,15C10,13.89 10.89,13 12,13A2,2 0 0,1 14,15A2,2 0 0,1 12,17M18,20V10H6V20H18M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6C4.89,22 4,21.1 4,20V10C4,8.89 4.89,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z",
+  "leaf-circle-outline": "M8.04 16.34C9.05 13.83 10.19 10.96 14.5 10C14.5 10 9.5 10 7.88 14.63C7.88 14.63 7 13.75 7 12.75S8 9.63 10.5 9.13C11.21 9 12 8.87 12.78 8.76C14.75 8.5 16.64 8.22 17 7.5C17 7.5 15.5 16 10 16C9.82 16 9.57 15.94 9.33 15.85L8.86 17L7.91 16.67L8.04 16.34M12 4C16.41 4 20 7.59 20 12S16.41 20 12 20 4 16.41 4 12 7.59 4 12 4M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2Z",
+  "volume-high": "M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z",
+  "brightness-6": "M12,18V6A6,6 0 0,1 18,12A6,6 0 0,1 12,18M20,15.31L23.31,12L20,8.69V4H15.31L12,0.69L8.69,4H4V8.69L0.69,12L4,15.31V20H8.69L12,23.31L15.31,20H20V15.31Z",
+  "lightbulb-outline": "M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21M12,4A5,5 0 0,0 7,9C7,11.05 8.23,12.81 10,13.58V16H14V13.58C15.77,12.81 17,11.05 17,9A5,5 0 0,0 12,4Z",
+  "image-outline": "M19,19H5V5H19M19,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M13.96,12.29L11.21,15.83L9.25,13.47L6.5,17H17.5L13.96,12.29Z",
+  "eye-outline": "M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M12,4.5C17,4.5 21.27,7.61 23,12C21.27,16.39 17,19.5 12,19.5C7,19.5 2.73,16.39 1,12C2.73,7.61 7,4.5 12,4.5M3.18,12C4.83,15.36 8.24,17.5 12,17.5C15.76,17.5 19.17,15.36 20.82,12C19.17,8.64 15.76,6.5 12,6.5C8.24,6.5 4.83,8.64 3.18,12Z",
+  "tumble-dryer": "M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8M8.11,10.5H10C9.76,11.88 10,12.67 10.58,13.29C11.68,14.36 12.16,15.71 11.89,17.5H10C10.24,16.12 10,15.33 9.42,14.71C8.32,13.64 7.85,12.29 8.11,10.5M12.11,10.5H14C13.76,11.88 14,12.67 14.58,13.29C15.68,14.36 16.16,15.71 15.89,17.5H14C14.24,16.12 14,15.33 13.42,14.71C12.32,13.64 11.85,12.29 12.11,10.5Z",
+  "clock-outline": "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z",
+  "water-outline": "M12,3.77L11.25,4.61C11.25,4.61 9.97,6.06 8.68,7.94C7.39,9.82 6,12.07 6,14.23A6,6 0 0,0 12,20.23A6,6 0 0,0 18,14.23C18,12.07 16.61,9.82 15.32,7.94C14.03,6.06 12.75,4.61 12.75,4.61L12,3.77M12,6.9C12.44,7.42 12.84,7.85 13.68,9.07C14.89,10.83 16,13.07 16,14.23C16,16.45 14.22,18.23 12,18.23C9.78,18.23 8,16.45 8,14.23C8,13.07 9.11,10.83 10.32,9.07C11.16,7.85 11.56,7.42 12,6.9Z",
+  translate: "M12.87,15.07L10.33,12.56L10.36,12.53C12.1,10.59 13.34,8.36 14.07,6H17V4H10V2H8V4H1V6H12.17C11.5,7.92 10.44,9.75 9,11.35C8.07,10.32 7.3,9.19 6.69,8H4.69C5.42,9.63 6.42,11.17 7.67,12.56L2.58,17.58L4,19L9,14L12.11,17.11L12.87,15.07M18.5,10H16.5L12,22H14L15.12,19H19.87L21,22H23L18.5,10M15.88,17L17.5,12.67L19.12,17H15.88Z",
+  "air-filter": "M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,16A1,1 0 0,1 2,15A1,1 0 0,1 3,14C3.82,14 4.47,14.08 5,14.21V12.3C4.54,12.12 3.95,12 3,12A1,1 0 0,1 2,11A1,1 0 0,1 3,10C3.82,10 4.47,10.08 5,10.21V8.3C4.54,8.12 3.95,8 3,8A1,1 0 0,1 2,7A1,1 0 0,1 3,6C3.82,6 4.47,6.08 5,6.21V4A2,2 0 0,1 7,2H17A2,2 0 0,1 19,4V6.16C20.78,6.47 21.54,7.13 21.71,7.29C22.1,7.68 22.1,8.32 21.71,8.71C21.32,9.1 20.8,9.09 20.29,8.71V8.71C20.29,8.71 19.25,8 17,8C15.74,8 14.91,8.41 13.95,8.9C12.91,9.41 11.74,10 10,10C9.64,10 9.31,10 9,9.96V7.95C9.3,8 9.63,8 10,8C11.26,8 12.09,7.59 13.05,7.11C14.09,6.59 15.27,6 17,6V4H7V20H17V18C18.5,18 18.97,18.29 19,18.31M17,10C15.27,10 14.09,10.59 13.05,11.11C12.09,11.59 11.26,12 10,12C9.63,12 9.3,12 9,11.95V13.96C9.31,14 9.64,14 10,14C11.74,14 12.91,13.41 13.95,12.9C14.91,12.42 15.74,12 17,12C19.25,12 20.29,12.71 20.29,12.71V12.71C20.8,13.1 21.32,13.1 21.71,12.71C22.1,12.32 22.1,11.69 21.71,11.29C21.5,11.08 20.25,10 17,10M17,14C15.27,14 14.09,14.59 13.05,15.11C12.09,15.59 11.26,16 10,16C9.63,16 9.3,16 9,15.95V17.96C9.31,18 9.64,18 10,18C11.74,18 12.91,17.41 13.95,16.9C14.91,16.42 15.74,16 17,16C19.25,16 20.29,16.71 20.29,16.71V16.71C20.8,17.1 21.32,17.1 21.71,16.71C22.1,16.32 22.1,15.69 21.71,15.29C21.5,15.08 20.25,14 17,14Z",
+  eyes: "M12,5.6A3,3 0 0,0 9,8.6A3,3 0 0,0 12,11.6A3,3 0 0,0 15,8.6A3,3 0 0,0 12,5.6M12,13.6A5,5 0 0,1 7,8.6A5,5 0 0,1 12,3.6A5,5 0 0,1 17,8.6A5,5 0 0,1 12,13.6M12,1.1C7,1.1 2.73,4.21 1,8.6C2.73,12.99 7,16.1 12,16.1C17,16.1 21.27,12.99 23,8.6C21.27,4.21 17,1.1 12,1.1ZM3.47,13.9C5.6,17.6 8.6,19.2 12,19.2C15.4,19.2 18.4,17.6 20.53,13.9A1,1 0 0,1 22.27,14.9C19.8,19.2 16,21.2 12,21.2C8,21.2 4.2,19.2 1.73,14.9A1,1 0 0,1 3.47,13.9Z",
+};
+
+return { ICONS }; };
+__defs["strings"] = async () => { // Texte des Panels: Englisch ist Grundsprache und Rückfall, Deutsch bei "de" und "de-*". Beide Sprachen haben dieselben Schlüssel (Test).
+const STRINGS = {
+  en: {
+    title: "V-ZUG",
+    version: "Version {version}",
+    cardDevice: "Appliance",
+    cardText: "Shows the same as the tile in V-ZUG Panel.",
+    cardEmpty: "There is no data for this appliance right now.",
+    menu: "Open menu",
+    close: "Close",
+    cancel: "Cancel",
+    save: "Save",
+    saved: "Saved",
+    delete: "Delete",
+    ready: "Done",
+    search: "Search",
+    noHits: "No matches",
+    nothingToChoose: "Home Assistant has nothing to choose from here yet.",
+    moreHits: "{count} more, please search",
+    missing: "{name} (not found)",
+    less: "less",
+    more: "more",
+    minutes: "min",
+    // Verbindung und Leerzustände
+    noDevicesTitle: "No appliance yet",
+    noDevicesText: "Add your V-ZUG appliances. Home Assistant searches for them in the home network; the address can also be entered by hand.",
+    noDevicesReader: "An administrator can add appliances here.",
+    connect: "Add an appliance",
+    errorTitle: "Appliances could not be loaded",
+    retry: "Try again",
+    err_not_loaded: "V-ZUG Panel is not running at the moment. The panel keeps trying.",
+    err_unknown_device: "This appliance no longer exists.",
+    err_conflict: "The routines were changed elsewhere in the meantime. Saving again overwrites this routine.",
+    err_test_failed: "The test did not get through. Details are in the Home Assistant log.",
+    err_invalid_format: "Home Assistant did not accept a value.",
+    err_unauthorized: "Only administrators may do this.",
+    err_refused: "The appliance refuses this. Is V-ZUG-Home set to \"Operate and display\" on the appliance?",
+    err_no_answer: "The appliance does not answer.",
+    err_auth_failed: "The appliance does not accept the stored login. Sign in again in Home Assistant.",
+    err_select_program_first: "No programme is selected on the appliance.",
+    err_unknown: "That did not work. Is Home Assistant reachable?",
+    // Kachel
+    idle: "Off",
+    unreachable: "Not reachable",
+    running: "Running",
+    runningBig: "Running",
+    soonDone: "Almost done",
+    finished: "Finished",
+    crease: "Crease protection",
+    hours: "h",
+    doneAt: "Done at {time}",
+    since: "since {time}",
+    last: "Last: {program}",
+    unloaded: "Unloaded",
+    paused: "paused",
+    settings: "Settings",
+    settingsOf: "Settings of {name}",
+    device: "Appliance",
+    deviceOf: "{name}: appliance",
+    order: "Arrange tiles",
+    orderDone: "Done",
+    moveHint: "Drag, or use the arrow keys",
+    noArea: "No area",
+    chooseArea: "Choose area",
+    options: "Settings on the appliance",
+    noOptions: "This appliance offers no settings, or they are still being read.",
+    program: "Programme",
+    usageTitle: "Consumption",
+    run: "Run",
+    runText: "This takes effect on the appliance immediately.",
+    resetText: "This takes effect on the appliance immediately and cannot be undone here.",
+    install: "Install",
+    installTitle: "Install the new software?",
+    installText: "The appliance is not usable in the meantime. Do not switch it off.",
+    installing: "Installing: {percent} %",
+    updateReady: "{version}, newer available",
+    upToDate: "{version}, up to date",
+    searchUpdate: "Check for updates",
+    readAgain: "Read again",
+    openInHa: "Open in Home Assistant",
+    unreachableText: "The appliance is not reachable. Nothing can be changed at the moment.",
+    displayOnly: "V-ZUG-Home is not set to \"Operate and display\" on the appliance. It refuses changes.",
+    // Einstellungen
+    preview: "Preview",
+    demoProgram: "40 °C Coloureds",
+    tab_look: "Display",
+    tab_routines: "Routines",
+    tab_push: "Messages",
+    tab_live: "Live",
+    animationTitle: "Animation",
+    animationText: "The drum turns while the appliance is running",
+    show_endTitle: "Time of the end",
+    show_endText: "\"Done at 10:23\" next to the remaining time",
+    show_usageTitle: "Consumption",
+    show_usageText: "Energy and water of the last programme",
+    color: "Colour",
+    kind: "Type of appliance",
+    kindAuto: "Automatic ({kind})",
+    kind_wash: "Washing machine",
+    kind_dry: "Dryer",
+    kind_dish: "Dishwasher",
+    kind_other: "Other",
+    pushTitle: "Push message when finished",
+    pushText: "Independent of the Live Activity",
+    recipients: "Recipients",
+    ruleReplaces: "The routine {name} replaces this message to {names}. It only comes there if the routine sends it.",
+    ruleReminds: "The routine {name} replaces the reminder to {names}.",
+    ruleNone: "These active routines do not affect this message: {names}",
+    testPush: "Send a test",
+    testSent: "Test sent",
+    remindTitle: "Remind",
+    remindText: "Until \"Unloaded\" is tapped or the number is reached",
+    unless: "Not if someone was there",
+    unlessText: "If one of these doors is opened or one of these motion sensors responds after the end, no further reminder comes.",
+    quietTitle: "Quiet time",
+    quietText: "No message in this window; it is delivered afterwards",
+    quiet_from: "Quiet from",
+    quiet_to: "Quiet until",
+    liveTitle: "Live Activity",
+    liveText: "Remaining time on the lock screen while the appliance is running",
+    phones: "Phones and groups",
+    liveGroups: "Choose only groups that contain nothing but phones: other recipients would get every update as a new message. If someone in a group swipes the activity away, the whole group gets no more updates for this run.",
+    liveStyle: "Display",
+    live_bar: "Bar and remaining time",
+    live_time: "Remaining time only",
+    liveKeep: "After the end",
+    keep_0: "Remove at once",
+    keep_for: "\"Finished\" for a while",
+    keep_ack: "Until unloaded",
+    liveNeeds: "Needs the Companion App on iOS 17.2 or later, or Android. On Android versions without live notifications a normal, updating notification appears.",
+    pause: "Pause this appliance",
+    resume: "Resume this appliance",
+    pauseText: "Pauses push messages, the Live Activity and the routines of this appliance",
+    needRecipient: "Please choose at least one recipient.",
+    discardTitle: "Discard changes?",
+    discardText: "Your changes have not been saved.",
+    discard: "Discard",
+    // Routinen
+    routines: "Routines",
+    routine: "Routine",
+    newRoutine: "New routine",
+    routinesLead: "A routine can send the message only if conditions are met, for example only while someone is home.",
+    noRoutinesTitle: "No routines yet",
+    noRoutinesText: "A routine runs when an appliance is finished, for example a tone in the kitchen.",
+    enabledOf: "{name} active",
+    editOf: "Edit: {name}",
+    deleteOf: "Delete: {name}",
+    moveOf: "Move: {name} (arrow keys)",
+    testOf: "Test: {name}",
+    deleteTitle: "Delete routine?",
+    deleteText: "\"{name}\" will be deleted for good.",
+    deviceGone: "The appliance no longer exists",
+    name: "Name",
+    namePlaceholder: "e.g. Laundry done",
+    machine: "Appliance",
+    when: "When",
+    onlyIf: "Only if",
+    onlyIfAll: "Only if all of these apply",
+    then: "Then",
+    end: "End",
+    event_done: "is finished",
+    event_soon: "is almost finished",
+    event_crease: "crease protection ends",
+    event_start: "starts",
+    howLongBefore: "How long before",
+    addCondition: "Condition",
+    addStep: "Insert step",
+    incomplete: "Something is still missing here",
+    step_push: "Push message",
+    step_push_text: "To one or more phones",
+    step_sound: "Play a tone",
+    step_sound_text: "On media players",
+    step_action: "Action",
+    step_action_text: "Light, scene, script …",
+    step_wait: "Wait",
+    step_wait_text: "Time until the next step",
+    step_remind: "Remind",
+    step_remind_text: "Until someone confirms",
+    step_group: "Repeat",
+    step_group_text: "Steps in a group, with conditions",
+    cond_time: "Time of day",
+    cond_time_text: "Only in a time window",
+    cond_home: "Someone is home",
+    cond_home_text: "At least one person",
+    cond_state: "State",
+    cond_state_text: "An entity has a certain value",
+    cond_after: "After X minutes",
+    after_end: "Minutes after the end of the programme",
+    after_start: "Minutes after the start",
+    afterSummary_end: "{count} minutes after the end of the programme",
+    afterSummary_start: "{count} minutes after the start",
+    afterText: "All conditions are only checked then. If the laundry has been unloaded by that time, the routine does not run.",
+    cond_quiet: "Nobody there",
+    cond_quiet_text: "Sensors and doors stayed quiet",
+    homeText: "At least one person is home.",
+    message: "Text",
+    messageAuto: "Automatic: finished, programme, consumption",
+    messageRemind: "Automatic: still waiting to be unloaded",
+    players: "Media players",
+    sound: "Tone",
+    sound_bell: "Bell",
+    sound_chime: "Chime",
+    sound_marimba: "Marimba",
+    sound_pip: "Pip",
+    listen: "Listen on this device",
+    listenStop: "Stop",
+    err_listen: "The tone could not be played on this device.",
+    volume: "Volume",
+    volumePercent: "Volume in percent",
+    repeat: "Repetitions",
+    target: "What",
+    whatToDo: "Do what",
+    service_turn_on: "Turn on",
+    service_turn_off: "Turn off",
+    service_toggle: "Toggle",
+    service_press: "Press",
+    service_trigger: "Run",
+    filter: "Filter",
+    filterAll: "All",
+    filter_motion: "Motion sensors",
+    filter_door: "Doors and windows",
+    filter_person: "People",
+    filter_light: "Lights",
+    filter_switch: "Switches",
+    filter_cover: "Covers",
+    filter_sensor: "Sensors",
+    filter_media: "Media players",
+    filter_other: "Others",
+    domain_light: "Light",
+    domain_switch: "Switch",
+    domain_input_boolean: "Helper",
+    domain_fan: "Fan",
+    domain_scene: "Scene",
+    domain_script: "Script",
+    domain_automation: "Automation",
+    domain_button: "Button",
+    domain_input_button: "Button",
+    duration: "Duration",
+    every: "Every",
+    atMost: "At most",
+    from: "From",
+    to: "To",
+    entity: "Entity",
+    mustBe: "Must have this value",
+    inMinutes: "{count} minutes",
+    remindSummary: "{names} · every {count} min, at most {times}×, until \"Unloaded\"",
+    remindSummaryUnless: "{names} · every {count} min, at most {times}×, not after {visits}",
+    fromTo: "{from} to {to}",
+    onlyWhile: "Only while",
+    onlyWhileText: "Checked before each repetition. If something no longer applies, the group ends; outside a time window it waits. \"Unloaded\" ends it as well.",
+    groupSummary: "every {count} min, at most {times}×",
+    groupWhile: "while: {list}",
+    groupBack: "after {count} minutes from the top again",
+    groupDeleteTitle: "Delete group?",
+    groupDeleteText: "The steps in it will be removed as well.",
+    quietSince: "Since when",
+    quiet_end: "Since the end of the programme",
+    quiet_start: "Since the start",
+    quiet_for: "For a certain time",
+    quietSummary_end: "{names}: quiet since the end of the programme",
+    quietSummary_start: "{names}: quiet since the start",
+    quietSummary_for: "{names}: quiet for {count} minutes",
+    sinceHint: "At the very end of the programme this is almost always true. Add the condition \"After X minutes\".",
+    stateNow: "Does not matter",
+    stateSinceText: "The value must have applied the whole time. After a restart of Home Assistant the time starts again.",
+    stateSummary_for: "{text}, for {count} minutes",
+    stateSummary_end: "{text}, since the end of the programme",
+    stateSummary_start: "{text}, since the start",
+    testFlow: "Test the flow",
+    testFlowText: "Runs all steps now, without conditions and without waiting",
+    testDone: "Step carried out",
+    testRunning: "The flow is running, without waiting",
+    needName: "Please enter a name.",
+    needDevice: "Please choose an appliance.",
+    needStep: "Please insert at least one step.",
+    // Anzeigename, Symbol, Restlaufzeit anderer Geräte, Probelauf, Protokoll
+    displayName: "Change display name",
+    displayNameText: "Applies only in this panel, in messages and in the log. Empty: name from Home Assistant.",
+    symbol: "Symbol",
+    change: "Change",
+    automatic: "Automatic",
+    chooseSymbol: "Choose a symbol",
+    symbolText: "On the tile, in the push message and in the Live Activity",
+    symbolAutoText: "Matches the type of appliance. On the tile, in the push message and in the Live Activity",
+    "symbol_washing-machine": "Washing machine",
+    "symbol_tumble-dryer": "Dryer",
+    "symbol_dishwasher": "Dishwasher",
+    "symbol_stove": "Oven",
+    "symbol_microwave": "Microwave",
+    "symbol_toaster-oven": "Steam oven",
+    "symbol_pot-steam": "Steaming pot",
+    "symbol_fridge": "Fridge",
+    "symbol_coffee-maker": "Coffee machine",
+    "symbol_fan": "Fan",
+    "symbol_tshirt-crew": "T-shirt",
+    "symbol_hanger": "Hanger",
+    "symbol_basket": "Basket",
+    "symbol_iron": "Iron",
+    "symbol_shoe-sneaker": "Shoe",
+    "symbol_water": "Drop",
+    "symbol_spray-bottle": "Spray bottle",
+    "symbol_silverware-fork-knife": "Cutlery",
+    "symbol_glass-wine": "Glass",
+    "symbol_snowflake": "Snowflake",
+    details: "This is in the finished message",
+    detailsText: "Dragging changes the order. Also applies to routines without their own text. Whatever the appliance does not report is left out.",
+    detailMissing: "Not reported by this appliance",
+    detail_program: "Programme",
+    detail_duration: "Duration",
+    detail_time: "Time of the end",
+    detail_energy: "Electricity",
+    detail_water: "Water",
+    done_wash: "The laundry is done.",
+    done_dry: "The laundry is dry.",
+    done_dish: "The dishes are clean.",
+    done_other: "Finished.",
+    clockTime: "{time}",
+    othersTitle: "Remaining time of other appliances",
+    othersText: "Shows in the finished message how long others are still running, also in routines",
+    allDevices: "All appliances",
+    allDevicesText: "Also those added later",
+    needOther: "Please choose at least one appliance.",
+    testLive: "Start a test",
+    testLiveText: "Shows an invented programme for 30 seconds, then \"Finished\". Settings do not have to be saved first.",
+    testLiveSent: "The test is running for 30 seconds",
+    hoursTitle: "Only at certain times",
+    hoursText: "Outside of them only this step is skipped, the others run",
+    hoursRemind: "Outside of them the reminder waits until the next start",
+    log: "Log",
+    logOf: "Log: {name}",
+    logKept: "Entries are deleted automatically after one year.",
+    noLogTitle: "No entries yet",
+    noLogText: "Every programme that ends from now on appears here.",
+    noHitsText: "Nothing matches the filter in this period.",
+    unknownProgram: "Unknown programme",
+    showMore: "Show more",
+    period: "Period",
+    days_30: "Last 30 days",
+    days_90: "Last 90 days",
+    days_365: "Whole year",
+    allPrograms: "All programmes",
+    result: "Result",
+    result_all: "All results",
+    result_done: "Finished",
+    result_aborted: "Aborted",
+    sort: "Sort",
+    sort_finished_desc: "Newest first",
+    sort_finished_asc: "Oldest first",
+    sort_program_asc: "Programme A to Z",
+    sort_duration_desc: "Duration descending",
+    sort_energy_desc: "Energy descending",
+    sort_water_desc: "Water descending",
+    col_finished: "Finished",
+    col_program: "Programme",
+    col_duration: "Duration",
+    col_energy: "Energy",
+    col_water: "Water",
+    col_emptied: "Unloaded after",
+    runOne: "Run",
+    runMany: "Runs",
+    average: "Average duration",
+    back: "Back",
+    stats: "Statistics",
+    statsOf: "Statistics: {name}",
+    statsEmpty: "There are no runs in this period.",
+    statsUnknown: "Known for {known} of {count} runs.",
+    statsFiltered: "Filtered as in the log.",
+    statsSince: "The log starts on {date}.",
+    plotKeys: "Use the arrow keys to go through the bars.",
+    span_1: "1 day",
+    span_7: "7 days",
+    span_30: "30 days",
+    span_90: "3 months",
+    span_180: "6 months",
+    span_365: "1 year",
+    last_1: "last 24 hours",
+    last_7: "last 7 days",
+    last_30: "last 30 days",
+    last_90: "last 3 months",
+    last_180: "last 6 months",
+    last_365: "since {month}",
+    col_runs: "Runs",
+    amount_up: "{percent} % more",
+    amount_down: "{percent} % less",
+    time_up: "{percent} % longer",
+    time_down: "{percent} % shorter",
+    sameAmount: "the same",
+    sameTime: "just as long",
+    thanBefore: "than before",
+    perWeek: "runs per week",
+    perRun: "per run",
+    mostIn: "most: {name}",
+    highestRun: "highest run",
+    longestRun: "longest run",
+    shortestRun: "shortest run",
+    edit: "Edit",
+    flowOf: "View sequence: {name}",
+    flowTitle: "How the routine runs",
+    flowTime: "Assumed time",
+    flowAsk_done: "Assuming the programme ends at",
+    flowAsk_soon: "Assuming the programme ends at",
+    flowAsk_start: "Assuming the programme starts at",
+    flowAsk_crease: "Assuming the crease protection ends at",
+    flowEvent_done: "Programme finished",
+    flowEvent_soon: "Programme almost finished",
+    flowEvent_start: "Programme starts",
+    flowEvent_crease: "Crease protection ends",
+    flowStart: "Start",
+    flowNone: "No message yet",
+    flowEarly: "Earlier if the repetition ends before",
+    flowFirst: "First message",
+    flowNext: "Another message",
+    flowSteps: "More steps",
+    flowCheck: "Check",
+    flowRound: "Repetition {count}",
+    flowReminder: "Reminder {count}",
+    flowEnd: "End of the routine",
+    flowWait: "Wait {time}",
+    flowUntil: "Outside {window}: waits until {time}",
+    flowMore: "{count} more, the last at {time}",
+    flowPush: "Push message to {names}",
+    flowSkipped: "Skipped: only {window}",
+    flowTimeIs: "Only from {window}",
+    flowClosed: "The routine does not run at {time}: only {window}",
+    flowHome: "Only if someone is home",
+    flowAfter: "At the earliest {text}",
+    flowQuietSince: "Only if nobody has been there since {time}: {names}",
+    flowQuietEnd: "Only if nobody has been there since the end of the programme: {names}",
+    flowQuietStart: "Only if nobody has been there since the start: {names}",
+    flowQuietFor: "Only if nobody has been there for {count} minutes: {names}",
+    flowState: "Only if {text}",
+    flowSay_remind: "Still waiting to be unloaded.",
+    flowSay_soon: "Finished in {count} min.",
+    flowSay_start: "Started.",
+    flowSay_crease: "Crease protection is about to end. Please take out the laundry.",
+    flowStop_unloaded: "12 hours after the end the appliance counts as unloaded: nothing is repeated after that",
+    flowStop_finished: "The programme is finished by then: no more repetition",
+    flowStop_running: "\"Remind\" is only for laundry that is already finished. Here the programme is still running, so there is no reminder",
+    flowStop_never: "The periods have no time in common: no repetition",
+    flowStops_first: "No message if any of this happens first",
+    flowStops_next: "No further message once",
+    flowStops_repeat: "No more repetition once",
+    flowSeen: "someone was there: {names}",
+    flowUnloaded: "someone taps \"Unloaded\"",
+    flowNextRun: "the next programme starts",
+    flowDone: "the programme ends",
+    flowLoose: "The other steps still run.",
+    flowOff: "This routine is switched off.",
+    flowPaused: "This appliance is paused, so the routine does not run.",
+    flowAll: "Complete sequence",
+    flowAllEnd: "Nothing more happens after that",
+    flowAllStops: "What ends it early",
+    flowAllUnloaded: "\"Unloaded\" or the next programme:",
+    flowAllDone: "The programme ends:",
+    flowAllSeen: "Someone was there, {names}:",
+    flowAllOff: "Switched off, so not included: {names}",
+    flowAllPaused: "This appliance is paused: no messages and no routines.",
+    flowNothing: "Nothing is set up here yet: messages are off and no routine is switched on.",
+    flowDraft: "Includes the changes that are not saved yet.",
+    flowCounts: "Counts as unloaded: no more repetitions or reminders",
+    flowLate: "Instead of {time}: waited outside {window}",
+    flowLateQuiet: "Instead of {time}: quiet time {window}",
+    flowHeld: "Quiet time {window}: the message comes at {time}",
+    flowTaken: "Skipped: {names} takes care of it",
+    flowStandard: "Standard message to {names}",
+    flowInstead: "Skipped: this routine replaces it, even if its conditions are not met",
+    instead: "Replaces the standard message to {names}",
+    flowRemindOf: "Standard reminder to {names}",
+    flowQuietOnly: "The quiet time {window} only applies to messages. Routines still run.",
+  },
+  de: {
+    title: "V-ZUG",
+    version: "Version {version}",
+    cardDevice: "Gerät",
+    cardText: "Zeigt dasselbe wie die Kachel im V-ZUG Panel.",
+    cardEmpty: "Zu diesem Gerät gibt es gerade keine Daten.",
+    menu: "Menü öffnen",
+    close: "Schliessen",
+    cancel: "Abbrechen",
+    save: "Speichern",
+    saved: "Gespeichert",
+    delete: "Löschen",
+    ready: "Fertig",
+    search: "Suchen",
+    noHits: "Keine Treffer",
+    nothingToChoose: "In Home Assistant gibt es hier noch nichts zur Auswahl.",
+    moreHits: "{count} weitere, bitte suchen",
+    missing: "{name} (nicht gefunden)",
+    less: "weniger",
+    more: "mehr",
+    minutes: "Min.",
+    noDevicesTitle: "Noch kein Gerät",
+    noDevicesText: "Füge deine V-ZUG-Geräte hinzu. Home Assistant sucht sie im Heimnetz; die Adresse lässt sich auch von Hand eingeben.",
+    noDevicesReader: "Ein Administrator kann hier Geräte hinzufügen.",
+    connect: "Gerät hinzufügen",
+    errorTitle: "Geräte konnten nicht geladen werden",
+    retry: "Erneut versuchen",
+    err_not_loaded: "V-ZUG Panel läuft gerade nicht. Das Panel versucht es weiter.",
+    err_unknown_device: "Dieses Gerät gibt es nicht mehr.",
+    err_conflict: "Die Routinen wurden inzwischen anderswo geändert. Nochmals speichern überschreibt diese Routine.",
+    err_test_failed: "Der Test kam nicht an. Einzelheiten stehen im Protokoll von Home Assistant.",
+    err_invalid_format: "Home Assistant hat einen Wert nicht angenommen.",
+    err_unauthorized: "Das dürfen nur Administratoren.",
+    err_refused: "Das Gerät lehnt das ab. Steht V-ZUG-Home am Gerät auf \"Bedienen und anzeigen\"?",
+    err_no_answer: "Das Gerät antwortet nicht.",
+    err_auth_failed: "Das Gerät akzeptiert die gespeicherte Anmeldung nicht. In Home Assistant neu anmelden.",
+    err_select_program_first: "Am Gerät ist kein Programm gewählt.",
+    err_unknown: "Das hat nicht geklappt. Ist Home Assistant erreichbar?",
+    idle: "Ausgeschaltet",
+    unreachable: "Nicht erreichbar",
+    running: "Läuft",
+    runningBig: "Läuft",
+    soonDone: "Gleich fertig",
+    finished: "Fertig",
+    crease: "Knitterschutz",
+    hours: "Std.",
+    doneAt: "Fertig um {time}",
+    since: "seit {time}",
+    last: "Zuletzt: {program}",
+    unloaded: "Ausgeräumt",
+    paused: "pausiert",
+    settings: "Einstellungen",
+    settingsOf: "Einstellungen von {name}",
+    device: "Gerät",
+    deviceOf: "{name}: Gerät",
+    order: "Kacheln ordnen",
+    orderDone: "Fertig",
+    moveHint: "Ziehen oder Pfeiltasten",
+    noArea: "Ohne Bereich",
+    chooseArea: "Bereich wählen",
+    options: "Einstellungen am Gerät",
+    noOptions: "Dieses Gerät bietet keine Einstellungen an, oder sie werden noch gelesen.",
+    program: "Programm",
+    usageTitle: "Verbrauch",
+    run: "Ausführen",
+    runText: "Das wirkt sofort am Gerät.",
+    resetText: "Das wirkt sofort am Gerät und lässt sich hier nicht rückgängig machen.",
+    install: "Installieren",
+    installTitle: "Neue Software installieren?",
+    installText: "Das Gerät ist währenddessen nicht benutzbar. Nicht ausschalten.",
+    installing: "Wird installiert: {percent} %",
+    updateReady: "{version}, neuere verfügbar",
+    upToDate: "{version}, aktuell",
+    searchUpdate: "Nach Updates suchen",
+    readAgain: "Neu lesen",
+    openInHa: "In Home Assistant öffnen",
+    unreachableText: "Das Gerät ist nicht erreichbar. Im Moment lässt sich nichts ändern.",
+    displayOnly: "V-ZUG-Home steht am Gerät nicht auf \"Bedienen und anzeigen\". Es lehnt Änderungen ab.",
+    preview: "Vorschau",
+    demoProgram: "40 °C Buntwäsche",
+    tab_look: "Anzeige",
+    tab_routines: "Routinen",
+    tab_push: "Meldungen",
+    tab_live: "Live",
+    animationTitle: "Animation",
+    animationText: "Trommel dreht sich, solange die Maschine läuft",
+    show_endTitle: "Uhrzeit des Endes",
+    show_endText: "\"Fertig um 10:23\" neben der Restzeit",
+    show_usageTitle: "Verbrauch",
+    show_usageText: "Energie und Wasser des letzten Programms",
+    color: "Farbe",
+    kind: "Art des Geräts",
+    kindAuto: "Automatisch ({kind})",
+    kind_wash: "Waschmaschine",
+    kind_dry: "Tumbler",
+    kind_dish: "Geschirrspüler",
+    kind_other: "Anderes",
+    pushTitle: "Pushmeldung, wenn fertig",
+    pushText: "Unabhängig von der Live-Aktivität",
+    recipients: "Empfänger",
+    ruleReplaces: "Die Routine {name} ersetzt diese Meldung an {names}. Sie kommt dort nur, wenn die Routine sie sendet.",
+    ruleReminds: "Die Routine {name} ersetzt die Erinnerung an {names}.",
+    ruleNone: "Diese aktiven Routinen haben keinen Einfluss auf diese Meldung: {names}",
+    testPush: "Test senden",
+    testSent: "Test gesendet",
+    remindTitle: "Erinnern",
+    remindText: "Bis \"Ausgeräumt\" getippt wird oder die Anzahl erreicht ist",
+    unless: "Nicht, wenn jemand da war",
+    unlessText: "Wird nach dem Ende eine dieser Türen geöffnet oder löst einer dieser Bewegungsmelder aus, kommt keine Erinnerung mehr.",
+    quietTitle: "Ruhezeit",
+    quietText: "In diesem Zeitraum keine Meldung, danach nachholen",
+    quiet_from: "Ruhe von",
+    quiet_to: "Ruhe bis",
+    liveTitle: "Live-Aktivität",
+    liveText: "Restzeit auf dem Sperrbildschirm, solange die Maschine läuft",
+    phones: "Telefone und Gruppen",
+    liveGroups: "Nur Gruppen wählen, in denen ausschliesslich Telefone sind: andere Empfänger bekämen jede Aktualisierung als neue Meldung. Wischt jemand aus einer Gruppe die Aktivität weg, bekommt die ganze Gruppe für diesen Lauf keine Aktualisierungen mehr.",
+    liveStyle: "Anzeige",
+    live_bar: "Balken und Restzeit",
+    live_time: "Nur Restzeit",
+    liveKeep: "Nach dem Ende",
+    keep_0: "Sofort entfernen",
+    keep_for: "Eine Weile \"Fertig\"",
+    keep_ack: "Bis ausgeräumt",
+    liveNeeds: "Braucht die Companion App auf iOS ab 17.2 oder Android. Auf Android ohne Live-Benachrichtigungen erscheint eine gewöhnliche Meldung, die sich nachführt.",
+    pause: "Maschine pausieren",
+    resume: "Pause beenden",
+    pauseText: "Pausiert Pushmeldungen, Live-Aktivität und Routinen dieser Maschine",
+    needRecipient: "Bitte mindestens einen Empfänger wählen.",
+    discardTitle: "Änderungen verwerfen?",
+    discardText: "Deine Änderungen sind noch nicht gespeichert.",
+    discard: "Verwerfen",
+    routines: "Routinen",
+    routine: "Routine",
+    newRoutine: "Neue Routine",
+    routinesLead: "Eine Routine kann die Meldung an Bedingungen knüpfen, zum Beispiel nur, wenn jemand zuhause ist.",
+    noRoutinesTitle: "Noch keine Routinen",
+    noRoutinesText: "Eine Routine läuft ab, wenn eine Maschine fertig ist, zum Beispiel mit einem Ton in der Küche.",
+    enabledOf: "{name} aktiv",
+    editOf: "Bearbeiten: {name}",
+    deleteOf: "Löschen: {name}",
+    moveOf: "Verschieben: {name} (Pfeiltasten)",
+    testOf: "Testen: {name}",
+    deleteTitle: "Routine löschen?",
+    deleteText: "\"{name}\" wird endgültig gelöscht.",
+    deviceGone: "Das Gerät gibt es nicht mehr",
+    name: "Name",
+    namePlaceholder: "z. B. Wäsche fertig",
+    machine: "Gerät",
+    when: "Wenn",
+    onlyIf: "Nur wenn",
+    onlyIfAll: "Nur wenn alles zutrifft",
+    then: "Dann",
+    end: "Ende",
+    event_done: "ist fertig",
+    event_soon: "ist bald fertig",
+    event_crease: "Knitterschutz endet",
+    event_start: "startet",
+    howLongBefore: "Wie lange vorher",
+    addCondition: "Bedingung",
+    addStep: "Schritt einfügen",
+    incomplete: "Hier fehlt noch etwas",
+    step_push: "Pushmeldung",
+    step_push_text: "Auf ein oder mehrere Telefone",
+    step_sound: "Ton abspielen",
+    step_sound_text: "Auf Medienplayern",
+    step_action: "Aktion",
+    step_action_text: "Licht, Szene, Skript …",
+    step_wait: "Warten",
+    step_wait_text: "Zeit bis zum nächsten Schritt",
+    step_remind: "Erinnern",
+    step_remind_text: "Bis jemand bestätigt",
+    step_group: "Wiederholen",
+    step_group_text: "Schritte in einer Gruppe, mit Bedingungen",
+    cond_time: "Uhrzeit",
+    cond_time_text: "Nur in einem Zeitraum",
+    cond_home: "Jemand zuhause",
+    cond_home_text: "Mindestens eine Person",
+    cond_state: "Zustand",
+    cond_state_text: "Eine Entität hat einen bestimmten Wert",
+    cond_after: "Nach X Minuten",
+    after_end: "Minuten nach dem Programmende",
+    after_start: "Minuten nach dem Start",
+    afterSummary_end: "{count} Minuten nach dem Programmende",
+    afterSummary_start: "{count} Minuten nach dem Start",
+    afterText: "Alle Bedingungen werden erst dann geprüft. Ist bis dahin ausgeräumt, läuft die Routine nicht.",
+    cond_quiet: "Niemand da",
+    cond_quiet_text: "Melder und Türen blieben ruhig",
+    homeText: "Mindestens eine Person ist zuhause.",
+    message: "Text",
+    messageAuto: "Automatisch: fertig, Programm, Verbrauch",
+    messageRemind: "Automatisch: wartet noch aufs Ausräumen",
+    players: "Medienplayer",
+    sound: "Ton",
+    sound_bell: "Glocke",
+    sound_chime: "Klangspiel",
+    sound_marimba: "Marimba",
+    sound_pip: "Pieps",
+    listen: "Auf diesem Gerät anhören",
+    listenStop: "Anhalten",
+    err_listen: "Der Ton liess sich auf diesem Gerät nicht abspielen.",
+    volume: "Lautstärke",
+    volumePercent: "Lautstärke in Prozent",
+    repeat: "Wiederholungen",
+    target: "Was",
+    whatToDo: "Was tun",
+    service_turn_on: "Einschalten",
+    service_turn_off: "Ausschalten",
+    service_toggle: "Umschalten",
+    service_press: "Drücken",
+    service_trigger: "Ausführen",
+    filter: "Filter",
+    filterAll: "Alle",
+    filter_motion: "Bewegungsmelder",
+    filter_door: "Türen und Fenster",
+    filter_person: "Personen",
+    filter_light: "Licht",
+    filter_switch: "Schalter",
+    filter_cover: "Storen",
+    filter_sensor: "Sensoren",
+    filter_media: "Medienplayer",
+    filter_other: "Übrige",
+    domain_light: "Licht",
+    domain_switch: "Schalter",
+    domain_input_boolean: "Helfer",
+    domain_fan: "Ventilator",
+    domain_scene: "Szene",
+    domain_script: "Skript",
+    domain_automation: "Automation",
+    domain_button: "Taste",
+    domain_input_button: "Taste",
+    duration: "Dauer",
+    every: "Alle",
+    atMost: "Höchstens",
+    from: "Von",
+    to: "Bis",
+    entity: "Entität",
+    mustBe: "Muss diesen Wert haben",
+    inMinutes: "{count} Minuten",
+    remindSummary: "{names} · alle {count} Min., höchstens {times}×, bis \"Ausgeräumt\"",
+    remindSummaryUnless: "{names} · alle {count} Min., höchstens {times}×, nicht nach {visits}",
+    fromTo: "{from} bis {to}",
+    onlyWhile: "Nur solange",
+    onlyWhileText: "Vor jeder Wiederholung geprüft. Stimmt etwas nicht mehr, endet die Gruppe; ausserhalb einer Uhrzeit wartet sie. Auch \"Ausgeräumt\" beendet sie.",
+    groupSummary: "alle {count} Min., höchstens {times}×",
+    groupWhile: "solange: {list}",
+    groupBack: "nach {count} Minuten nochmals von oben",
+    groupDeleteTitle: "Gruppe löschen?",
+    groupDeleteText: "Auch die Schritte darin werden entfernt.",
+    quietSince: "Seit wann",
+    quiet_end: "Seit dem Programmende",
+    quiet_start: "Seit dem Start",
+    quiet_for: "Seit einer bestimmten Dauer",
+    quietSummary_end: "{names}: ruhig seit dem Programmende",
+    quietSummary_start: "{names}: ruhig seit dem Start",
+    quietSummary_for: "{names}: ruhig seit {count} Minuten",
+    sinceHint: "Gleich beim Programmende stimmt das fast immer. Dazu die Bedingung \"Nach X Minuten\" wählen.",
+    stateNow: "Egal",
+    stateSinceText: "Der Wert muss die ganze Zeit gegolten haben. Nach einem Neustart von Home Assistant beginnt die Zeit neu.",
+    stateSummary_for: "{text}, seit {count} Minuten",
+    stateSummary_end: "{text}, seit dem Programmende",
+    stateSummary_start: "{text}, seit dem Start",
+    testFlow: "Ablauf testen",
+    testFlowText: "Führt alle Schritte sofort aus, ohne Bedingungen und ohne Warten",
+    testDone: "Schritt ausgeführt",
+    testRunning: "Der Ablauf läuft, ohne Warten",
+    needName: "Bitte einen Namen eingeben.",
+    needDevice: "Bitte ein Gerät wählen.",
+    needStep: "Bitte mindestens einen Schritt einfügen.",
+    displayName: "Anzeigename ändern",
+    displayNameText: "Gilt nur in diesem Panel, in Meldungen und im Protokoll. Leer: Name aus Home Assistant.",
+    symbol: "Symbol",
+    change: "Ändern",
+    automatic: "Automatisch",
+    chooseSymbol: "Symbol wählen",
+    symbolText: "Auf der Kachel, in der Pushmeldung und in der Live-Aktivität",
+    symbolAutoText: "Passend zur Art des Geräts. Auf der Kachel, in der Pushmeldung und in der Live-Aktivität",
+    "symbol_washing-machine": "Waschmaschine",
+    "symbol_tumble-dryer": "Tumbler",
+    "symbol_dishwasher": "Geschirrspüler",
+    "symbol_stove": "Backofen",
+    "symbol_microwave": "Mikrowelle",
+    "symbol_toaster-oven": "Steamer",
+    "symbol_pot-steam": "Dampfender Topf",
+    "symbol_fridge": "Kühlschrank",
+    "symbol_coffee-maker": "Kaffeemaschine",
+    "symbol_fan": "Lüfter",
+    "symbol_tshirt-crew": "T-Shirt",
+    "symbol_hanger": "Kleiderbügel",
+    "symbol_basket": "Korb",
+    "symbol_iron": "Bügeleisen",
+    "symbol_shoe-sneaker": "Schuh",
+    "symbol_water": "Tropfen",
+    "symbol_spray-bottle": "Sprühflasche",
+    "symbol_silverware-fork-knife": "Besteck",
+    "symbol_glass-wine": "Glas",
+    "symbol_snowflake": "Schneeflocke",
+    details: "Das steht in der Fertig-Meldung",
+    detailsText: "Ziehen ändert die Reihenfolge. Gilt auch für Routinen ohne eigenen Text. Was das Gerät nicht liefert, fällt weg.",
+    detailMissing: "Liefert dieses Gerät nicht",
+    detail_program: "Programm",
+    detail_duration: "Dauer",
+    detail_time: "Uhrzeit des Endes",
+    detail_energy: "Strom",
+    detail_water: "Wasser",
+    done_wash: "Die Wäsche ist fertig.",
+    done_dry: "Die Wäsche ist trocken.",
+    done_dish: "Das Geschirr ist sauber.",
+    done_other: "Fertig.",
+    clockTime: "{time} Uhr",
+    othersTitle: "Restlaufzeit anderer Geräte",
+    othersText: "Zeigt in der Fertig-Meldung, wie lange andere noch laufen, auch in Routinen",
+    allDevices: "Alle Geräte",
+    allDevicesText: "Auch später hinzugefügte",
+    needOther: "Bitte mindestens ein Gerät wählen.",
+    testLive: "Test starten",
+    testLiveText: "Zeigt 30 Sekunden lang ein erfundenes Programm, dann \"Fertig\". Speichern ist dafür nicht nötig.",
+    testLiveSent: "Der Test läuft 30 Sekunden",
+    hoursTitle: "Nur zu bestimmten Zeiten",
+    hoursText: "Ausserhalb wird nur dieser Schritt übersprungen, die anderen laufen",
+    hoursRemind: "Ausserhalb wartet die Erinnerung bis zum nächsten Beginn",
+    log: "Protokoll",
+    logOf: "Protokoll: {name}",
+    logKept: "Einträge werden nach einem Jahr automatisch gelöscht.",
+    noLogTitle: "Noch keine Einträge",
+    noLogText: "Hier erscheint ab jetzt jedes Programm, das zu Ende geht.",
+    noHitsText: "In diesem Zeitraum passt nichts zum Filter.",
+    unknownProgram: "Unbekanntes Programm",
+    showMore: "Mehr anzeigen",
+    period: "Zeitraum",
+    days_30: "Letzte 30 Tage",
+    days_90: "Letzte 90 Tage",
+    days_365: "Ganzes Jahr",
+    allPrograms: "Alle Programme",
+    result: "Ergebnis",
+    result_all: "Alle Ergebnisse",
+    result_done: "Beendet",
+    result_aborted: "Abgebrochen",
+    sort: "Sortieren",
+    sort_finished_desc: "Neueste zuerst",
+    sort_finished_asc: "Älteste zuerst",
+    sort_program_asc: "Programm A bis Z",
+    sort_duration_desc: "Dauer absteigend",
+    sort_energy_desc: "Strom absteigend",
+    sort_water_desc: "Wasser absteigend",
+    col_finished: "Beendet",
+    col_program: "Programm",
+    col_duration: "Dauer",
+    col_energy: "Strom",
+    col_water: "Wasser",
+    col_emptied: "Ausgeräumt nach",
+    runOne: "Lauf",
+    runMany: "Läufe",
+    average: "Dauer im Schnitt",
+    back: "Zurück",
+    stats: "Statistik",
+    statsOf: "Statistik: {name}",
+    statsEmpty: "In diesem Zeitraum gibt es keine Läufe.",
+    statsUnknown: "Bekannt bei {known} von {count} Läufen.",
+    statsFiltered: "Gefiltert wie im Protokoll.",
+    statsSince: "Das Protokoll beginnt am {date}.",
+    plotKeys: "Mit den Pfeiltasten durch die Balken gehen.",
+    span_1: "1 Tag",
+    span_7: "7 Tage",
+    span_30: "30 Tage",
+    span_90: "3 Monate",
+    span_180: "6 Monate",
+    span_365: "1 Jahr",
+    last_1: "letzte 24 Stunden",
+    last_7: "letzte 7 Tage",
+    last_30: "letzte 30 Tage",
+    last_90: "letzte 3 Monate",
+    last_180: "letzte 6 Monate",
+    last_365: "seit {month}",
+    col_runs: "Läufe",
+    amount_up: "{percent} % mehr",
+    amount_down: "{percent} % weniger",
+    time_up: "{percent} % länger",
+    time_down: "{percent} % kürzer",
+    sameAmount: "gleich viel",
+    sameTime: "gleich lang",
+    thanBefore: "als davor",
+    perWeek: "Läufe je Woche",
+    perRun: "je Lauf",
+    mostIn: "am meisten: {name}",
+    highestRun: "höchster Lauf",
+    longestRun: "längster Lauf",
+    shortestRun: "kürzester Lauf",
+    edit: "Bearbeiten",
+    flowOf: "Ablauf ansehen: {name}",
+    flowTitle: "So läuft die Routine ab",
+    flowTime: "Angenommene Uhrzeit",
+    flowAsk_done: "Angenommen, das Programm endet um",
+    flowAsk_soon: "Angenommen, das Programm endet um",
+    flowAsk_start: "Angenommen, das Programm startet um",
+    flowAsk_crease: "Angenommen, der Knitterschutz endet um",
+    flowEvent_done: "Programm fertig",
+    flowEvent_soon: "Programm bald fertig",
+    flowEvent_start: "Programm startet",
+    flowEvent_crease: "Knitterschutz endet",
+    flowStart: "Start",
+    flowNone: "Noch keine Meldung",
+    flowEarly: "Auch früher, wenn das Wiederholen vorher endet",
+    flowFirst: "Erste Meldung",
+    flowNext: "Weitere Meldung",
+    flowSteps: "Weitere Schritte",
+    flowCheck: "Prüfung",
+    flowRound: "{count}. Wiederholung",
+    flowReminder: "{count}. Erinnerung",
+    flowEnd: "Ende der Routine",
+    flowWait: "{time} warten",
+    flowUntil: "Ausserhalb von {window}: wartet bis {time}",
+    flowMore: "{count} weitere, zuletzt um {time}",
+    flowPush: "Pushmeldung an {names}",
+    flowSkipped: "Entfällt: nur {window}",
+    flowTimeIs: "Nur von {window}",
+    flowClosed: "Um {time} läuft die Routine nicht: nur {window}",
+    flowHome: "Nur wenn jemand zuhause ist",
+    flowAfter: "Frühestens {text}",
+    flowQuietSince: "Nur wenn seit {time} niemand da war: {names}",
+    flowQuietEnd: "Nur wenn seit dem Programmende niemand da war: {names}",
+    flowQuietStart: "Nur wenn seit dem Start niemand da war: {names}",
+    flowQuietFor: "Nur wenn {count} Minuten lang niemand da war: {names}",
+    flowState: "Nur wenn {text}",
+    flowSay_remind: "Wartet noch aufs Ausräumen.",
+    flowSay_soon: "In {count} Min. fertig.",
+    flowSay_start: "Gestartet.",
+    flowSay_crease: "Der Knitterschutz endet gleich. Bitte Wäsche entnehmen.",
+    flowStop_unloaded: "12 Stunden nach dem Ende gilt die Maschine als ausgeräumt: danach wiederholt sich nichts mehr",
+    flowStop_finished: "Dann ist das Programm fertig: keine Wiederholung mehr",
+    flowStop_running: "\"Erinnern\" gilt nur für Wäsche, die schon fertig ist. Hier läuft das Programm noch, darum wird nicht erinnert",
+    flowStop_never: "Die Zeiträume haben keine gemeinsame Zeit: keine Wiederholung",
+    flowStops_first: "Keine Meldung, wenn vorher",
+    flowStops_next: "Keine weitere Meldung, sobald",
+    flowStops_repeat: "Keine Wiederholung mehr, sobald",
+    flowSeen: "jemand da war: {names}",
+    flowUnloaded: "jemand \"Ausgeräumt\" antippt",
+    flowNextRun: "das nächste Programm startet",
+    flowDone: "das Programm endet",
+    flowLoose: "Die übrigen Schritte laufen trotzdem weiter.",
+    flowOff: "Diese Routine ist ausgeschaltet.",
+    flowPaused: "Diese Maschine ist pausiert, darum läuft die Routine nicht.",
+    flowAll: "Gesamter Ablauf",
+    flowAllEnd: "Danach geschieht nichts mehr",
+    flowAllStops: "Was vorzeitig beendet",
+    flowAllUnloaded: "\"Ausgeräumt\" oder das nächste Programm:",
+    flowAllDone: "Das Programm endet:",
+    flowAllSeen: "Jemand war da, {names}:",
+    flowAllOff: "Ausgeschaltet, darum nicht dabei: {names}",
+    flowAllPaused: "Diese Maschine ist pausiert: keine Meldungen und keine Routinen.",
+    flowNothing: "Hier ist noch nichts eingerichtet: Die Meldungen sind aus und keine Routine ist eingeschaltet.",
+    flowDraft: "Mit den Änderungen, die noch nicht gespeichert sind.",
+    flowCounts: "Gilt als ausgeräumt: keine Wiederholung und keine Erinnerung mehr",
+    flowLate: "Statt um {time}: ausserhalb von {window} gewartet",
+    flowLateQuiet: "Statt um {time}: Ruhezeit {window}",
+    flowHeld: "Ruhezeit {window}: Die Meldung kommt erst um {time}",
+    flowTaken: "Entfällt: Dafür sorgt {names}",
+    flowStandard: "Standardmeldung an {names}",
+    flowInstead: "Entfällt: Diese Routine ersetzt sie, auch wenn ihre Bedingungen nicht zutreffen",
+    instead: "Ersetzt die Standardmeldung an {names}",
+    flowRemindOf: "Standarderinnerung an {names}",
+    flowQuietOnly: "Die Ruhezeit {window} gilt nur für die Meldungen. Routinen laufen auch dann.",
+  },
+};
+
+function translate(language, key, values = {}) {
+  const lang = /^de(-|$)/i.test(language || "") ? "de" : "en";
+  return STRINGS[lang][key].replace(/\{(\w+)\}/g, (_match, name) => values[name] ?? "");
+}
+
+return { STRINGS, translate }; };
+__defs["styles"] = async () => { // Stile des Panels. Präfix der Klassen und Variablen: vz.
+const STYLES = `
+:host {
+  --vz-card: var(--card-background-color, #fff);
+  --vz-text: var(--primary-text-color, #1f2328);
+  --vz-muted: var(--secondary-text-color, #5d6572);
+  --vz-line: var(--divider-color, rgba(15, 23, 42, .1));
+  --vz-accent: light-dark(#0f766e, #2dd4bf);
+  --vz-on-accent: light-dark(#fff, #06251f);
+  --vz-red: light-dark(#c62828, #ff8a80);
+  /* Auf sehr breiten Bildschirmen höchstens 1680 px breit und mittig, wie Alarmageddon */
+  --vz-px: max(20px, calc((100vw - 1680px) / 2));
+  --vz-soft: color-mix(in srgb, var(--vz-text) 7%, var(--vz-card));
+  display: flex; flex-direction: column; box-sizing: border-box; color: var(--vz-text); font-size: 14px; line-height: 1.4;
+  font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, Roboto, system-ui, sans-serif)); -webkit-font-smoothing: antialiased;
+  /* handle_safe_area: Home Assistant schreibt die Abstände in dieses Dokument, das Panel hält sie selbst frei */
+  padding: var(--safe-area-inset-top, 0px) var(--safe-area-inset-right, 0px) 0 var(--safe-area-inset-left, 0px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { opacity: .5; cursor: default; }
+h1, h2, h3, p { margin: 0; }
+svg { display: block; }
+b { font-weight: 600; }
+:is(button, a, input, select):focus-visible { outline: 2px solid var(--vz-accent); outline-offset: 2px; }
+.vz-i { flex: none; display: block; }
+.vz-sub { color: var(--vz-muted); font-size: 13px; }
+.vz-tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.vz-tx > b, .vz-tx > .vz-sub { display: block; }
+.vz-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 0 var(--vz-px); }
+.vz-head h1 { flex: 1; font-size: 22px; font-weight: 600; }
+.vz-logo { margin: -10px; padding: 10px; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* Easter Egg: Tönung über dem ganzen Panel (die Unschärfe setzt egg.js), davor die Karte */
+.vz-egg { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; outline: 0; overflow: hidden; background: none; color: var(--vz-text); }
+.vz-egg[open] { display: grid; place-items: center; }
+.vz-egg::backdrop { background: none; }
+.vz-frost { position: absolute; inset: 0; opacity: 0; background: light-dark(rgba(236, 240, 245, .5), rgba(12, 14, 18, .58)); }
+.vz-about { position: relative; display: flex; align-items: center; gap: 18px; max-width: calc(100vw - 32px); padding: 20px 26px 20px 22px; border: 1px solid color-mix(in srgb, #fff 22%, transparent); border-radius: 32px; background: color-mix(in srgb, var(--vz-card) 62%, transparent); box-shadow: 0 30px 80px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .18); cursor: default; }
+.vz-aboutdrum { flex: none; width: 76px; height: 76px; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .35)); }
+.vz-aboutname { font-size: 27px; font-weight: 700; line-height: 1.1; letter-spacing: -.022em; white-space: nowrap; }
+.vz-aboutversion { margin-top: 6px; font-size: 15px; font-weight: 500; opacity: .78; }
+@media (prefers-reduced-transparency: reduce) { .vz-frost { background: light-dark(rgb(236, 240, 245), rgb(12, 14, 18)); } .vz-about { background: var(--vz-card); } }
+.vz-headacts { display: flex; gap: 14px; }
+.vz-menu { margin-left: -8px; background: none !important; }
+.vz-content { flex: 1; min-height: 0; overflow: auto; padding: 4px var(--vz-px) calc(24px + var(--safe-area-inset-bottom, 0px)); }
+.vz-ib { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--vz-soft); color: var(--vz-muted); transition: transform .12s; }
+.vz-ib:active, .vz-btn:active, .vz-chip:active { transform: scale(.96); }
+.vz-ib.vz-danger { color: var(--vz-red); }
+.vz-btn { min-height: 44px; padding: 0 18px; border: 1px solid var(--vz-line); border-radius: 22px; background: var(--vz-card); color: var(--vz-text); display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; text-decoration: none; transition: transform .12s; }
+.vz-btn.vz-primary { background: var(--vz-accent); border-color: transparent; color: var(--vz-on-accent); }
+.vz-btn.vz-danger { background: var(--vz-red); border-color: transparent; color: light-dark(#fff, #2b0705); }
+.vz-btn[aria-pressed="true"] { border-color: #d97706; background: color-mix(in srgb, #d97706 14%, var(--vz-card)); }
+.vz-empty { max-width: 460px; margin: 10vh auto; padding: 0 12px; text-align: center; }
+.vz-empty h2 { margin-bottom: 8px; font-size: 20px; }
+.vz-empty p { margin-bottom: 18px; color: var(--vz-muted); line-height: 1.5; }
+
+/* Kacheln */
+.vz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 18px; }
+.vz-tile { --c: #0d9488; --ct: color-mix(in srgb, var(--c) 72%, var(--vz-text)); min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 14px; border: 1px solid var(--vz-line); border-radius: 22px; background: var(--vz-card); overflow-wrap: anywhere; }
+.vz-tl { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.vz-tile h3 { font-size: 17px; font-weight: 600; }
+.vz-ringrow { display: flex; align-items: center; gap: 16px; }
+.vz-ring { position: relative; flex: none; width: 136px; height: 136px; }
+.vz-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vz-ring > svg circle { fill: none; stroke-width: 8; }
+.vz-track { stroke: color-mix(in srgb, var(--c) 20%, transparent); }
+.vz-arc { stroke: var(--c); stroke-linecap: round; transition: stroke-dasharray .8s ease, opacity .3s; }
+.vz-off .vz-track { stroke: var(--vz-soft); }
+.vz-drum { position: absolute; inset: 14px; }
+.vz-drum svg { width: 100%; height: 100%; }
+.vz-info { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.vz-state { display: inline-flex; align-items: center; gap: 6px; color: var(--ct); font-size: 13px; font-weight: 600; }
+.vz-state i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.vz-off .vz-state { color: var(--vz-muted); }
+.vz-big { font-size: 32px; font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.vz-small-unit { margin-left: 6px; color: var(--vz-muted); font-size: 14px; font-weight: 500; letter-spacing: 0; }
+.vz-notice { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, #d97706 14%, var(--vz-card)); }
+.vz-paused .vz-drum { opacity: .75; }
+
+/* Farbe und Symbol des Geräts: der Verlauf läuft von links nach rechts aus, wie bei den Aktionen in Alarmageddon */
+.vz-tile { border-color: color-mix(in srgb, var(--c) 30%, var(--vz-line)); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 22%, var(--vz-card)) 0%, var(--vz-card) 70%); }
+.vz-sym { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; }
+/* Drei Knöpfe neben dem Namen: Kreise 36 px, die Tippfläche bleibt 44 px */
+.vz-tl .vz-ib { position: relative; isolation: isolate; background: none; }
+.vz-tl .vz-ib::before { content: ""; position: absolute; z-index: -1; inset: 1px; border-radius: 50%; background: var(--vz-soft); }
+.vz-symnow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+.vz-symbig { width: 48px; height: 48px; margin-right: 4px; }
+.vz-syms { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.vz-syms button { height: 52px; padding: 0; border: 1px solid var(--vz-line); border-radius: 14px; display: grid; place-items: center; background: none; }
+.vz-syms button[aria-checked="true"] { border-color: transparent; background: var(--c); color: #fff; }
+.vz-pair { display: flex; flex-wrap: wrap; column-gap: 36px; }
+.vz-details { position: relative; display: grid; gap: 8px; }
+.vz-detail { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; border: 1px solid var(--vz-line); border-radius: 14px; background: var(--vz-card); }
+.vz-detail .vz-tx { flex: 1; min-width: 0; }
+.vz-detail.vz-off > :is(.vz-tx, .vz-grip) { opacity: .55; }
+.vz-detail.vz-lift { position: relative; z-index: 3; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.vz-details.vz-sorting::before { border-radius: 14px; }
+.vz-note { display: flex; align-items: flex-start; gap: 12px; max-width: 460px; margin-top: 14px; padding: 14px; border-radius: 20px; background: color-mix(in srgb, var(--vz-text) 7%, var(--vz-card)); overflow-wrap: anywhere; }
+.vz-note .vz-tx > * { display: block; }
+.vz-noteicon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--c); color: #fff; }
+.vz-dev { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; }
+.vz-dev > .vz-tx > b { font-weight: 500; }
+.vz-dev + .vz-dev, .vz-dev + div > .vz-dev:first-child { border-top: 1px solid var(--vz-line); }
+
+/* Ablauf einer Routine */
+.vz-plan { max-width: 640px; margin: 0 auto; }
+.vz-ask { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 18px; border-radius: 16px; background: var(--vz-soft); }
+.vz-ask > :first-child { flex: none; }
+.vz-ask > span:nth-child(2) { flex: 1; min-width: 0; line-height: 1.35; }
+.vz-ask > input { flex: none; width: auto; min-width: 104px; text-align: center; font-weight: 600; }
+.vz-at { --z: #d97706; display: grid; grid-template-columns: 74px 26px minmax(0, 1fr); column-gap: 8px; }
+.vz-at.vz-first { --z: #0d9488; }
+.vz-at.vz-last { --z: #64748b; }
+.vz-time { padding-top: 3px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vz-time small { display: block; color: var(--vz-muted); font-size: 12.5px; font-weight: 400; }
+.vz-rail { position: relative; display: grid; justify-items: center; align-content: start; }
+.vz-rail::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: color-mix(in srgb, var(--z) 45%, transparent); }
+.vz-at:first-child .vz-rail::before { top: 12px; }
+.vz-last .vz-rail::before { bottom: auto; height: 12px; }
+.vz-pause .vz-rail::before { background: repeating-linear-gradient(var(--vz-muted) 0 4px, transparent 4px 9px); opacity: .6; }
+.vz-dot { position: relative; margin-top: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--z); box-shadow: 0 0 0 4px var(--vz-card); }
+.vz-what { min-width: 0; padding: 2px 0 18px; overflow-wrap: anywhere; }
+.vz-what > b { font-size: 16px; }
+.vz-pause .vz-what { padding: 4px 0 16px; color: var(--vz-muted); font-size: 14px; line-height: 1.4; }
+.vz-act { display: flex; align-items: center; gap: 10px; margin-top: 10px; line-height: 1.35; }
+.vz-act small { display: block; color: var(--vz-muted); font-size: 13px; }
+.vz-act.vz-skip { opacity: .62; }
+.vz-act.vz-skip b { text-decoration: line-through; }
+.vz-check { display: flex; gap: 8px; margin-top: 8px; padding: 8px 11px; border-radius: 12px; background: var(--vz-soft); font-size: 14px; line-height: 1.4; }
+.vz-check svg { flex: none; margin-top: 1px; color: var(--vz-muted); }
+.vz-check.vz-no { background: color-mix(in srgb, var(--vz-red) 10%, var(--vz-card)); }
+.vz-check.vz-no svg, .vz-stops svg { color: var(--vz-red); }
+.vz-stops { margin-top: 6px; padding: 14px; border: 1px solid color-mix(in srgb, var(--vz-red) 35%, var(--vz-line)); border-radius: 16px; background: color-mix(in srgb, var(--vz-red) 7%, var(--vz-card)); }
+.vz-stops > b { display: block; margin-bottom: 6px; }
+.vz-stops > div { display: flex; gap: 10px; padding: 4px 0; font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.vz-stops svg { flex: none; }
+.vz-stops > p { margin: 8px 0 0; }
+
+.vz-rules > :last-child { margin-bottom: 14px; }
+
+/* Eine Routine ersetzt die Standardmeldung: ausgegraut in der Liste */
+.vz-instead { display: flex; align-items: flex-start; gap: 6px; margin-top: 4px; color: var(--vz-muted); font-size: 13px; line-height: 1.35; }
+.vz-instead svg { flex: none; margin-top: 1px; opacity: .7; }
+
+/* Ablauf aller Routinen und Meldungen: jede Zeile nennt ihre Herkunft */
+.vz-dh .vz-eyes { margin-right: 6px; }
+.vz-dh .vz-eyes svg { width: 24px; height: 24px; }
+.vz-asks { display: grid; gap: 8px; margin-bottom: 18px; }
+.vz-asks .vz-ask { margin: 0; }
+.vz-part { margin-top: 12px; }
+.vz-what > .vz-part:first-child { margin-top: 0; }
+.vz-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.vz-src { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 10px 3px 8px; border-radius: 12px; background: color-mix(in srgb, var(--s) 20%, var(--vz-card)); font-size: 13.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.vz-src svg { flex: none; color: color-mix(in srgb, var(--s) 70%, var(--vz-text)); }
+.vz-srcs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.vz-stops .vz-src svg { color: color-mix(in srgb, var(--s) 70%, var(--vz-text)); }
+.vz-stops + .vz-check { margin-top: 12px; }
+
+/* Statistik */
+.vz-choose { display: grid; gap: 10px; }
+.vz-choose .vz-seg { max-width: none; }
+.vz-choose .vz-seg:last-child { grid-auto-columns: auto; }
+.vz-choose .vz-seg:last-child button { flex-direction: row; min-height: 44px; white-space: nowrap; }
+.vz-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; min-height: 74px; margin: 12px 2px 8px; }
+.vz-hero b { display: block; font-size: 40px; line-height: 1.1; letter-spacing: -.02em; }
+.vz-hero b small { font-size: 20px; letter-spacing: 0; }
+.vz-hero span { color: var(--vz-muted); font-size: 14.5px; line-height: 1.3; }
+.vz-delta { flex: none; max-width: 48%; text-align: right; }
+.vz-delta strong { display: block; font-size: 16px; font-weight: 600; }
+.vz-plot { border-radius: 8px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.vz-plot svg { display: block; width: 100%; overflow: visible; }
+.vz-plot text { fill: var(--vz-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.vz-lines line { stroke: var(--vz-line); }
+.vz-lines .vz-floor { stroke: color-mix(in srgb, var(--vz-text) 30%, transparent); }
+.vz-mean { stroke: var(--vz-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.vz-bars path { fill: var(--c); transition: opacity .18s; }
+.vz-bars.vz-on path:not(.vz-hit) { opacity: .38; }
+.vz-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; margin: 18px 0; }
+.vz-facts > div { min-width: 0; padding: 10px 12px; border: 1px solid var(--vz-line); border-radius: 16px; overflow-wrap: anywhere; }
+.vz-facts b { display: block; font-size: 17px; }
+.vz-facts span { display: block; color: var(--vz-muted); font-size: 13px; line-height: 1.3; }
+
+/* Protokoll */
+.vz-sums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.vz-sums > button { position: relative; min-width: 0; min-height: 44px; padding: 10px 26px 10px 14px; border: 1px solid var(--vz-line); border-radius: 16px; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; transition: transform .1s ease-out, background .15s; }
+.vz-sums > button:active { transform: scale(.97); background: var(--vz-soft); }
+.vz-sums > button::after { content: ""; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border: solid var(--vz-muted); border-width: 2px 2px 0 0; rotate: 45deg; }
+@media (hover: hover) { .vz-sums > button:hover { background: var(--vz-soft); } }
+.vz-sums b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+.vz-filter { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.vz-filter .vz-search { flex: 1; min-width: 120px; margin: 0; }
+.vz-filter .vz-select { max-width: 180px; font-size: 14px; }
+.vz-programs { display: contents; }
+.vz-sort { display: none; }
+.vz-log { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.vz-log th { padding: 0; text-align: left; font-weight: 600; }
+.vz-log th button { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--vz-muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.vz-log th[aria-sort] button { color: var(--vz-text); }
+.vz-log th[aria-sort="descending"] button::after { content: " ↓"; }
+.vz-log th[aria-sort="ascending"] button::after { content: " ↑"; }
+.vz-log td { height: 48px; padding: 6px; border-top: 1px solid var(--vz-line); overflow-wrap: anywhere; }
+.vz-log :is(.vz-c-duration, .vz-c-energy, .vz-c-water, .vz-c-emptied) { text-align: right; white-space: nowrap; }
+.vz-log td.vz-c-finished { white-space: nowrap; }
+.vz-log td.vz-c-emptied { color: var(--vz-muted); }
+.vz-nowater .vz-c-water { display: none; }
+.vz-aborted { color: light-dark(#b45309, #fbbf24); font-weight: 600; }
+
+/* Bereiche und Ordnen */
+.vz-frame { padding: 10px 14px 14px; border: 1.5px solid var(--vz-line); border-radius: 26px; }
+section + .vz-frame { margin-top: 18px; }
+.vz-fh { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 4px 6px; }
+.vz-fh h2 { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.vz-grid { position: relative; }
+.vz-content:not(.vz-ordering) .vz-move, .vz-ordering .vz-tl .vz-ib:not(.vz-move) { display: none; }
+.vz-ordering .vz-frame { border: 2px dashed color-mix(in srgb, var(--vz-accent) 55%, transparent); padding: 9.5px 13.5px 13.5px; }
+.vz-ordering .vz-tile > .vz-btn { pointer-events: none; opacity: .5; }
+.vz-move { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vz-tile.vz-lift { position: relative; z-index: 3; box-shadow: 0 18px 40px rgba(0, 0, 0, .35); }
+.vz-lift .vz-move { cursor: grabbing; }
+.vz-sorting::before { content: ""; position: absolute; left: var(--h-left); top: var(--h-top); width: var(--h-width); height: var(--h-height); border: 2px dashed var(--vz-accent); border-radius: 22px; background: color-mix(in srgb, var(--vz-accent) 10%, transparent); }
+
+/* Fenster "Gerät" */
+.vz-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; }
+.vz-cols h3 { margin-top: 20px; }
+.vz-cols > div > h3:first-child { margin-top: 4px; }
+.vz-set { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--vz-line); }
+.vz-set:last-child { border-bottom: 0; }
+.vz-set > b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.vz-val { min-width: 0; color: var(--vz-muted); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vz-set > .vz-val { max-width: 60%; }
+.vz-num { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vz-num input[type="range"] { width: 130px; height: 44px; margin: 0; accent-color: var(--vz-accent); }
+.vz-num input[type="number"] { width: 72px; height: 44px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); text-align: center; font-size: 16px; }
+.vz-select { min-width: 0; max-width: 55%; min-height: 44px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); font-size: 16px; text-overflow: ellipsis; }
+.vz-set :is(input, select, .vz-tg):disabled { opacity: .45; }
+.vz-more { margin-top: 12px; }
+.vz-db .vz-notice { margin-bottom: 12px; }
+.vz-db .vz-hint { margin: 10px 0; }
+
+/* Bewegung: eigener Schalter je Maschine */
+.vz-spin { transform-box: view-box; transform-origin: 100px 100px; }
+.vz-cloth { transform-box: view-box; }
+.vz-tile { --d: 2.6s; }
+.vz-warm, .vz-crease { --d: 7s; }
+:is(.vz-run, .vz-crease) .vz-spin { animation: vz-rot var(--d) linear infinite; }
+:is(.vz-run, .vz-crease) .vz-cloth { animation: vz-tumble var(--d) linear infinite; animation-delay: calc(var(--d) * var(--p)); }
+.vz-run .vz-water { animation: vz-wave 2.4s linear infinite; }
+.vz-run .vz-bubble { animation: vz-bubble 2.6s ease-in infinite; }
+:is(.vz-done, .vz-crease) :is(.vz-water, .vz-bubble) { display: none; }
+.vz-still .vz-drum * { animation: none !important; }
+@keyframes vz-rot { to { transform: rotate(360deg); } }
+@keyframes vz-tumble { 22% { transform: translate(-44px, -22px) rotate(70deg); } 42% { transform: translate(-34px, -76px) rotate(140deg); } 52% { transform: translate(-4px, -84px) rotate(180deg); } 70% { transform: translate(24px, -14px) rotate(265deg); } 85% { transform: translate(16px, 4px) rotate(320deg); } 100% { transform: rotate(360deg); } }
+@keyframes vz-wave { to { transform: translateX(-80px); } }
+@keyframes vz-bubble { 20% { opacity: .8; } 100% { transform: translateY(-46px); opacity: 0; } }
+
+/* Dialog */
+.vz-dlg { width: min(1080px, calc(100vw - 40px)); height: min(840px, calc(100dvh - 40px)); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 22px; background: var(--vz-card); color: var(--vz-text); overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
+.vz-dlg[open] { display: flex; flex-direction: column; }
+/* fit-content, nicht auto: auto streckt einen <dialog> über die ganze Höhe */
+.vz-dlg.vz-small { width: min(400px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); }
+.vz-dlg::backdrop { background: rgba(8, 14, 18, .5); }
+.vz-dh { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px 22px; }
+.vz-headtx { flex: 1; min-width: 0; }
+.vz-where { display: block; color: var(--vz-muted); font-size: 13px; }
+.vz-name:has(input) + .vz-where { display: none; }
+/* Fenster eines Geräts: derselbe Verlauf wie auf seiner Kachel (Entscheid des Nutzers). Nebentexte dunkler, damit sie darauf lesbar bleiben */
+.vz-dlg.vz-hue {
+  --vz-muted: color-mix(in srgb, var(--secondary-text-color, #5d6572) 55%, var(--vz-text));
+  --vz-soft: color-mix(in srgb, var(--vz-text) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 30%, var(--vz-line)); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 22%, var(--vz-card)) 0%, var(--vz-card) 70%);
+}
+.vz-dh h2 { font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
+.vz-name { min-width: 0; display: flex; align-items: center; gap: 6px; }
+.vz-name h2 { flex: 0 1 auto; }
+.vz-name .vz-ib { background: none; }
+.vz-name .vz-input { max-width: 420px; font-size: 18px; font-weight: 600; }
+.vz-name .vz-sub { margin-top: 4px; }
+.vz-db { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; --vz-dt: 6px; padding: var(--vz-dt) 22px 20px; }
+.vz-df { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--vz-line); }
+.vz-left { margin-right: auto; }
+.vz-prev { max-width: 360px; }
+.vz-pane .vz-flow { max-width: none; margin: 0; }
+/* Reiter kleben oben; der Innenabstand des Dialogs läge sonst offen darüber */
+.vz-tabs { flex: none; padding: 6px 22px 8px; }
+.vz-seg { position: relative; max-width: 540px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 14px; background: var(--vz-soft); isolation: isolate; user-select: none; -webkit-user-select: none; }
+.vz-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 6px; border: 0; border-radius: 11px; background: none; color: color-mix(in srgb, var(--vz-text) 72%, transparent); font-size: 13.5px; transition: color .22s ease; }
+.vz-seg button:hover { color: var(--vz-text); }
+.vz-seg button[aria-selected="true"] { color: var(--vz-accent); font-weight: 500; touch-action: pan-y; }
+.vz-seg:not(.vz-dragging) button:active { transform: scale(.97); }
+.vz-seg.vz-dragging button[aria-selected="true"]:not(.vz-near) { color: var(--vz-muted); font-weight: 400; }
+.vz-seg.vz-dragging .vz-near { color: var(--vz-accent); }
+.vz-pill { position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 0; border-radius: 11px; background: var(--primary-background-color, #fafafa); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vz-text) 7%, transparent); pointer-events: none;
+  transition: transform .46s cubic-bezier(.3, 1.35, .5, 1), width .46s cubic-bezier(.3, 1.35, .5, 1), opacity .46s ease; }
+.vz-pill.vz-go { opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .vz-pill, .vz-seg button { transition: none; } }
+.vz-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.vz-pane > * + *:not(.vz-flow, .vz-flow + *) { border-top: 1px solid var(--vz-line); }
+.vz-extra { padding: 0 0 12px 4px; }
+.vz-extra .vz-block { border-top: 1px solid var(--vz-line); margin-top: 12px; }
+.vz-why { margin-bottom: 8px; line-height: 1.45; }
+.vz-lead { padding: 12px 0; line-height: 1.5; }
+/* Welches Gerät: Farbe, Symbol und Name wie auf seiner Kachel */
+.vz-of { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin: 5px 0 3px; padding: 3px 10px 3px 4px; border-radius: 99px; background: color-mix(in srgb, var(--c) 20%, var(--vz-card)); font-size: 13.5px; font-weight: 600; }
+.vz-of > span:first-child { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #fff; }
+.vz-badge { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--z, var(--vz-accent)) 15%, var(--vz-card)); color: color-mix(in srgb, var(--z, var(--vz-accent)) 80%, var(--vz-text)); }
+.vz-tg { position: relative; flex: none; width: 46px; height: 28px; padding: 3px; border: 0; border-radius: 20px; background: color-mix(in srgb, var(--vz-text) 38%, var(--vz-card)); transition: background .2s; }
+.vz-tg::before { content: ""; position: absolute; inset: -8px 0; }
+.vz-tg::after { content: ""; display: block; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .25s cubic-bezier(.3, 1.3, .5, 1); }
+.vz-tg[aria-checked="true"] { background: light-dark(#0f766e, #14a394); }
+.vz-tg[aria-checked="true"]::after { transform: translateX(18px); }
+.vz-section { padding: 10px 0; }
+.vz-ch { display: block; margin-bottom: 6px; color: var(--vz-muted); font-size: 13px; font-weight: 600; }
+.vz-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.vz-chip { min-height: 44px; max-width: 100%; padding: 6px 14px; border: 1px solid var(--vz-line); border-radius: 22px; background: var(--vz-card); display: inline-flex; align-items: center; gap: 7px; text-align: left; overflow-wrap: anywhere; transition: transform .12s; }
+.vz-chip > span:last-child { min-width: 0; }
+.vz-chip:is([aria-checked="true"], [aria-pressed="true"]) { border-color: var(--vz-accent); background: color-mix(in srgb, var(--vz-accent) 13%, var(--vz-card)); color: var(--vz-accent); font-weight: 600; }
+.vz-chip.vz-missing { border-style: dashed; border-color: var(--vz-red); color: var(--vz-red); }
+.vz-swatch { width: 44px; height: 44px; padding: 0; border: 4px solid var(--vz-card); border-radius: 50%; background: var(--s); box-shadow: 0 0 0 1px var(--vz-line); }
+.vz-swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--s); }
+.vz-input { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); font-size: 16px; }
+.vz-field { display: block; padding: 10px 0 4px; }
+.vz-times { display: flex; align-items: center; gap: 10px; }
+.vz-times .vz-input { flex: 0 1 152px; min-width: 0; }
+.vz-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
+.vz-stepper, .vz-tone, .vz-volume { display: flex; align-items: center; gap: 8px; }
+.vz-volume { gap: 12px; }
+.vz-volume input[type="range"] { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--vz-accent); }
+.vz-stepper input, .vz-volume input[type="number"] { flex: none; width: 64px; height: 44px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); text-align: center; font-size: 16px; appearance: textfield; }
+.vz-stepper input::-webkit-inner-spin-button, .vz-volume input::-webkit-inner-spin-button { display: none; }
+.vz-search { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding-left: 14px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 22px; color: var(--vz-muted); }
+.vz-search:focus-within { outline: 2px solid var(--vz-accent); outline-offset: 1px; }
+.vz-search input { flex: 1; min-width: 0; height: 42px; border: 0; outline: 0; background: none; color: var(--vz-text); font-size: 16px; }
+/* Filter der Auswahl: ohne Rand, damit sie sich von den Einträgen abheben; am Telefon eine Zeile zum Wischen */
+.vz-groups { margin-bottom: 8px; }
+.vz-groups .vz-chip { border-color: transparent; background: var(--vz-soft); font-size: 13px; }
+.vz-groups .vz-chip[aria-checked="true"] { border-color: transparent; background: var(--vz-accent); color: var(--vz-on-accent); }
+.vz-chosen { position: relative; z-index: 1; padding: 2px 2px 10px; }
+.vz-hits { max-height: 230px; overflow: auto; padding: 2px; }
+
+/* Ablauf */
+.vz-flow { max-width: 640px; margin: 0 auto; }
+.vz-step { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--vz-line); border-radius: 16px; background: var(--vz-card); }
+:is(.vz-step, .vz-chips) + .vz-step { margin-top: 10px; }
+.vz-group { padding: 12px; border: 1.5px solid color-mix(in srgb, var(--z) 55%, var(--vz-card)); border-radius: 22px; background: color-mix(in srgb, var(--z) 6%, var(--vz-card)); }
+.vz-group > .vz-step { padding: 0 0 8px; border: 0; background: none; }
+.vz-group > .vz-step > .vz-form { padding: 4px 4px 0; }
+.vz-in { margin-left: 4px; padding-left: 14px; border-left: 3px solid var(--z); }
+.vz-again { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: color-mix(in srgb, var(--z) 70%, var(--vz-text)); font-size: 13px; font-weight: 600; }
+.vz-plus.vz-drop button > span { width: 100%; height: 8px; border: 0; border-radius: 8px; background: var(--vz-accent); }
+.vz-plus.vz-drop button { width: 100%; }
+.vz-plus.vz-drop svg { display: none; }
+:is(.vz-step, .vz-group).vz-drag { position: relative; z-index: 2; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); opacity: .88; transform-origin: 20px 34px; }
+/* Beim Ziehen nur die Kopfzeile: sonst müsste man eine Gruppe an ihrem ganzen Inhalt vorbeiziehen */
+.vz-drag :is(.vz-form, .vz-in, .vz-again) { display: none; }
+/* Die gezogene Karte ist schmaler: rechts bleibt sichtbar, wo sie hinkommt */
+.vz-group:has(.vz-drop) { border-color: var(--vz-accent); box-shadow: 0 0 0 2px var(--vz-accent); }
+.vz-openstep { border-color: color-mix(in srgb, var(--z, var(--vz-accent)) 60%, var(--vz-card)); }
+.vz-form { flex: 0 0 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.vz-acts { display: flex; gap: 8px; }
+.vz-grip { flex: none; width: 32px; height: 44px; margin: 0 -6px 0 -8px; padding: 0; border: 0; display: grid; place-items: center; background: none; color: var(--vz-muted); cursor: grab; touch-action: none; }
+.vz-lab { margin: 16px 0 6px; color: var(--vz-muted); font-size: 13px; font-weight: 700; }
+.vz-plus { display: flex; flex-direction: column; align-items: center; }
+.vz-plus::before, .vz-plus::after { content: ""; width: 2px; height: 9px; background: var(--vz-line); }
+.vz-plus button { width: 44px; height: 44px; margin: -6px 0; padding: 0; border: 0; display: grid; place-items: center; background: none; }
+.vz-plus button span { display: grid; place-items: center; }
+.vz-plus button > span { width: 28px; height: 28px; border: 1.5px dashed var(--vz-accent); border-radius: 50%; color: var(--vz-accent); }
+.vz-gap { padding: 10px 0; }
+.vz-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--vz-accent) 7%, var(--vz-card)); }
+.vz-pick > button:not(.vz-btn) { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 10px; border: 1px solid var(--vz-line); border-radius: 14px; background: var(--vz-card); text-align: left; }
+.vz-pick b, .vz-pick .vz-sub { display: block; }
+.vz-cond { padding: 0; gap: 0; }
+.vz-cond button { min-width: 40px; min-height: 42px; padding: 6px 4px 6px 14px; display: flex; align-items: center; gap: 7px; border: 0; background: none; text-align: left; }
+.vz-cond button + button { padding: 0 10px; justify-content: center; color: var(--vz-muted); }
+.vz-todo { color: var(--vz-red); }
+.vz-end { padding: 4px 0; text-align: center; }
+.vz-toast { position: fixed; inset: auto auto calc(28px + var(--safe-area-inset-bottom, 0px)) 50%; transform: translateX(-50%); width: max-content; max-width: min(460px, calc(100vw - 32px)); margin: 0; padding: 12px 18px; border: 0; border-radius: 16px; background: #1f2a30; color: #fff; box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
+.vz-toast:popover-open { display: flex; align-items: center; gap: 10px; }
+.vz-toast.vz-error { background: #8e1f1f; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .vz-dlg[open] { animation: vz-in .26s cubic-bezier(.2, .9, .3, 1); }
+  @keyframes vz-in { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+}
+@media (max-width: 700px) {
+  :host { --vz-px: 14px; }
+  .vz-toast { inset: calc(12px + var(--safe-area-inset-top, 0px)) auto auto 50%; }
+  .vz-grid { gap: 14px; }
+  .vz-dlg:not(.vz-small) { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: var(--safe-area-inset-top, 0px) 0 var(--safe-area-inset-bottom, 0px); }
+  .vz-dh { padding-left: 16px; gap: 10px; }
+  /* Neben Stift, Auge und X muss "Waschmaschine" auf eine Zeile passen */
+  .vz-dh:has(.vz-eyes) { padding: 14px 14px 10px 14px; gap: 8px; }
+  .vz-dh:has(.vz-eyes) h2 { font-size: 17px; }
+  .vz-dh:has(.vz-eyes) .vz-name { gap: 0; }
+  .vz-dh:has(.vz-eyes) .vz-name .vz-ib { margin: 0 -8px 0 -4px; }
+  .vz-tabs { padding: 4px 16px 8px; }
+  .vz-db { --vz-dt: 4px; padding: var(--vz-dt) 16px 16px; }
+  .vz-df { flex-wrap: wrap; padding: 12px 16px; }
+  .vz-df .vz-btn { flex: 1; }
+  .vz-df .vz-left { flex: 1 0 100%; }
+  .vz-cols { grid-template-columns: minmax(0, 1fr); }
+  .vz-cols > div + div > h3:first-child { margin-top: 20px; }
+  .vz-frame { padding: 6px 10px 10px; }
+  .vz-ordering .vz-frame { padding: 5.5px 9.5px 9.5px; }
+  .vz-num input[type="range"] { width: 104px; }
+  .vz-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vz-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vz-filter .vz-search { grid-column: 1 / -1; }
+  .vz-groups { overflow-x: auto; scrollbar-width: none; padding: 2px; }
+  .vz-groups .vz-chips { flex-wrap: nowrap; width: max-content; }
+  .vz-filter .vz-select { width: 100%; max-width: none; font-size: 16px; }
+  .vz-sort { display: block; }
+  .vz-log, .vz-log tbody { display: block; }
+  .vz-log thead, .vz-log td.vz-c-emptied { display: none; }
+  .vz-log tr { display: grid; grid-template: "p e w" auto "f d d" auto / minmax(0, 1fr) auto auto; gap: 2px 12px; padding: 11px 2px; border-top: 1px solid var(--vz-line); }
+  .vz-log td { height: auto; padding: 0; border: 0; }
+  .vz-log td.vz-c-program { grid-area: p; font-size: 15px; font-weight: 600; }
+  .vz-log td.vz-c-energy { grid-area: e; }
+  .vz-log td.vz-c-water { grid-area: w; }
+  .vz-log td:is(.vz-c-finished, .vz-c-duration) { color: var(--vz-muted); font-size: 13px; }
+  .vz-log td.vz-c-finished { grid-area: f; }
+  .vz-log td.vz-c-duration { grid-area: d; }
+  .vz-log td.vz-c-duration::before { content: attr(data-label) " "; }
+  .vz-in { margin-left: 0; padding-left: 8px; }
+  .vz-group .vz-pick { grid-template-columns: minmax(0, 1fr); }
+  .vz-seg button { flex-direction: column; gap: 2px; min-height: 52px; font-size: 12px; }
+  .vz-choose .vz-seg:last-child { gap: 0; }
+  .vz-flow .vz-step[data-step] > .vz-acts, .vz-group > .vz-step > .vz-acts, .vz-flow > .vz-step[data-id] > .vz-acts { width: 100%; justify-content: flex-end; gap: 14px; }
+}
+/* Schmale Kachel neben anderen (Tablet): die Knöpfe rücken neben die Trommel, damit der Name die ganze Zeile hat */
+@media (min-width: 426px) {
+  .vz-tile:has(> .vz-knobs) { container-type: inline-size; }
+  @container (max-width: 345px) {
+    .vz-knobs { flex-wrap: wrap; justify-content: flex-end; row-gap: 14px; position: relative; z-index: 1; pointer-events: none; }
+    .vz-knobs > .vz-tx { flex-basis: calc(100% - 60px); }
+    .vz-knobs > .vz-ib { pointer-events: auto; }
+    .vz-knobs + .vz-ringrow { margin-top: -58px; }
+    .vz-knobs + .vz-ringrow > .vz-info { padding-top: 54px; }
+  }
+}
+/* Schmale Telefone: der Name behält eine Zeile, die Knöpfe rücken etwas zusammen */
+@media (max-width: 425px) { .vz-tile h3 { font-size: 16px; } .vz-tl .vz-ib { margin: 0 -4px; } .vz-tl .vz-ib::before { inset: 3px; } .vz-tl .vz-sym { width: 32px; height: 32px; } }
+@media (max-width: 385px) { .vz-tile h3 { font-size: 15px; } .vz-tl .vz-sym { width: 28px; height: 28px; } }
+@media (max-width: 370px) { .vz-tl .vz-ib { margin: 0 -6px; } .vz-tl .vz-ib::before { inset: 4px; } }
+@media (max-width: 360px) { .vz-ringrow { flex-wrap: wrap; } .vz-pick { grid-template-columns: minmax(0, 1fr); } }
+`;
+
+return { STYLES }; };
+__defs["ui"] = async () => { // Bausteine der Oberfläche: Elemente, Knöpfe, Schalter, Auswahl, Dialog, Hinweis. Texte kommen immer über textContent, nie als HTML.
+const V = new URL("http://x/").search;
+const { ICONS } = await __mod("icons");
+
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === "class") el.className = value;
+    else if (key === "style") el.style.cssText = value;
+    else if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
+    else if (key === "value") el.value = value;
+    else el.setAttribute(key, value === true ? "" : value);
+  }
+  el.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
+  return el;
+}
+
+function icon(name, size = 20) {
+  const box = document.createElement("span");
+  box.className = "vz-i";
+  box.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`; // nur feste Pfade
+  return box;
+}
+
+const button = (label, { iconName, primary, danger, extra, onclick, ...rest } = {}) =>
+  h("button", { type: "button", class: `vz-btn${primary ? " vz-primary" : ""}${danger ? " vz-danger" : ""}${extra ? ` ${extra}` : ""}`, onclick, ...rest }, iconName && icon(iconName, 18), h("span", {}, label));
+
+const iconButton = (name, label, onclick, { danger, extra, ...rest } = {}) =>
+  h("button", { type: "button", class: `vz-ib${danger ? " vz-danger" : ""}${extra ? ` ${extra}` : ""}`, "aria-label": label, title: label, onclick, ...rest }, icon(name));
+
+const badge = (name, color) => h("span", { class: "vz-badge", style: color && `--z:${color}` }, icon(name));
+
+function toggle(label, value, onChange, props = {}) {
+  const el = h("button", { type: "button", role: "switch", class: "vz-tg", "aria-label": label, "aria-checked": String(value), ...props });
+  el.addEventListener("click", () => {
+    const next = el.getAttribute("aria-checked") !== "true";
+    el.setAttribute("aria-checked", String(next));
+    onChange(next);
+  });
+  return el;
+}
+
+// Schalter mit Titel und Erklärung; extra erscheint nur, wenn er an ist
+function toggleRow({ iconName, color, title, text, value, onChange, extra, key }) {
+  if (extra) extra.hidden = !value;
+  const row = h("div", { class: "vz-row" }, badge(iconName, color),
+    toggle(title, value, (next) => { if (extra) extra.hidden = !next; onChange(next); }, { "data-key": key }),
+    h("div", { class: "vz-tx" }, h("b", {}, title), h("span", { class: "vz-sub" }, text)));
+  return extra ? h("div", { class: "vz-block" }, row, h("div", { class: "vz-extra" }, extra)) : row;
+}
+
+// items: [{id, label, iconName, missing}]. Ein Wert, oder mit multi eine Liste
+function chips({ label, items, value, multi, onChange }) {
+  let current = value;
+  const box = h("div", { class: "vz-chips", role: multi ? "group" : "radiogroup", "aria-label": label });
+  const isOn = (id) => (multi ? current.includes(id) : current === id);
+  const paint = () => box.querySelectorAll("button").forEach((el, i) => el.setAttribute(multi ? "aria-pressed" : "aria-checked", String(isOn(items[i].id))));
+  for (const item of items) {
+    box.append(h("button", {
+      type: "button", class: `vz-chip${item.missing ? " vz-missing" : ""}`, role: multi ? undefined : "radio", "data-id": item.id,
+      onclick: () => {
+        current = multi ? (isOn(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]) : item.id;
+        paint();
+        onChange(current);
+      },
+    }, item.iconName && icon(item.iconName, 18), h("span", {}, item.label)));
+  }
+  paint();
+  return box;
+}
+
+// Auswahl aus vielen Einträgen: bis acht alle auf einmal, Gewähltes zuerst. Ab neun mit Suchfeld in einer rollenden Liste, höchstens 60 sichtbar;
+// Gewähltes steigt aus ihr nach oben und bleibt dort stehen, auch beim Suchen und Rollen (Wunsch des Nutzers).
+// groups ergibt Filter unter dem Suchfeld, passend zu group der Einträge; gezeigt werden nur jene, die etwas enthalten.
+function picker(t, { label, items, value, multi, groups = [], onChange }) {
+  const chosen = () => (multi ? value : value ? [value] : []);
+  const all = [...chosen().filter((id) => !items.some((i) => i.id === id)).map((id) => ({ id, name: id, missing: true })), ...items];
+  const nothing = (key) => h("p", { class: "vz-sub" }, t(key));
+  if (!all.length) return nothing("nothingToChoose");
+  const box = (some, changed) => chips({
+    label, multi, value: multi ? value : value ?? "",
+    items: some.map((i) => ({ id: i.id, label: i.missing ? t("missing", { name: i.name }) : i.name, iconName: i.missing ? "alert" : i.iconName, missing: i.missing })),
+    onChange: (next) => { const before = chosen(); value = next; onChange(next); changed?.(before); },
+  });
+  if (all.length < 9) return box([...all].sort((a, b) => chosen().includes(b.id) - chosen().includes(a.id)));
+
+  const top = h("div", { class: "vz-chosen" });
+  const list = h("div", { class: "vz-hits" });
+  const filters = groups.filter((g) => all.some((i) => i.group === g.id));
+  let group = "";
+  let query = "";
+  const draw = () => {
+    const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    const hits = all.filter((i) => (!group || i.group === group) && words.every((w) => `${i.name} ${i.id}`.toLocaleLowerCase().includes(w)));
+    const rest = hits.filter((i) => !chosen().includes(i.id));
+    top.hidden = !chosen().length;
+    top.replaceChildren(box(chosen().map((id) => all.find((i) => i.id === id)), moved));
+    list.replaceChildren(rest.length ? box(rest.slice(0, 60), moved) : hits.length ? "" : nothing("noHits"));
+    if (rest.length > 60) list.append(h("p", { class: "vz-sub" }, t("moreHits", { count: rest.length - 60 })));
+  };
+  const spot = (id) => [...top.querySelectorAll("button"), ...list.querySelectorAll("button")].find((el) => el.dataset.id === id);
+  const moved = (before) => {
+    const id = chosen().find((x) => !before.includes(x)) ?? before.find((x) => !chosen().includes(x));
+    if (id === undefined) return;
+    const from = spot(id).getBoundingClientRect();
+    draw();
+    const el = spot(id);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (!chosen().includes(id) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = el.getBoundingClientRect();
+    el.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2, .9, .3, 1)" });
+  };
+  draw();
+  return h("div", { class: "vz-picker" }, h("label", { class: "vz-search" }, icon("search", 18),
+    h("input", { type: "search", placeholder: t("search"), "aria-label": `${label}: ${t("search")}`, oninput: (e) => { query = e.target.value; list.scrollTop = 0; draw(); } })),
+    filters.length > 1 && h("div", { class: "vz-groups" }, chips({ label: `${label}: ${t("filter")}`, value: "", items: [{ id: "", label: t("filterAll") }, ...filters], onChange: (id) => { group = id; list.scrollTop = 0; draw(); } })), top, list);
+}
+
+// Dauer in Minuten: jede ganze Zahl lässt sich eintippen, die Knöpfe gehen unter 10 in Einerschritten (gleiche Grenzen wie MINUTES in settings.py)
+const minuteStepper = (t, options) => stepper(t, { min: 1, max: 720, step: 5, unit: t("minutes"), ...options });
+
+function stepper(t, { label, value, min, max, step = 1, unit, onChange, key }) {
+  const input = h("input", { type: "number", inputmode: "numeric", min, max, value, "aria-label": label, "data-key": key });
+  const set = (next) => {
+    value = Math.min(max, Math.max(min, Math.round(Number(next)) || min));
+    input.value = value;
+    onChange(value);
+  };
+  input.addEventListener("change", () => set(input.value));
+  return h("div", { class: "vz-stepper" },
+    iconButton("minus", `${label}: ${t("less")}`, () => set(value - (value <= 10 ? 1 : step))), input, h("span", { class: "vz-sub" }, unit), iconButton("plus", `${label}: ${t("more")}`, () => set(value + (value < 10 ? 1 : step))));
+}
+
+const phoneItems = (services) => services.map((id) => {
+  const name = id.replace(/^notify\.(mobile_app_)?/, "").replaceAll("_", " ");
+  return { id, name: name.charAt(0).toUpperCase() + name.slice(1), iconName: id.startsWith("notify.mobile_app_") ? "phone" : "bell" };
+});
+
+const field = (label, control) => h("label", { class: "vz-field" }, h("span", { class: "vz-ch" }, label), control);
+const section = (title, ...content) => h("div", { class: "vz-section" }, h("div", { class: "vz-ch" }, title), ...content);
+
+// Türkontakte und Bewegungsmelder, nach denen eine Erinnerung entfällt
+// Melder und Türen, wie sie der Server für "jemand war da" liefert
+const visitChoice = (t, items) => ({ items: items.map((i) => ({ ...i, iconName: i.kind, group: i.kind })), groups: ["motion", "door"].map((id) => ({ id, label: t(`filter_${id}`), iconName: id })) });
+const visitPicker = (t, items, value, onChange) => section(t("unless"), h("p", { class: "vz-sub vz-why" }, t("unlessText")),
+  picker(t, { label: t("unless"), multi: true, ...visitChoice(t, items), value, onChange }));
+
+// Reiter mit gleitender Marke
+// Reiterleiste mit gleitender Kapsel, gleiche Werte und Gesten wie in Alarmageddon (seg.js): sie steht sofort beim Öffnen, gleitet mit leichtem
+// Nachschwingen, und mit Finger oder Stift lässt sich der gewählte Reiter greifen und ziehen. Die Maus klickt nur.
+const DRAG_MIN = 8;
+function tabs(items, value, onChange) {
+  const pill = h("span", { class: "vz-pill", "aria-hidden": "true" });
+  const box = h("div", { class: "vz-seg", role: "tablist" }, pill);
+  const all = () => [...box.querySelectorAll("[role=tab]")];
+  const selected = () => box.querySelector('[aria-selected="true"]');
+  const move = (x) => { pill.style.transform = `translateX(${x}px)`; };
+  const place = (glide) => {
+    const on = selected();
+    if (!on?.offsetWidth) return;
+    pill.style.transition = glide ? "" : "none";
+    pill.style.width = `${on.offsetWidth}px`;
+    move(on.offsetLeft);
+    if (glide) {
+      pill.classList.add("vz-go");
+      clearTimeout(pill.timer);
+      pill.timer = setTimeout(() => pill.classList.remove("vz-go"), 320);
+    } else {
+      void pill.offsetWidth;
+      pill.style.transition = "";
+    }
+  };
+  for (const item of items) {
+    box.append(h("button", {
+      type: "button", role: "tab", "data-tab": item.id, "aria-selected": String(item.id === value),
+      onclick: (e) => {
+        if (e.currentTarget === selected()) return;
+        all().forEach((el) => el.setAttribute("aria-selected", String(el === e.currentTarget)));
+        place(true);
+        onChange(item.id);
+      },
+      onkeydown: (e) => {
+        const next = { ArrowRight: e.currentTarget.nextElementSibling, ArrowLeft: e.currentTarget.previousElementSibling }[e.key];
+        if (next?.dataset.tab) { next.focus(); next.click(); }
+      },
+    }, item.iconName && icon(item.iconName, 18), h("span", {}, item.label)));
+  }
+
+  let drag = null;
+  let quiet = 0; // der Klick nach dem Ziehen gehört noch zur Geste
+  const near = () => { const at = drag.x + pill.offsetWidth / 2; const mid = (el) => Math.abs(el.offsetLeft + el.offsetWidth / 2 - at); return all().reduce((a, b) => (mid(b) < mid(a) ? b : a)); };
+  const end = (e, pick) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const target = drag.moving && pick ? near() : null;
+    if (drag.moving) quiet = Date.now() + 500;
+    drag = null;
+    all().forEach((el) => el.classList.remove("vz-near"));
+    if (!box.classList.contains("vz-dragging")) return;
+    box.classList.remove("vz-dragging");
+    pill.style.transition = "";
+    void pill.offsetWidth;
+    if (target && target !== selected()) target.click();
+    else place(true);
+  };
+  box.addEventListener("pointerdown", (e) => {
+    quiet = 0;
+    const on = selected();
+    if (e.pointerType === "mouse" || drag || !on?.contains(e.target)) return;
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, off: e.clientX - box.getBoundingClientRect().left - on.offsetLeft, moving: false, x: on.offsetLeft };
+  });
+  box.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const [dx, dy] = [Math.abs(e.clientX - drag.sx), Math.abs(e.clientY - drag.sy)];
+    if (!drag.moving) {
+      if (dy > DRAG_MIN && dy > dx) { drag = null; return; } // senkrecht zuerst ist Rollen
+      if (dx < DRAG_MIN) return;
+      drag.moving = true;
+      box.classList.add("vz-dragging");
+      try { box.setPointerCapture(e.pointerId); } catch { /* nur Komfort */ }
+    }
+    const buttons = all();
+    drag.x = Math.max(buttons[0].offsetLeft, Math.min(buttons.at(-1).offsetLeft, e.clientX - box.getBoundingClientRect().left - drag.off));
+    pill.style.transition = "none";
+    move(drag.x);
+    const under = near();
+    buttons.forEach((el) => el.classList.toggle("vz-near", el === under));
+  });
+  box.addEventListener("pointerup", (e) => end(e, true));
+  box.addEventListener("pointercancel", (e) => end(e, false));
+  box.addEventListener("click", (e) => { if (e.isTrusted && Date.now() < quiet) { e.preventDefault(); e.stopPropagation(); } quiet = 0; }, true);
+  // Nur bei neuer Breite sofort nachstellen; eine laufende Fahrt bleibt
+  let width = 0;
+  new ResizeObserver(() => { if (box.offsetWidth !== width) { width = box.offsetWidth; place(false); } }).observe(box);
+  return box;
+}
+
+// Dialog auf Basis von <dialog>: Fokus, Escape und Hintergrund regelt der Browser. canClose fragt vor dem Schliessen (ungespeicherte Änderungen).
+// look gibt dem Fenster eines Geräts dessen Farbverlauf und Symbol und sagt, wo man ist (lookOf in tiles.js); bar steht fest über dem Inhalt.
+function openDialog(root, t, { title, label = title, look, tools = [], bar, body, footer = [], small, canClose = async () => true, onClose = () => {} }) {
+  const heading = h("h2", {}, title);
+  const content = h("div", { class: "vz-db" }, body);
+  const el = h("dialog", { class: `vz-dlg${small ? " vz-small" : ""}`, "aria-label": label });
+  const symbol = h("span", { class: "vz-sym" });
+  const where = h("span", { class: "vz-where" });
+  let asking = false;
+  const api = {
+    el, content, heading,
+    paintLook: (now) => {
+      el.classList.toggle("vz-hue", !!now);
+      symbol.hidden = !now;
+      if (now) {
+        el.style.setProperty("--c", now.color);
+        symbol.replaceChildren(icon(now.symbol, 22));
+      }
+      where.textContent = now?.where || "";
+    },
+    close: () => { el.close(); el.remove(); onClose(); },
+    ask: async () => {
+      if (asking) return;
+      asking = true;
+      const ok = await canClose();
+      asking = false;
+      if (ok && el.isConnected) api.close();
+    },
+  };
+  el.append(h("header", { class: "vz-dh" }, symbol, h("div", { class: "vz-headtx" }, heading, where), tools, iconButton("close", t("close"), api.ask)), bar || "", content, h("footer", { class: "vz-df" }, footer));
+  if (!footer.length) el.lastChild.remove();
+  api.paintLook(look);
+  el.addEventListener("cancel", (e) => { e.preventDefault(); api.ask(); });
+  // Chromium schliesst beim zweiten Escape ohne cancel: Tastendruck selbst behandeln
+  el.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); api.ask(); } });
+  let pressed = false;
+  el.addEventListener("pointerdown", (e) => { pressed = e.target === el; });
+  el.addEventListener("click", (e) => { if (e.target === el && pressed) api.ask(); });
+  root.append(el);
+  el.showModal();
+  return api;
+}
+
+const confirm = (root, t, { title, text, ok, danger = true }) =>
+  new Promise((resolve) => {
+    let answer = false;
+    const dialog = openDialog(root, t, {
+      title, small: true, body: h("p", {}, text), onClose: () => resolve(answer),
+      footer: [button(t("cancel"), { onclick: () => dialog.close() }), button(ok, { primary: !danger, danger, onclick: () => { answer = true; dialog.close(); } })],
+    });
+  });
+
+let timer;
+function toast(root, text, error = false) {
+  let el = root.querySelector(".vz-toast");
+  if (!el) root.append(el = h("div", { class: "vz-toast", popover: "manual", role: "status" }));
+  el.replaceChildren(icon(error ? "alert" : "check"), h("span", {}, text));
+  el.classList.toggle("vz-error", error);
+  // Neu öffnen: nur so liegt der Hinweis über einem inzwischen geöffneten Dialog
+  if (el.matches(":popover-open")) el.hidePopover();
+  el.showPopover();
+  clearTimeout(timer);
+  timer = setTimeout(() => el.isConnected && el.hidePopover(), error ? 7000 : 3000);
+}
+
+return { h, icon, button, iconButton, badge, toggle, toggleRow, chips, picker, minuteStepper, stepper, phoneItems, field, section, visitChoice, visitPicker, tabs, openDialog, confirm, toast }; };
+__defs["drum"] = async () => { // Grafik einer Maschine als SVG. Enthält nur feste Werte, nie Text des Nutzers. Bewegt wird sie allein über Klassen (styles.js).
+let count = 0;
+
+const HOLES = [[66, 18], [50, 14], [33, 9]].flatMap(([r, n]) =>
+  Array.from({ length: n }, (_x, i) => {
+    const a = (i / n) * 2 * Math.PI;
+    return `<circle cx="${(100 + r * Math.cos(a)).toFixed(1)}" cy="${(100 + r * Math.sin(a)).toFixed(1)}" r="2.6"/>`;
+  })).join("");
+const CLOTHES = [
+  ["#f97362", 92, 150, "M-20 0C-22-14-6-19 4-14 16-18 25-6 19 5 14 17-14 15-20 0Z", 0],
+  ["#60a5fa", 116, 146, "M-17-3C-13-17 8-18 15-8 24 1 12 15-1 13-14 15-21 8-17-3Z", -0.27],
+  ["#fde68a", 102, 158, "M-19 2C-17-11 1-13 10-9 22-6 20 9 8 11-5 14-20 13-19 2Z", -0.52],
+  ["#c4b5fd", 84, 144, "M-14-2C-9-14 11-13 14-2 15 11-6 15-14-2Z", -0.77],
+].map(([color, x, y, path, phase]) =>
+  `<g class="vz-cloth" style="transform-origin:${x}px ${y}px;--p:${phase}"><path d="${path}" transform="translate(${x} ${y})" fill="${color}"/>` +
+  `<path d="M-9-4q8 5 17-1" transform="translate(${x} ${y})" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="2" stroke-linecap="round"/></g>`).join("");
+const WATER = '<g class="vz-water"><path d="M0 128q20-9 40 0t40 0 40 0 40 0 40 0 40 0 40 0V210H0Z" fill="#38bdf8" opacity=".42"/></g>' +
+  [[70, 160], [100, 170], [128, 162]].map(([x, y], i) => `<circle class="vz-bubble" cx="${x}" cy="${y}" r="${3 + i}" fill="#fff" opacity="0" style="animation-delay:${i * 0.8}s"/>`).join("");
+const RACK = (off) => `<g stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" opacity="${off ? 0.35 : 0.9}">${[56, 74, 92, 110, 128, 146].map((x) => `<path d="M${x} 56V92"/>`).join("")}<path d="M44 100H156" stroke-width="3"/></g>` +
+  '<g class="vz-spin" style="transform-origin:100px 130px"><path d="M56 130H144" stroke="#94a3b8" stroke-width="9" stroke-linecap="round"/><circle cx="100" cy="130" r="9" fill="#e2e8f0"/></g>';
+const FAN = (off) => `<g class="vz-spin">${[0, 60, 120, 180, 240, 300].map((a) => `<path d="M100 100C92 80 98 62 114 56 118 74 114 90 100 100Z" fill="#dbe4ea" opacity="${off ? 0.3 : 0.7}" transform="rotate(${a} 100 100)"/>`).join("")}<circle cx="100" cy="100" r="9" fill="#e2e8f0"/></g>`;
+
+// kind: wash | dry | dish | other, off: ausgeschaltet (dunkel und leer)
+function drum(kind, off) {
+  const id = `vz${(count += 1)}`;
+  const square = kind === "dish" || kind === "other";
+  const warm = kind === "dry" || kind === "other";
+  const [light, dark] = off ? ["#3b484f", "#1b252a"] : warm ? ["#8a6a4c", "#3e2c1d"] : ["#6f8894", "#263840"];
+  const defs = `<defs><radialGradient id="${id}b"><stop offset="0" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></radialGradient>` +
+    `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset=".5" stop-color="#aeb9c1"/><stop offset="1" stop-color="#e8edf0"/></linearGradient>` +
+    `<clipPath id="${id}c"><circle cx="100" cy="100" r="78"/></clipPath></defs>`;
+  const body = square
+    ? `<rect x="22" y="22" width="156" height="156" rx="34" fill="url(#${id}r)"/><rect x="31" y="31" width="138" height="138" rx="27" fill="#16242b"/><rect x="36" y="36" width="128" height="128" rx="23" fill="url(#${id}b)"/>${kind === "dish" ? RACK(off) : FAN(off)}`
+    : `<circle cx="100" cy="100" r="97" fill="url(#${id}r)"/><circle cx="100" cy="100" r="82" fill="#16242b"/><g clip-path="url(#${id}c)">` +
+      `<g class="vz-spin"><circle cx="100" cy="100" r="78" fill="url(#${id}b)"/><g fill="#0b1417" opacity=".55">${HOLES}</g>${[0, 120, 240].map((a) => `<path d="M94 26h12l-3 24h-6Z" fill="#dbe4ea" opacity=".75" transform="rotate(${a} 100 100)"/>`).join("")}</g>` +
+      `${off ? "" : CLOTHES}${kind === "wash" && !off ? WATER : ""}</g><path d="M48 66A62 62 0 0 1 92 38" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".4"/>`;
+  return `<svg viewBox="0 0 200 200" aria-hidden="true">${defs}${body}</svg>`;
+}
+
+return { drum }; };
+__defs["tiles"] = async () => { // Kachel einer Maschine: Ring mit Fortschritt um die Trommel (Entscheid "Kachel B"). Wird nur nachgeführt, nie neu gebaut: sonst spränge die Trommel.
+const V = new URL("http://x/").search;
+const [{ h, icon, iconButton, button }, { drum }, { ICONS }, { translate }] = await Promise.all(["ui", "drum", "icons", "strings"].map((name) => __mod(name)));
+
+const RING = 2 * Math.PI * 62;
+const MINUTE = 60000;
+
+// Sprache, Zahlen und Uhrzeiten nach dem Profil des Benutzers in Home Assistant; hass ist eine Funktion, weil es bei jeder Änderung neu ist
+function localContext(hass) {
+  const language = () => hass()?.locale?.language || hass()?.language || "en";
+  return {
+    t: (key, values) => translate(language(), key, values),
+    number: (value) => value.replace(".", (1.5).toLocaleString(language()).charAt(1)),
+    format: () => {
+      const l = hass()?.locale || {};
+      return { locale: { tag: language(), hour12: l.time_format === "12" ? true : l.time_format === "24" ? false : undefined }, timeZone: l.time_zone === "server" ? hass().config?.time_zone : undefined };
+    },
+  };
+}
+
+// Mit always steht das Datum auch bei heute
+function timeText(ctx, value, always = false) {
+  const { locale, timeZone } = ctx.format();
+  const date = new Date(value);
+  const clock = date.toLocaleTimeString(locale.tag, { hour: "2-digit", minute: "2-digit", hour12: locale.hour12, timeZone });
+  const day = (d) => d.toLocaleDateString("sv", { timeZone });
+  if (!always && day(date) === day(new Date())) return clock;
+  return `${date.toLocaleDateString(locale.tag, { day: "numeric", month: "short", timeZone })}, ${clock}`;
+}
+
+// Gewähltes Symbol, sonst das der Art; gleich wie in den Meldungen (notifier.py)
+const symbolOf = (options, kind) => (options.symbol in ICONS ? options.symbol : kind);
+
+// Aussehen des Fensters eines Geräts (openDialog): seine Farbe, sein Symbol und "Fenster · Bereich"
+const lookOf = (device, name, options = device?.options, kind = device?.kind) => device && { color: options.color, symbol: symbolOf(options, kind), where: [name, device.area].filter(Boolean).join(" · ") };
+
+// Was die Kachel zeigt, aus dem Stand des Servers und den (evtl. ungespeicherten) Optionen
+function view(ctx, device, options) {
+  const { t } = ctx;
+  const now = Date.now();
+  const start = device.start ? Date.parse(device.start) : null;
+  const end = device.end ? Date.parse(device.end) : null;
+  const usage = [device.energy && `${ctx.number(device.energy)} kWh`, device.water && `${ctx.number(device.water)} l`].filter(Boolean).join(" · ");
+  const out = { mode: "off", percent: 0, state: t(device.reachable ? "idle" : "unreachable"), big: "–", small: "", when: "", program: "", usage: options.show_usage ? usage : "", done: false };
+  if (device.phase === "running") {
+    const minutes = end ? Math.ceil((end - now) / MINUTE) : null;
+    out.mode = "run";
+    if (device.reachable) out.state = t("running");
+    out.program = device.program || "";
+    if (minutes > 0) {
+      out.big = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+      out.small = t("hours");
+      if (options.show_end) out.when = t("doneAt", { time: timeText(ctx, end) });
+      if (start && end > start) out.percent = Math.min(100, Math.max(1, ((now - start) / (end - start)) * 100));
+    } else {
+      out.big = t(end ? "soonDone" : "runningBig");
+      out.percent = end ? 100 : 0;
+    }
+  } else if (device.phase === "crease" || device.phase === "done") {
+    out.mode = device.phase === "crease" ? "crease" : "done";
+    out.state = t(device.phase === "crease" ? "crease" : "finished");
+    out.big = t("finished");
+    out.percent = 100;
+    out.program = device.program || "";
+    if (device.finished) out.when = t("since", { time: timeText(ctx, device.finished) });
+    out.done = true;
+  } else if (device.last_finished) {
+    out.program = [t("last", { program: device.last_program || "" }), timeText(ctx, device.last_finished)].join(" · ");
+  }
+  return out;
+}
+
+// preview: Vorschau in den Einstellungen. panel: mit den Knöpfen des Panels, auf einer Dashboard-Karte ohne. readonly: nur das Protokoll
+function createTile(ctx, { preview = false, panel = !preview, readonly = false, onSettings, onDevice, onLog, onAcknowledge, onGrab, onKey } = {}) {
+  const { t } = ctx;
+  const p = Object.fromEntries(["title", "place", "stateText", "bigText", "smallText", "when", "program", "usage", "notice"].map((name) => [name, h("span")]));
+  p.title = h("h3");
+  p.symbol = h("span", { class: "vz-sym" });
+  p.drum = h("div", { class: "vz-drum" });
+  p.ring = h("div", { class: "vz-ring" });
+  p.ring.innerHTML = `<svg viewBox="0 0 136 136" aria-hidden="true"><circle class="vz-track" cx="68" cy="68" r="62"/><circle class="vz-arc" cx="68" cy="68" r="62" transform="rotate(-90 68 68)"/></svg>`;
+  p.ring.append(p.drum);
+  for (const name of ["place", "when", "program", "usage"]) p[name].className = "vz-sub";
+  p.notice.className = "vz-notice";
+  const ack = !preview && !readonly && button(t("unloaded"), { iconName: "check", onclick: (e) => onAcknowledge(e.currentTarget) });
+  const edit = panel && !readonly;
+  const gear = edit && iconButton("cog", "", () => onSettings());
+  const log = panel && iconButton("history", "", (e) => onLog(e.currentTarget));
+  const tune = edit && iconButton("tune", "", () => onDevice());
+  const grip = edit && iconButton("drag", "", null, { extra: "vz-move", onpointerdown: (e) => onGrab(e, el), onkeydown: (e) => onKey(e, el) });
+  const el = h("article", { class: "vz-tile" },
+    h("div", { class: `vz-tl${edit ? " vz-knobs" : ""}` }, p.symbol, h("div", { class: "vz-tx" }, p.title, p.place), log, tune, gear, grip),
+    h("div", { class: "vz-ringrow" }, p.ring, h("div", { class: "vz-info" }, h("span", { class: "vz-state" }, h("i"), p.stateText), h("div", { class: "vz-big" }, p.bigText, p.smallText), p.when, p.program, p.usage)),
+    p.notice, ack);
+  p.smallText.className = "vz-small-unit";
+  const text = (node, value) => {
+    if (node.textContent !== value) node.textContent = value;
+    node.hidden = !value;
+  };
+  let key;
+  let symbol;
+  return {
+    el,
+    update(device, options = device.options, kind = device.kind) {
+      const v = view(ctx, device, options);
+      el.className = `vz-tile vz-${v.mode}${kind === "dry" || kind === "other" ? " vz-warm" : ""}${options.animation ? "" : " vz-still"}${options.paused ? " vz-paused" : ""}`;
+      el.style.setProperty("--c", options.color);
+      const next = `${kind}:${v.mode === "off"}`;
+      if (next !== key) p.drum.innerHTML = drum(kind, v.mode === "off");
+      key = next;
+      if (symbolOf(options, kind) !== symbol) p.symbol.replaceChildren(icon(symbol = symbolOf(options, kind), 22));
+      el.querySelector(".vz-arc").style.strokeDasharray = `${(RING * v.percent) / 100} ${RING}`;
+      el.querySelector(".vz-arc").style.opacity = v.percent ? 1 : 0;
+      text(p.title, device.name);
+      text(p.place, [preview && device.area, options.paused && t("paused")].filter(Boolean).join(" · "));
+      text(p.stateText, v.state);
+      text(p.bigText, v.big);
+      text(p.smallText, v.small);
+      text(p.when, v.when);
+      text(p.program, v.program);
+      text(p.usage, v.usage);
+      // Hinweis der Maschine, etwa "Bitte Glanzmittel nachfüllen"
+      const notice = v.mode !== "crease" && device.status ? device.status : "";
+      p.notice.replaceChildren(...(notice ? [icon("alert", 18), h("span", {}, notice)] : []));
+      p.notice.hidden = !notice;
+      if (ack) ack.hidden = !v.done;
+      if (log) {
+        log.setAttribute("aria-label", t("logOf", { name: device.name }));
+        log.title = t("log");
+      }
+      if (edit) {
+        gear.setAttribute("aria-label", t("settingsOf", { name: device.name }));
+        gear.title = t("settings");
+        tune.setAttribute("aria-label", t("deviceOf", { name: device.name }));
+        tune.title = t("device");
+        grip.setAttribute("aria-label", t("moveOf", { name: device.name }));
+        grip.title = t("moveHint");
+      }
+    },
+  };
+}
+
+return { localContext, timeText, symbolOf, lookOf, view, createTile }; };
+__defs["order"] = async () => { // Kacheln innerhalb ihres Bereichs und Details der Meldung ordnen: mit Finger, Maus oder Pfeiltasten am Griff.
+// Umgehängt werden nur die anderen Kacheln: die gezogene verlöre sonst den Finger und den Fokus.
+const EDGE = 70;
+
+function sorter(scroller, onDrop) {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let active = null;
+  const index = (el) => [...el.parentElement.children].indexOf(el);
+
+  function place(el, to) {
+    const grid = el.parentElement;
+    const all = [...grid.children];
+    const from = all.indexOf(el);
+    if (to === from || to < 0 || to >= all.length) return false;
+    const old = new Map(all.map((tile) => [tile, tile.getBoundingClientRect()]));
+    const after = el.nextSibling;
+    for (const tile of to > from ? all.slice(from + 1, to + 1) : all.slice(to, from)) grid.insertBefore(tile, to > from ? el : after);
+    if (!calm.matches) {
+      for (const tile of all) {
+        if (tile === el && active) continue;
+        const [a, b] = [old.get(tile), tile.getBoundingClientRect()];
+        if (a.x !== b.x || a.y !== b.y) tile.animate([{ transform: `translate(${a.x - b.x}px, ${a.y - b.y}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.2, .9, .3, 1)" });
+      }
+    }
+    return true;
+  }
+
+  function draw() {
+    const { el, grid, point, start } = active;
+    // Lage ohne Verschiebung: offsetLeft und offsetTop ändern sich durch transform nicht
+    const box = grid.getBoundingClientRect();
+    const [x, y] = [point.x - box.x - start.dx, point.y - box.y - start.dy];
+    const middle = { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 };
+    const from = index(el);
+    const hit = [...grid.children].findIndex((tile) => tile !== el && middle.x >= tile.offsetLeft && middle.x <= tile.offsetLeft + tile.offsetWidth && middle.y >= tile.offsetTop && middle.y <= tile.offsetTop + tile.offsetHeight);
+    if (hit >= 0) {
+      // Erst ab der Mitte tauschen: bei ungleich hohen Kacheln spränge es sonst hin und her
+      const tile = grid.children[hit];
+      const past = tile.offsetTop === el.offsetTop ? middle.x - tile.offsetLeft - tile.offsetWidth / 2 : middle.y - tile.offsetTop - tile.offsetHeight / 2;
+      if (hit > from ? past > 0 : past < 0) place(el, hit);
+    }
+    el.style.transform = `translate(${x - el.offsetLeft}px, ${y - el.offsetTop}px)${calm.matches ? "" : " rotate(-1deg)"}`;
+    for (const [name, value] of [["left", el.offsetLeft], ["top", el.offsetTop], ["width", el.offsetWidth], ["height", el.offsetHeight]]) grid.style.setProperty(`--h-${name}`, `${value}px`);
+  }
+
+  function scroll() {
+    if (!active) return;
+    const box = scroller.getBoundingClientRect();
+    const { y } = active.point;
+    const speed = y < box.top + EDGE ? y - box.top - EDGE : y > box.bottom - EDGE ? y - box.bottom + EDGE : 0;
+    const top = scroller.scrollTop;
+    if (speed) scroller.scrollTop += Math.max(-14, Math.min(14, speed / 5));
+    if (scroller.scrollTop !== top) draw();
+    active.frame = requestAnimationFrame(scroll);
+  }
+
+  function end(cancel) {
+    if (!active) return;
+    const { el, grid, first, frame, stop } = active;
+    cancelAnimationFrame(frame);
+    stop();
+    if (cancel) place(el, first);
+    const from = el.style.transform;
+    active = null;
+    el.style.transform = "";
+    grid.classList.remove("vz-sorting");
+    const finish = () => el.classList.remove("vz-lift");
+    if (calm.matches || cancel) finish();
+    else el.animate([{ transform: from }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.2, .9, .3, 1)" }).finished.then(finish, finish);
+    if (!cancel && index(el) !== first) onDrop([...grid.children]);
+  }
+
+  return {
+    get dragging() { return !!active; },
+    cancel: () => end(true),
+    grab(event, el) {
+      if (event.button || active) return;
+      event.preventDefault();
+      const grip = event.currentTarget;
+      const rect = el.getBoundingClientRect();
+      const move = (e) => { active.point = { x: e.clientX, y: e.clientY }; draw(); };
+      const drop = () => end(false);
+      const cancel = () => end(true);
+      const escape = (e) => {
+        if (e.key !== "Escape") return;
+        // In einem Fenster bricht Escape nur das Ziehen ab
+        e.preventDefault();
+        e.stopPropagation();
+        end(true);
+      };
+      grip.focus({ preventScroll: true });
+      grip.setPointerCapture(event.pointerId);
+      const events = [["pointermove", move], ["pointerup", drop], ["pointercancel", cancel], ["keydown", escape]];
+      for (const [name, fn] of events) grip.addEventListener(name, fn);
+      active = {
+        el, grid: el.parentElement, first: index(el), point: { x: event.clientX, y: event.clientY }, start: { dx: event.clientX - rect.x, dy: event.clientY - rect.y },
+        stop: () => { for (const [name, fn] of events) grip.removeEventListener(name, fn); },
+      };
+      el.classList.add("vz-lift");
+      active.grid.classList.add("vz-sorting");
+      draw();
+      active.frame = requestAnimationFrame(scroll);
+    },
+    key(event, el) {
+      const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+      if (!step || active) return;
+      event.preventDefault();
+      if (place(el, index(el) + step)) {
+        el.scrollIntoView({ block: "nearest" });
+        onDrop([...el.parentElement.children]);
+      }
+    },
+  };
+}
+
+return { sorter }; };
+// Der Schritt "Pushmeldung" einer Routine mit den echten Bausteinen des Panels, dazu das neue Popup "Inhalt der Meldung" in drei Varianten
+const [{ STYLES }, { ICONS }, ui, tiles, { sorter }] = await Promise.all(["styles", "icons", "ui", "tiles", "order"].map((n) => __mod(n)));
+ICONS.enter = "M19,7V11H5.83L9.41,7.41L8,6L2,12L8,18L9.41,16.58L5.83,13H21V7H19Z"; ICONS.text = "M18.5,4L19.66,8.35L18.7,8.61C18.25,7.74 17.79,6.87 17.26,6.43C16.73,6 16.11,6 15.5,6H13V16.5C13,17 13,17.5 13.33,17.75C13.67,18 14.33,18 15,18V19H9V18C9.67,18 10.33,18 10.67,17.75C11,17.5 11,17 11,16.5V6H8.5C7.89,6 7.27,6 6.74,6.43C6.21,6.87 5.75,7.74 5.3,8.61L4.34,8.35L5.5,4H18.5Z";
+const { h, icon, button, iconButton, badge, toggle, toggleRow, chips, picker, section, tabs, openDialog } = ui;
+const q = new URLSearchParams(location.search + location.hash.replace("#", "&"));
+const dark = q.has("dark") || (!q.has("light") && matchMedia("(prefers-color-scheme: dark)").matches);
+document.documentElement.classList.toggle("dark", dark);
+customElements.define("vz-mock", class extends HTMLElement {});
+const root = document.body.appendChild(document.createElement("vz-mock")).attachShadow({ mode: "open" });
+const css = document.createElement("style");
+css.textContent = `${STYLES}
+.b-top { padding: 0 22px 10px; } .b-top .vz-note { max-width: none; margin: 0; background: color-mix(in srgb, var(--vz-text) 9%, var(--vz-card)); } .b-top .vz-tx { flex: 1; min-width: 0; } .b-top .vz-tx > span { white-space: pre-line; line-height: 1.4; } .b-top small { color: var(--vz-muted); font-size: 12.5px; flex: none; }
+.b-card .vz-note { max-width: none; margin: 0 0 10px; } .b-card .vz-tx > span { white-space: pre-line; line-height: 1.4; }
+.b-edit { min-height: 116px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 14px; background: var(--vz-card); font-size: 16px; line-height: 2.05; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; -webkit-user-select: text; user-select: text; }
+.b-edit:focus { border-color: var(--vz-accent); box-shadow: 0 0 0 1px var(--vz-accent); }
+.b-tok { display: inline-flex; align-items: center; gap: 5px; margin: 0 1px; padding: 0 10px 0 8px; height: 30px; line-height: 30px; vertical-align: middle; border-radius: 10px; background: color-mix(in srgb, var(--k) 20%, var(--vz-card)); color: color-mix(in srgb, var(--k) 62%, var(--vz-text)); font-weight: 600; font-size: 14.5px; cursor: pointer; white-space: nowrap; -webkit-user-select: none; user-select: none; }
+.b-tok.b-on { box-shadow: 0 0 0 2px var(--k); } .b-tok.b-gone { opacity: .55; text-decoration: line-through; }
+.b-pal { display: grid; gap: 12px; } .b-pal > div > small { display: block; margin: 0 0 6px 2px; color: var(--vz-muted); font-size: 13px; }
+.b-pal .vz-chip { border-color: color-mix(in srgb, var(--k) 40%, var(--vz-line)); } .b-pal .vz-chip svg { color: color-mix(in srgb, var(--k) 75%, var(--vz-text)); }
+.b-opt { margin-top: 10px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--k) 10%, var(--vz-card)); } .b-opt > div:first-child { display: flex; align-items: center; gap: 10px; } .b-opt > div:first-child > .vz-tx { flex: 1; } .b-opt .vz-chips { margin-top: 10px; }
+.b-row { flex-wrap: wrap; } .b-row > .vz-input { flex: 1; min-width: 0; width: auto; } .b-row > .vz-chips { flex-basis: 100%; padding: 2px 0 6px 38px; } .b-row .vz-badge { width: 36px; height: 36px; }
+.b-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 22px 10px; padding: 8px 12px; border: 1px dashed var(--vz-muted); border-radius: 14px; font-size: 13px; color: var(--vz-muted); } .b-bar .vz-chip { min-height: 44px; font-size: 14px; }
+.b-sec { margin-top: 20px; } .b-sec:first-child { margin-top: 4px; } .b-sec > .vz-sub { margin: 0 0 8px; }
+@media (max-width: 760px) { .b-top { padding: 0 16px 10px; } .b-bar { margin: 0 14px 10px; } .b-row > .vz-chips { padding-left: 0; } }`;
+root.append(css);
+const local = tiles.localContext(() => ({ language: "de-CH", locale: { language: "de", time_format: "24" } }));
+const t = local.t;
+const LOOK = { color: "#0d9488", symbol: "wash" };
+
+// Erfundene Werte
+const OTHERS = [{ id: "t", name: "Tumbler", line: "Tumbler: noch 0:23 Std. (20:35)" }, { id: "g", name: "Geschirrspüler", line: "Geschirrspüler: noch 1:05 Std. (21:17)" }];
+const B = {
+  done: ["Fertig-Satz", "check", "#0d9488", "Die Wäsche ist fertig."], name: ["Gerät", "wash", "#0d9488", "Waschmaschine"], program: ["Programm", "tune", "#0d9488", "40°C Buntwäsche"],
+  duration: ["Dauer", "timer", "#6366f1", "1:52 Std."], time: ["Uhrzeit des Endes", "clock", "#6366f1", "20:12 Uhr"], since: ["Fertig seit", "history", "#6366f1", "15 Min."],
+  energy: ["Strom", "bolt", "#d97706", "0,6 kWh"], water: ["Wasser", "water", "#2563eb", "89 l"], others: ["Restlaufzeit anderer Geräte", "sync", "#a855f7", null],
+};
+const GROUPS = [["Gerät", ["done", "name", "program"]], ["Zeit", ["duration", "time", "since"]], ["Verbrauch", ["energy", "water"]], ["Andere Geräte", ["others"]]];
+const k = (key, x = {}) => ({ key, ...x }), all = () => ["*"];
+const AUTO = () => [k("done"), " ", k("program"), ", ", k("energy"), ", ", k("water"), ".\n", k("others", { devices: all() })];
+let parts = q.has("demo") ? ["Bitte ausräumen! ", k("program"), " lief ", k("duration"), " und brauchte ", k("energy"), ".\n", k("others", { devices: all() })] : AUTO();
+let own = q.has("demo"), missing = false, variant = q.get("v") || "a";
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const value = (p) => (p.key === "others" ? (missing ? "" : OTHERS.filter((o) => p.devices.includes("*") || p.devices.includes(o.id)).map((o) => o.line).join("\n")) : missing && ["program", "duration", "since"].includes(p.key) ? "" : B[p.key][3]);
+// Was fehlt, fällt weg, samt übrigem Komma, doppeltem Abstand und leerer Zeile
+const say = (list) => list.map((p) => (typeof p === "string" ? p : value(p) || "\0")).join("").split("\n").map((line) => line.replace(/\0\s*[,;]\s*/g, "\0").replace(/[,;]\s*\0/g, "").replace(/\0/g, "").replace(/[ \u00a0]+/g, " ").replace(/ +([.,;:!?])/g, "$1").replace(/([.!?])\.(?!\.)/g, "$1").trim()).filter((line) => /[^\s.,;:]/.test(line)).join("\n");
+const note = (small) => {
+  const said = h("span");
+  const el = h("div", { class: "vz-note", role: "status", "aria-label": "Vorschau" }, h("span", { class: "vz-noteicon", style: `--c:${LOOK.color}` }, icon("wash", 22)), h("div", { class: "vz-tx" }, h("b", {}, "Waschmaschine"), said), small && h("small", {}, "jetzt"));
+  return { el, show: (list) => { said.textContent = say(list) || "Ohne Inhalt: es gilt die Automatik"; } };
+};
+const badgeOf = (key) => badge(B[key][1], B[key][2]);
+const devicesPart = (p, changed) => chips({ label: "Welche Geräte", multi: true, value: p.devices.includes("*") ? OTHERS.map((o) => o.id) : p.devices, items: OTHERS.map((o) => ({ id: o.id, label: o.name })), onChange: (v) => { p.devices = v.length === OTHERS.length ? all() : v; changed(); } });
+
+function openContent(done) {
+  let draft = structuredClone(parts), dialog;
+  const preview = note(true);
+  const body = h("div");
+  const reset = button("Automatik", { iconName: "sync", extra: "vz-left", onclick: () => { draft = AUTO(); draw(); } });
+  const changed = () => { preview.show(draft); reset.disabled = same(draft, AUTO()); };
+  const palette = (add, extra = []) => h("div", { class: "b-pal" }, GROUPS.map(([name, keys]) => h("div", {}, h("small", {}, name), h("div", { class: "vz-chips" }, keys.map((key) => h("button", { type: "button", class: "vz-chip", "data-add": key, style: `--k:${B[key][2]}`, onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault(), onclick: () => add(key) }, icon("plus", 16), h("span", {}, B[key][0])))))), extra);
+
+  const VARIANTS = {
+    // A: ein Textfeld, Bausteine stehen mitten im Text
+    a: () => {
+      const options = h("div");
+      const token = (p) => h("span", { class: "b-tok", contenteditable: "false", "data-k": p.key, "data-d": p.devices?.join() || "", style: `--k:${B[p.key][2]}` }, icon(B[p.key][1], 16), h("span", {}, B[p.key][0]));
+      const field = h("div", { class: "b-edit", contenteditable: "true", role: "textbox", "aria-multiline": "true", "aria-label": "Text der Meldung", spellcheck: "true" });
+      const read = () => {
+        const out = []; const put = (s) => { if (typeof out.at(-1) === "string") out[out.length - 1] += s; else out.push(s); };
+        const walk = (node) => { for (const n of node.childNodes) {
+          if (n.nodeType === 3) put(n.data.replace(/\u00a0/g, " ")); else if (n.nodeName === "BR") { if (n.nextSibling || n.parentNode !== field) put("\n"); }
+          else if (n.dataset?.k) out.push(k(n.dataset.k, n.dataset.d ? { devices: n.dataset.d.split(",") } : {})); else { if (n.nodeName === "DIV" && out.length) put("\n"); walk(n); }
+        } };
+        walk(field); return out.filter((p) => p !== "");
+      };
+      const store = () => { draft = read(); changed(); };
+      const choose = (el) => {
+        field.querySelectorAll(".b-on").forEach((x) => x.classList.remove("b-on")); options.replaceChildren(); if (!el) return;
+        el.classList.add("b-on"); const key = el.dataset.k, p = { devices: el.dataset.d.split(",") };
+        options.append(h("div", { class: "b-opt", style: `--k:${B[key][2]}` }, h("div", {}, badgeOf(key), h("div", { class: "vz-tx" }, h("b", {}, B[key][0]), h("span", { class: "vz-sub" }, key === "others" ? "Läuft keines, fällt die Zeile weg" : `Zum Beispiel ${B[key][3]}`)), iconButton("trash", "Baustein entfernen", () => { el.remove(); choose(null); store(); }, { danger: true })), key === "others" && devicesPart(p, () => { el.dataset.d = p.devices.join(); store(); })));
+      };
+      field.append(...draft.map((p) => (typeof p === "string" ? document.createTextNode(p) : token(p))));
+      field.addEventListener("input", () => { choose(null); store(); });
+      field.addEventListener("click", (e) => choose(e.target.closest?.(".b-tok")));
+            field.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); });
+      // Wo der Cursor zuletzt stand: im Shadow DOM kennt ihn Safari nur über getComposedRanges. Der Baustein landet dort, sonst am Ende
+      const spot = () => {
+        const sel = root.getSelection?.() || getSelection(); let r = null;
+        try { r = sel.getComposedRanges ? sel.getComposedRanges({ shadowRoots: [root] })[0] : null; } catch { try { [r] = sel.getComposedRanges(root); } catch { /* älterer Browser */ } }
+        r ||= sel.rangeCount ? sel.getRangeAt(0) : null;
+        return r && field.contains(r.startContainer) ? [r.startContainer, r.startOffset] : null;
+      };
+      let last = null;
+      const keep = () => { last = spot() || last; };
+      for (const type of ["keyup", "pointerup", "input", "click"]) field.addEventListener(type, () => { keep(); setTimeout(keep); });
+      const add = (key) => {
+        const at = (root.activeElement === field && spot()) || last; const el = token(k(key, key === "others" ? { devices: all() } : {}));
+        const range = document.createRange();
+        if (at && field.contains(at[0])) range.setStart(...at); else { range.selectNodeContents(field); range.collapse(false); }
+        const gap = document.createTextNode(" "); range.insertNode(gap); range.insertNode(el);
+        const before = el.previousSibling; if (before && !/[\s(]$/.test(before.data ?? (before.nodeName === "BR" ? " " : "x"))) el.before(" ");
+        const sel = root.getSelection?.() || getSelection(); last = [gap, 1];
+        if (root.activeElement === field) sel.setBaseAndExtent(gap, 1, gap, 1);
+        choose(null); store();
+      };
+      return [h("div", { class: "b-sec" }, h("div", { class: "vz-label" }, "Text der Meldung"), h("p", { class: "vz-sub" }, "Frei schreiben. Ein Baustein landet am Cursor, antippen zeigt seine Optionen."), field, options), h("div", { class: "b-sec" }, h("div", { class: "vz-label" }, "Bausteine"), palette(add))];
+    },
+    // B: eine Liste, jeder Text und jeder Baustein ist eine Zeile
+    b: () => {
+      const list = h("div", { class: "vz-details" });
+      const items = new Map();
+      const store = () => { draft = [...list.children].map((el) => items.get(el)).filter(Boolean).flatMap((p, i) => [i ? (p.key === "others" ? "\n" : " ") : "", p.text ?? p]).filter((p) => p !== ""); changed(); };
+      let sort; const sorting = () => (sort ??= sorter(dialog.content, store));
+      const line = (p) => {
+        const isText = p.text !== undefined; const name = isText ? "Eigener Text" : B[p.key][0];
+        const el = h("div", { class: "vz-detail b-row", "data-id": p.key || "text" }, h("button", { type: "button", class: "vz-grip", "aria-label": `${name} verschieben`, onpointerdown: (e) => sorting().grab(e, el), onkeydown: (e) => sorting().key(e, el) }, icon("drag", 22)),
+          isText ? h("input", { class: "vz-input", value: p.text, "aria-label": name, placeholder: "Eigener Text", oninput: (e) => { p.text = e.target.value; store(); } }) : [badgeOf(p.key), h("div", { class: "vz-tx" }, h("b", {}, name), h("span", { class: "vz-sub" }, p.key === "others" ? "Läuft keines, fällt die Zeile weg" : B[p.key][3]))],
+          iconButton("trash", `${name} entfernen`, () => { el.remove(); store(); }, { danger: true }), p.key === "others" && devicesPart(p, store));
+        items.set(el, p); return el;
+      };
+      list.append(...draft.map((p) => (typeof p === "string" ? (/[^\s,.]/.test(p) ? line({ text: p.trim() }) : null) : line(p))).filter(Boolean));
+      const add = (p) => { const el = line(p); list.append(el); store(); el.scrollIntoView({ block: "nearest", behavior: "smooth" }); if (p.text !== undefined) el.querySelector("input").focus(); };
+      return [h("div", { class: "b-sec" }, h("div", { class: "vz-label" }, "Inhalt"), h("p", { class: "vz-sub" }, "Von oben nach unten gelesen. Ziehen ändert die Reihenfolge."), list), h("div", { class: "b-sec" }, h("div", { class: "vz-label" }, "Hinzufügen"), palette((key) => add(k(key, key === "others" ? { devices: all() } : {})), h("div", {}, h("div", { class: "vz-chips" }, button("Eigener Text", { iconName: "text", onclick: () => add({ text: "" }) })))))];
+    },
+    // C: wie heute im Reiter "Meldungen", dazu ein eigener Satz am Anfang
+    c: () => {
+      const keys = ["program", "duration", "time", "energy", "water"]; const used = draft.filter((p) => p.key).map((p) => p.key);
+      const lead = h("input", { class: "vz-input", placeholder: "Automatisch: Die Wäsche ist fertig.", value: used.includes("done") ? "" : (typeof draft[0] === "string" ? draft[0].trim() : ""), oninput: () => store() });
+      const other = { devices: draft.find((p) => p.key === "others")?.devices || all() }; let with_ = used.includes("others");
+      const list = h("div", { class: "vz-details" });
+      const store = () => {
+        const on = [...list.children].filter((el) => !el.classList.contains("vz-off")).map((el) => k(el.dataset.id));
+        draft = [lead.value ? lead.value : k("done"), on.length ? " " : "", ...on.flatMap((p, i) => (i ? [", ", p] : [p])), on.length ? "." : "", ...(with_ ? ["\n", k("others", other)] : [])].filter((p) => p !== ""); changed();
+      };
+      let sort; const sorting = () => (sort ??= sorter(dialog.content, store));
+      list.append(...[...new Set([...used.filter((x) => keys.includes(x)), ...keys])].map((id) => { const on = used.includes(id); const el = h("div", { class: `vz-detail${on ? "" : " vz-off"}`, "data-id": id }, h("button", { type: "button", class: "vz-grip", "aria-label": `${B[id][0]} verschieben`, onpointerdown: (e) => sorting().grab(e, el), onkeydown: (e) => sorting().key(e, el) }, icon("drag", 22)), h("div", { class: "vz-tx" }, h("b", {}, B[id][0]), h("span", { class: "vz-sub" }, B[id][3])), toggle(B[id][0], on, (v) => { el.classList.toggle("vz-off", !v); store(); })); return el; }));
+      queueMicrotask(store);
+      return [h("div", { class: "b-sec" }, h("div", { class: "vz-label" }, "Eigener Text am Anfang"), lead), h("div", { class: "b-sec" }, h("div", { class: "vz-label" }, "Danach"), list), h("div", { class: "b-sec" }, toggleRow({ iconName: "sync", color: "#a855f7", title: "Restlaufzeit anderer Geräte", text: "Läuft keines, fällt die Zeile weg", value: with_, key: "others", onChange: (v) => { with_ = v; store(); }, extra: devicesPart(other, () => store()) }))];
+    },
+  };
+  const draw = () => { body.replaceChildren(...VARIANTS[variant]()); changed(); };
+  const bar = q.has("shot") ? null : h("div", { class: "b-bar" }, h("span", {}, "Nur im Mockup:"), chips({ label: "Variante", value: variant, items: ["a", "b", "c"].map((id) => ({ id, label: id.toUpperCase() })), onChange: (v) => { variant = v; draw(); } }), chips({ label: "Werte", multi: true, value: missing ? ["x"] : [], items: [{ id: "x", label: "Ohne Werte" }], onChange: (v) => { missing = v.length > 0; changed(); } }));
+  draw();
+  dialog = openDialog(root, t, {
+    title: "Inhalt der Meldung", look: { ...LOOK, where: "Pushmeldung · Waschmaschine Ende" }, bar: h("div", {}, bar, h("div", { class: "b-top" }, preview.el)), body,
+    footer: [reset, button("Abbrechen", { iconName: "close", onclick: () => dialog.close() }), button("Übernehmen", { iconName: "check", primary: true, onclick: () => { own = !same(draft, AUTO()) && !!say(draft); parts = own ? draft : AUTO(); dialog.close(); done(); } })],
+  });
+  window.__say = () => say(draft);
+}
+
+const now = note();
+const how = h("p", { class: "vz-sub", style: "margin:0 0 8px" });
+const paint = () => { now.show(parts); how.textContent = own ? "Eigener Inhalt, nur für diesen Schritt" : "Automatisch, wie im Reiter \"Meldungen\" eingestellt"; };
+paint();
+const phones = [{ id: "g", name: "Familie", iconName: "bell" }, { id: "b", name: "Ben", iconName: "phone" }, { id: "a", name: "Anna", iconName: "phone" }];
+const step = h("div", { class: "vz-step vz-open", style: "border-color:#2563eb" },
+  h("div", { style: "display:flex;align-items:center;gap:12px;width:100%" }, icon("drag", 22), badge("bell", "#2563eb"), h("div", { class: "vz-tx" }, h("b", {}, "Pushmeldung"), h("span", { class: "vz-sub" }, "Familie"))),
+  h("div", { class: "vz-form", style: "width:100%" }, section("Empfänger", picker(t, { label: "Empfänger", multi: true, items: phones, value: ["g"], onChange: () => {} })),
+    h("div", { class: "b-sec b-card" }, h("div", { class: "vz-label" }, "Inhalt"), how, now.el, button("Inhalt bearbeiten", { iconName: "pen", "data-key": "content", onclick: () => openContent(paint) })),
+    toggleRow({ iconName: "clock", color: "#6366f1", title: t("hoursTitle"), text: t("hoursText"), value: false, onChange: () => {} }),
+    h("div", { class: "vz-actions" }, button("Fertig", { iconName: "check" }))));
+step.style.flexWrap = "wrap";
+openDialog(root, t, { title: "Waschmaschine Ende", look: { ...LOOK, where: "Routine · Waschmaschine" }, body: h("div", { class: "vz-flow" }, step), footer: [button("Ablauf testen", { iconName: "play", extra: "vz-left" }), button("Abbrechen", { iconName: "close" }), button("Speichern", { iconName: "check", primary: true })], canClose: async () => false });
+root.activeElement?.blur();
+if (q.has("open")) { openContent(paint); root.activeElement?.blur(); }
+window.__root = root; document.body.dataset.ready = "1";
+
+</script></body></html>
