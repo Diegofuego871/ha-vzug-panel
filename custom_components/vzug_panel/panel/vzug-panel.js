@@ -1,7 +1,7 @@
 // Panel: Kopf, Kacheln und die Verbindung zum Server. Der Server schickt bei jeder Änderung den ganzen Stand.
 const V = new URL(import.meta.url).search;
-const [{ translate, STRINGS }, { STYLES }, { h, icon, button, iconButton, toast }, { createTile }, { openSettings }, { openRoutines }, { openDevice }, { sorter }] = await Promise.all(
-  ["strings", "styles", "ui", "tiles", "settings-dialog", "routines", "device-dialog", "order"].map((name) => import(`./${name}.js${V}`)));
+const [{ translate, STRINGS }, { STYLES }, { h, icon, button, iconButton, toast }, { createTile }, { openSettings }, { openRoutines }, { openDevice }, { openLog }, { sorter }] = await Promise.all(
+  ["strings", "styles", "ui", "tiles", "settings-dialog", "routines", "device-dialog", "log", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const RETRY = 5000;
 // Hinzufügen geschieht im Dialog von Home Assistant: Zugangsdaten kommen so nie ins Panel
@@ -202,6 +202,7 @@ class VZugPanel extends HTMLElement {
       if (!this._tiles.has(device.id)) {
         this._tiles.set(device.id, createTile(this._ctx, {
           onSettings: () => openSettings(this._ctx, device.id),
+          onLog: (el) => this._ctx.busy(el, () => openLog(this._ctx, device.id)),
           onDevice: () => openDevice(this._ctx, device.id),
           onAcknowledge: (el) => this._ctx.busy(el, () => this._ctx.call("acknowledge", { device_id: device.id })),
           onGrab: this._sorter.grab,

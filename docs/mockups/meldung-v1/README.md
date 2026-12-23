@@ -2,6 +2,8 @@
 
 Stand 2026-12-23, alle Daten erfunden, gezeichnet mit den echten Bausteinen des Panels. Desktop hell, Telefon dunkel (390 × 844). Die Meldungen von iPhone und Android sind nachgezeichnet.
 
+**Entscheid des Nutzers (2026-12-23):** überall A, beim Symbol B. Umgesetzt in 0.4.0.
+
 | Thema | Variante | Empfehlung |
 |---|---|---|
 | Kachel | A: Verlauf von links nach rechts wie bei den Aktionen in Alarmageddon (22 %, ausgelaufen bei 70 % der Breite) | A |

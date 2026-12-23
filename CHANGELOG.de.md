@@ -2,6 +2,26 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.4.0] - 2026-12-23
+
+### Hinzugefügt
+
+- Protokoll je Gerät: neuer Knopf auf jeder Kachel. Es listet jedes Programm mit Ende, Dauer, Strom, Wasser und der Zeit bis zum Ausräumen auf, mit Summen, Suche, Filtern und Sortierung. Einträge werden nach einem Jahr automatisch gelöscht.
+- Die Fertig-Meldung kann zeigen, wie lange andere Geräte noch laufen. Wählbar sind alle Geräte oder jedes einzeln. Das gilt auch für Meldungen aus Routinen.
+- 20 Symbole zur Wahl, neben der Farbe. Das Symbol steht auf der Kachel, in der Pushmeldung und in der Live-Aktivität.
+- Test für die Live-Aktivität: Sie läuft 30 Sekunden lang durch ein erfundenes Programm und endet mit "Fertig".
+- Jeder Schritt einer Routine kann eigene Zeiten haben. Ausserhalb wird nur dieser Schritt übersprungen, etwa kein Ton in der Nacht, während die Pushmeldung trotzdem kommt.
+
+### Geändert
+
+- Das Symbol in der Pushmeldung und in der Live-Aktivität hat die Farbe des Geräts.
+- Kacheln haben einen dezenten Verlauf in der Farbe des Geräts.
+- Auf sehr breiten Bildschirmen ist das Panel höchstens 1680 Pixel breit und mittig.
+
+### Behoben
+
+- Die Bedingung "Zeitfenster" einer Routine zeigte einen Text anstelle der beiden Zeitfelder, die Zeiten liessen sich deshalb nicht ändern.
+
 ## [0.3.0] - 2026-12-23
 
 ### Hinzugefügt

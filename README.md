@@ -10,7 +10,7 @@
 
 A sidebar panel for V-ZUG appliances in Home Assistant. It talks directly to the appliances in your home network, without a cloud and without another integration.
 
-> **Early development.** This version has only been checked in a simulator and with simulated appliances, not yet on real ones.
+> **Early development.** Reading a real washing machine and a real dryer works. Messages, Live Activity, tones and changing settings have so far only been checked with simulated appliances.
 
 ![Tiles of a washing machine, a dryer and a dishwasher](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/panel.png)
 
@@ -19,9 +19,10 @@ A sidebar panel for V-ZUG appliances in Home Assistant. It talks directly to the
 - **Tiles:** grouped by the areas of Home Assistant, in the order you drag them into; programme, remaining time, progress as a ring and a drum that turns while the appliance is running
 - **Settings:** messages, display and routines per appliance through the gear icon, with a preview
 - **Appliance:** everything the appliance offers through the slider icon, such as child lock, brightness, consumption and updates of its software
-- **Push message:** when the appliance is finished, with reminder, quiet time and the buttons "Unloaded" and "Remind me later"
-- **Live Activity:** remaining time on the lock screen of iPhone and Android, independent of the push message, off by default
-- **Routines:** when an appliance is finished, is almost finished, starts or crease protection ends: push message, tone on media players, action, wait, remind. If you like, only when conditions are met
+- **Log:** every programme of the last year with duration, energy and water through the clock icon, to search, filter and sort
+- **Push message:** when the appliance is finished, with reminder, quiet time and the buttons "Unloaded" and "Remind me later", in the colour and with the symbol of the appliance. If you like, with the remaining time of other appliances
+- **Live Activity:** remaining time on the lock screen of iPhone and Android, independent of the push message, off by default, with a test of 30 seconds
+- **Routines:** when an appliance is finished, is almost finished, starts or crease protection ends: push message, tone on media players, action, wait, remind. If you like, only when conditions are met, and each step only at certain times
 - **Tones:** bell, chime, marimba and pip are included. A tone plays at the volume chosen in the routine; afterwards the media player returns to its previous volume by itself
 - **Remind only if nobody was there:** door contacts and motion sensors end the reminder
 - **Everything as entities:** each setting, value and action is an entity of Home Assistant. Automations, dashboards and other integrations can use them
@@ -74,6 +75,8 @@ The button "Start programme" is disabled by default, because it starts the appli
 - **Delay:** The appliances are polled. "Finished" arrives about 30 to 60 seconds late, a run started by hand is noticed up to 5 minutes later.
 - **Language of the appliance:** Its message that a programme is finished is only recognised in German. In other languages a run counts as finished once the appliance has been in standby for two minutes.
 - **Restart:** A running routine is not continued after a restart of Home Assistant.
+- **Remaining time in messages:** It applies to the moment of the message and does not count down there. The time of day is therefore next to it.
+- **Log:** It starts with this version. From earlier runs only those the appliance still reports are taken over, without duration.
 - **Live Activity swiped away:** Home Assistant does not report this for the iPhone yet. It may therefore reappear with the next update.
 
 ## Security

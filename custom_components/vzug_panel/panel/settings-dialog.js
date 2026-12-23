@@ -1,8 +1,13 @@
 // Einstellungen einer Maschine: links Vorschau, rechts vier Reiter (Entscheid "Einstellungen A").
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker }, { createTile }, { routineList }] = await Promise.all(["ui", "tiles", "routines"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle }, { createTile, symbolOf }, { routineList }] = await Promise.all(["ui", "tiles", "routines"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
+// Dieselben wie SYMBOLS in settings.py (Test)
+export const SYMBOLS = [
+  "washing-machine", "tumble-dryer", "dishwasher", "stove", "microwave", "toaster-oven", "pot-steam", "fridge", "coffee-maker", "fan",
+  "tshirt-crew", "hanger", "basket", "iron", "shoe-sneaker", "water", "spray-bottle", "silverware-fork-knife", "glass-wine", "snowflake",
+];
 const KINDS = ["wash", "dry", "dish", "other"];
 
 export async function openSettings(ctx, deviceId) {
@@ -35,14 +40,57 @@ export async function openSettings(ctx, deviceId) {
   const row = (key, iconName, extra, color) => toggleRow({ iconName, color, extra, title: t(`${key}Title`), text: t(`${key}Text`), value: draft[key], onChange: set(key), key });
   const time = (key) => h("input", { type: "time", class: "vz-input", required: true, "aria-label": t(key), value: draft[key], onchange: (e) => { if (e.target.value) set(key)(e.target.value.slice(0, 5)); else e.target.value = draft[key]; } });
 
+  let redraw = () => {};
+  // Symbol: nur das gewählte, die Auswahl liegt hinter der Taste (Entscheid "Symbol B")
+  const symbolPart = () => {
+    const now = h("span", { class: "vz-sym vz-symbig" });
+    const name = h("span", { class: "vz-sub" });
+    const auto = button(t("automatic"), { iconName: "sync", "data-key": "symbolAuto", onclick: () => choose("auto") });
+    const change = button(t("change"), { iconName: "pen", "data-key": "symbol", onclick: () => {
+      const picked = symbolOf(draft, kind());
+      const picker = openDialog(root, t, {
+        title: t("chooseSymbol"), small: true,
+        body: h("div", { class: "vz-syms", role: "radiogroup", "aria-label": t("symbol"), style: `--c:${draft.color}` }, SYMBOLS.map((id) => h("button", {
+          type: "button", role: "radio", "data-id": id, "aria-checked": String(id === picked), "aria-label": t(`symbol_${id}`), title: t(`symbol_${id}`), onclick: () => { choose(id); picker.close(); },
+        }, icon(id, 26)))),
+      });
+    } });
+    const choose = (id) => {
+      draft.symbol = id;
+      redraw();
+      paint();
+      if (id === "auto") change.focus();
+    };
+    redraw = () => {
+      now.style.setProperty("--c", draft.color);
+      now.replaceChildren(icon(symbolOf(draft, kind()), 28));
+      auto.hidden = draft.symbol === "auto";
+      name.textContent = t(draft.symbol === "auto" ? "symbolAutoText" : "symbolText");
+    };
+    redraw();
+    return section(t("symbol"), h("div", { class: "vz-symnow" }, now, change, auto), name);
+  };
+
+  // Restlaufzeit anderer Geräte: alle, sonst ein Schalter je Gerät. Mit nur einem Gerät gibt es nichts einzustellen.
+  const othersPart = () => {
+    const others = ctx.data().devices.filter((d) => d.id !== deviceId);
+    if (!others.length) return null;
+    const line = (key, title, text, value, onChange) => h("div", { class: "vz-dev" }, toggle(title, value, onChange, { "data-key": key }), h("div", { class: "vz-tx" }, h("b", {}, title), text && h("span", { class: "vz-sub" }, text)));
+    const each = h("div", { hidden: draft.others_all }, others.map((d) => line(`others:${d.id}`, d.name, d.area, draft.others_devices.includes(d.id), (on) => {
+      draft.others_devices = on ? [...draft.others_devices, d.id] : draft.others_devices.filter((id) => id !== d.id);
+    })));
+    return row("others", "clock", h("div", {}, line("others_all", t("allDevices"), t("allDevicesText"), draft.others_all, (on) => { draft.others_all = on; each.hidden = on; }), each), "#0d9488");
+  };
+
   const panes = {
     look: () => [
       row("animation", "sync"), row("show_end", "clock"), row("show_usage", "leaf", null, "#2e9e4f"),
       section(t("color"), h("div", { class: "vz-chips", role: "radiogroup", "aria-label": t("color") }, [...new Set([...COLORS, draft.color])].map((color, i) => h("button", {
         type: "button", role: "radio", class: "vz-swatch", style: `--s:${color}`, "aria-checked": String(color === draft.color), "aria-label": `${t("color")} ${i + 1}`, "data-id": color,
-        onclick: (e) => { e.currentTarget.parentNode.querySelectorAll("button").forEach((el) => el.setAttribute("aria-checked", String(el === e.currentTarget))); set("color")(color); },
+        onclick: (e) => { e.currentTarget.parentNode.querySelectorAll("button").forEach((el) => el.setAttribute("aria-checked", String(el === e.currentTarget))); set("color")(color); redraw(); },
       })))),
-      section(t("kind"), chips({ label: t("kind"), value: draft.kind, onChange: set("kind"), items: [{ id: "auto", label: t("kindAuto", { kind: t(`kind_${device().guess}`) }) }, ...KINDS.map((id) => ({ id, label: t(`kind_${id}`), iconName: id }))] })),
+      symbolPart(),
+      section(t("kind"), chips({ label: t("kind"), value: draft.kind, onChange: (value) => { set("kind")(value); redraw(); }, items: [{ id: "auto", label: t("kindAuto", { kind: t(`kind_${device().guess}`) }) }, ...KINDS.map((id) => ({ id, label: t(`kind_${id}`), iconName: id }))] })),
     ],
     // Routinen speichern sofort und unabhängig vom Entwurf
     routines: () => {
@@ -51,7 +99,7 @@ export async function openSettings(ctx, deviceId) {
       return [h("p", { class: "vz-sub vz-lead" }, t("routinesLead")), list.el, h("div", { class: "vz-actions" }, button(t("newRoutine"), { iconName: "plus", onclick: list.add }))];
     },
     push: () => {
-      const test = button(t("testPush"), { iconName: "play", onclick: () => ctx.busy(test, async () => { await ctx.call("test_push", { device_id: deviceId, options: draft }); toast(root, t("testSent")); }) });
+      const test = button(t("testPush"), { iconName: "play", onclick: () => (draft.recipients.length ? ctx.busy(test, async () => { await ctx.call("test_push", { device_id: deviceId, options: draft }); toast(root, t("testSent")); }) : toast(root, t("needRecipient"), true)) });
       // Für diese Telefone entscheidet eine Routine (gleiche Regel wie in routines.py)
       const decided = [...new Set(ctx.data().routines.filter((r) => r.device_id === deviceId && r.enabled && r.event === "done").flatMap((r) => r.steps.filter((s) => s.type === "push").flatMap((s) => s.targets)))];
       const targets = h("div", {}, section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: draft.recipients, onChange: set("recipients") })), decided.length ? h("p", { class: "vz-sub vz-lead" }, t("routineDecides", { names: decided.map((id) => phones.find((p) => p.id === id)?.name || id).join(", ") })) : null,
@@ -59,18 +107,23 @@ export async function openSettings(ctx, deviceId) {
         row("remind", "repeat", h("div", {}, stepper(t, { label: t("remindTitle"), value: draft.remind_minutes, min: 5, max: 240, step: 5, unit: t("minutes"), onChange: set("remind_minutes") }),
           visitPicker(t, choices.visits, draft.remind_unless, set("remind_unless"))), "#d97706"),
         row("quiet", "moon", h("div", { class: "vz-times" }, time("quiet_from"), h("span", {}, "–"), time("quiet_to")), "#6366f1"));
-      return [row("push", "bell", targets, "#2563eb")];
+      return [row("push", "bell", targets, "#2563eb"), othersPart()].filter(Boolean);
     },
-    live: () => [row("live", "cell", h("div", {},
+    live: () => {
+      const test = button(t("testLive"), { iconName: "play", onclick: () => (draft.live_recipients.length
+        ? ctx.busy(test, async () => { await ctx.call("test_live", { device_id: deviceId, options: draft }); toast(root, t("testLiveSent")); }) : toast(root, t("needRecipient"), true)) });
+      return [row("live", "cell", h("div", {},
       section(t("phones"), picker(t, { label: t("phones"), multi: true, items: phones.filter((p) => p.iconName === "phone"), value: draft.live_recipients, onChange: set("live_recipients") })),
       section(t("liveStyle"), chips({ label: t("liveStyle"), value: draft.live_style, onChange: set("live_style"), items: ["bar", "time"].map((id) => ({ id, label: t(`live_${id}`) })) })),
       section(t("liveKeep"), chips({ label: t("liveKeep"), value: draft.live_keep, onChange: set("live_keep"), items: ["0", "10", "ack"].map((id) => ({ id, label: t(`keep_${id}`) })) })),
-      h("p", { class: "vz-sub vz-lead" }, t("liveNeeds"))))],
+      h("div", { class: "vz-actions" }, test), h("p", { class: "vz-sub" }, t("testLiveText")),
+      h("p", { class: "vz-sub vz-lead" }, t("liveNeeds"))))];
+    },
   };
 
   const pane = h("div", { class: "vz-pane" });
   let leave = () => {};
-  const show = (id) => { leave(); leave = () => {}; pane.replaceChildren(...panes[id]()); dialog && (dialog.content.scrollTop = 0); };
+  const show = (id) => { redraw = () => {}; leave(); leave = () => {}; pane.replaceChildren(...panes[id]()); dialog && (dialog.content.scrollTop = 0); };
   let dialog;
   show("look");
   const pause = button("", { iconName: "pause", extra: "vz-left", onclick: () => { draft.paused = !draft.paused; paintPause(); paint(); } });
@@ -88,6 +141,10 @@ export async function openSettings(ctx, deviceId) {
           dialog.el.querySelector(`[data-tab="${tab}"]`).click();
           return toast(root, t("needRecipient"), true);
         }
+      }
+      if (draft.others && !draft.others_all && !ctx.data().devices.some((d) => d.id !== deviceId && draft.others_devices.includes(d.id)) && ctx.data().devices.length > 1) {
+        dialog.el.querySelector('[data-tab="push"]').click();
+        return toast(root, t("needOther"), true);
       }
       await ctx.call("save_device", { device_id: deviceId, options: draft });
       dialog.close();

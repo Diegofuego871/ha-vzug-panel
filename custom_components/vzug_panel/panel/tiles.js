@@ -1,18 +1,22 @@
 // Kachel einer Maschine: Ring mit Fortschritt um die Trommel (Entscheid "Kachel B"). Wird nur nachgeführt, nie neu gebaut: sonst spränge die Trommel.
 const V = new URL(import.meta.url).search;
-const [{ h, icon, iconButton, button }, { drum }] = await Promise.all([import(`./ui.js${V}`), import(`./drum.js${V}`)]);
+const [{ h, icon, iconButton, button }, { drum }, { ICONS }] = await Promise.all(["ui", "drum", "icons"].map((name) => import(`./${name}.js${V}`)));
 
 const RING = 2 * Math.PI * 62;
 const MINUTE = 60000;
 
-export function timeText(ctx, value) {
+// Mit always steht das Datum auch bei heute
+export function timeText(ctx, value, always = false) {
   const { locale, timeZone } = ctx.format();
   const date = new Date(value);
   const clock = date.toLocaleTimeString(locale.tag, { hour: "2-digit", minute: "2-digit", hour12: locale.hour12, timeZone });
   const day = (d) => d.toLocaleDateString("sv", { timeZone });
-  if (day(date) === day(new Date())) return clock;
+  if (!always && day(date) === day(new Date())) return clock;
   return `${date.toLocaleDateString(locale.tag, { day: "numeric", month: "short", timeZone })}, ${clock}`;
 }
+
+// Gewähltes Symbol, sonst das der Art; gleich wie in den Meldungen (notifier.py)
+export const symbolOf = (options, kind) => (options.symbol in ICONS ? options.symbol : kind);
 
 // Was die Kachel zeigt, aus dem Stand des Servers und den (evtl. ungespeicherten) Optionen
 export function view(ctx, device, options) {
@@ -50,10 +54,11 @@ export function view(ctx, device, options) {
   return out;
 }
 
-export function createTile(ctx, { preview = false, onSettings, onDevice, onAcknowledge, onGrab, onKey } = {}) {
+export function createTile(ctx, { preview = false, onSettings, onDevice, onLog, onAcknowledge, onGrab, onKey } = {}) {
   const { t } = ctx;
   const p = Object.fromEntries(["title", "place", "stateText", "bigText", "smallText", "when", "program", "usage", "notice"].map((name) => [name, h("span")]));
   p.title = h("h3");
+  p.symbol = h("span", { class: "vz-sym" });
   p.drum = h("div", { class: "vz-drum" });
   p.ring = h("div", { class: "vz-ring" });
   p.ring.innerHTML = `<svg viewBox="0 0 136 136" aria-hidden="true"><circle class="vz-track" cx="68" cy="68" r="62"/><circle class="vz-arc" cx="68" cy="68" r="62" transform="rotate(-90 68 68)"/></svg>`;
@@ -62,10 +67,11 @@ export function createTile(ctx, { preview = false, onSettings, onDevice, onAckno
   p.notice.className = "vz-notice";
   const ack = !preview && button(t("unloaded"), { iconName: "check", onclick: (e) => onAcknowledge(e.currentTarget) });
   const gear = !preview && iconButton("cog", "", () => onSettings());
+  const log = !preview && iconButton("history", "", (e) => onLog(e.currentTarget));
   const tune = !preview && iconButton("tune", "", () => onDevice());
   const grip = !preview && iconButton("drag", "", null, { extra: "vz-move", onpointerdown: (e) => onGrab(e, el), onkeydown: (e) => onKey(e, el) });
   const el = h("article", { class: "vz-tile" },
-    h("div", { class: "vz-tl" }, h("div", { class: "vz-tx" }, p.title, p.place), tune, gear, grip),
+    h("div", { class: "vz-tl" }, p.symbol, h("div", { class: "vz-tx" }, p.title, p.place), log, tune, gear, grip),
     h("div", { class: "vz-ringrow" }, p.ring, h("div", { class: "vz-info" }, h("span", { class: "vz-state" }, h("i"), p.stateText), h("div", { class: "vz-big" }, p.bigText, p.smallText), p.when, p.program, p.usage)),
     p.notice, ack);
   p.smallText.className = "vz-small-unit";
@@ -74,6 +80,7 @@ export function createTile(ctx, { preview = false, onSettings, onDevice, onAckno
     node.hidden = !value;
   };
   let key;
+  let symbol;
   return {
     el,
     update(device, options = device.options, kind = device.kind) {
@@ -83,6 +90,7 @@ export function createTile(ctx, { preview = false, onSettings, onDevice, onAckno
       const next = `${kind}:${v.mode === "off"}`;
       if (next !== key) p.drum.innerHTML = drum(kind, v.mode === "off");
       key = next;
+      if (symbolOf(options, kind) !== symbol) p.symbol.replaceChildren(icon(symbol = symbolOf(options, kind), 22));
       el.querySelector(".vz-arc").style.strokeDasharray = `${(RING * v.percent) / 100} ${RING}`;
       el.querySelector(".vz-arc").style.opacity = v.percent ? 1 : 0;
       text(p.title, device.name);
@@ -101,6 +109,8 @@ export function createTile(ctx, { preview = false, onSettings, onDevice, onAckno
       if (gear) {
         gear.setAttribute("aria-label", t("settingsOf", { name: device.name }));
         gear.title = t("settings");
+        log.setAttribute("aria-label", t("logOf", { name: device.name }));
+        log.title = t("log");
         tune.setAttribute("aria-label", t("deviceOf", { name: device.name }));
         tune.title = t("device");
         grip.setAttribute("aria-label", t("moveOf", { name: device.name }));

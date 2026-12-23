@@ -21,8 +21,8 @@ for (const mobile of devices) {
   await p.page.waitForTimeout(250);
   check(`${where}: Trommel dreht sich`, first !== (await angle()));
   check(`${where}: ausgeschaltete Maschine steht`, (await tile(2).locator(".vz-spin").evaluate((el) => getComputedStyle(el).animationName)) === "none");
-  const bg = await tile(0).evaluate((el) => getComputedStyle(el).backgroundColor);
-  check(`${where}: Farben von Home Assistant`, bg === (mobile ? "rgb(28, 28, 28)" : "rgb(255, 255, 255)"), bg);
+  const bg = await tile(0).evaluate((el) => getComputedStyle(el).backgroundImage);
+  check(`${where}: Farben von Home Assistant`, bg.endsWith(mobile ? "rgb(28, 28, 28) 70%)" : "rgb(255, 255, 255) 70%)"), bg);
   check(`${where}: Menüknopf nur schmal`, (await p.frame.locator(".vz-menu").isVisible()) === mobile);
   const add = p.frame.locator(".vz-add");
   check(`${where}: Gerät hinzufügen`, (await add.isVisible()) && (await add.getAttribute("href")).endsWith("?domain=vzug_panel") && (await add.getAttribute("aria-label")) === "Gerät hinzufügen");
@@ -33,6 +33,40 @@ for (const mobile of devices) {
     check("Handy: Menüknopf öffnet die Seitenleiste", (await p.page.evaluate("window.__menu")) === 1);
   }
   await p.page.screenshot({ path: `${outDir}base-${mobile ? "mobile" : "desktop"}.png` });
+
+  // Verlauf und Symbol in der Farbe des Geräts
+  const tint = await tile(0).evaluate((el) => getComputedStyle(el).backgroundImage);
+  check(`${where}: Verlauf in der Farbe des Geräts`, tint.startsWith("linear-gradient(100deg") && tint !== (await tile(1).evaluate((el) => getComputedStyle(el).backgroundImage)), tint);
+  check(`${where}: Symbol in der Farbe des Geräts`, (await tile(0).locator(".vz-sym").evaluate((el) => getComputedStyle(el).backgroundColor)) === "rgb(13, 148, 136)");
+  if (!mobile) {
+    // Sehr breiter Bildschirm: wie in Alarmageddon höchstens 1680 px, mittig
+    const size = p.page.viewportSize();
+    await p.page.setViewportSize({ width: 3840, height: 1200 });
+    const wide = await p.frame.locator("vzug-panel").evaluate((el) => {
+      const at = (part) => el.shadowRoot.querySelector(part).getBoundingClientRect();
+      const [body, title, acts] = [at(".vz-content > *"), at(".vz-head h1"), at(".vz-headacts")];
+      return [body.width, body.left - (innerWidth - body.right), title.left - body.left, acts.right - body.right].map(Math.round).join();
+    });
+    check(`${where}: sehr breit bleibt der Inhalt 1680 px und mittig, der Kopf auch`, wide === "1680,0,0,0", wide);
+    await p.page.screenshot({ path: `${outDir}base-wide.png` });
+    await p.page.setViewportSize(size);
+  }
+
+  if (mobile) {
+    // Übliche Namen brechen neben drei Knöpfen nicht mitten im Wort um
+    const size = p.page.viewportSize();
+    for (const width of [390, 360]) {
+      await p.page.setViewportSize({ width, height: 844 });
+      const broken = await tile(0).locator("h3").evaluate((el) => {
+        const before = el.textContent;
+        const lines = ["Waschmaschine", "Geschirrspüler"].filter((name) => { el.textContent = name; return el.getBoundingClientRect().height > 30; });
+        el.textContent = before;
+        return lines.join();
+      });
+      check(`${where}: Namen bei ${width} px auf einer Zeile`, !broken, broken);
+    }
+    await p.page.setViewportSize(size);
+  }
 
   // Neue Werte dürfen die Trommel nicht neu starten
   await tile(0).locator(".vz-drum svg").evaluate((el) => { el.dataset.same = "1"; });

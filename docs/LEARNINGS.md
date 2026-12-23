@@ -31,6 +31,7 @@ Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten 
 - Live-Aktivität und Fertig-Meldung getrennt: eigener Schalter, eigene Kennung (`tag`).
 - Live-Updates nur bei Änderung und gedrosselt, der Countdown läuft auf dem Telefon.
 - `clear_notification` wirkt auf iOS nicht zuverlässig: zuerst still ersetzen.
+- Farbe und Symbol: Die Apps zeichnen und färben nur Symbole aus Material Design Icons (`notification_icon`, `notification_icon_color`, `color`). Ein eigenes Bild ginge nur über eine Adresse ohne Anmeldung.
 - Nie auf echten Telefonen geprüft (auch in Device Panel offen): Live-Aktivität auf iPhone, Android und mit Gruppen.
 
 ## Panel
@@ -38,6 +39,8 @@ Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten 
 - Trommel-Animation: jedes Ersetzen von `innerHTML` startet sie neu. SVG stehen lassen, nur Texte und Klassen ändern.
 - `hass` kommt ständig: Setter billig halten, nur bei geänderter Signatur zeichnen.
 - Home Assistant setzt Eigenschaften oft vor dem Ende des `await` im Einstieg: `connectedCallback` muss sie nachholen (hier am 2026-12-23 nachgestellt, das Panel blieb leer).
+- `append` macht aus einer verschachtelten Liste still Text ("[object HTMLInputElement]"). So war das Zeitfenster in 0.3.0 nicht verstellbar, und kein Test hatte es geöffnet. `h()` löst jetzt jede Tiefe auf, die Bildprüfungen suchen nach "[object".
+- Sehr breite Bildschirme: Inhalt höchstens 1680 px und mittig (`--vz-px`), wie Alarmageddon.
 - Entwürfe nie still verwerfen. Während einer Geste oder Eingabe nichts neu aufbauen.
 - Runde Knöpfe 44 px, Schalter links vom Text, ein Bestätigungsdialog für jedes Löschen.
 

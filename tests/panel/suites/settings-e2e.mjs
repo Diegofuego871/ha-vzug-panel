@@ -8,6 +8,7 @@ for (const mobile of devices) {
   const dlg = p.frame.locator(".vz-dlg").first();
   const gear = (n) => p.frame.locator(".vz-tile").nth(n).locator('[title="Einstellungen"]').click();
   const layout = async (name) => {
+    check(`${where}: ${name}: kein Objekt als Text`, !(await p.frame.locator("vzug-panel").evaluate((el) => el.shadowRoot.textContent.includes("[object"))));
     check(`${where}: ${name}: nichts ragt hinaus`, !(await overflow(p.frame)), await overflow(p.frame));
     check(`${where}: ${name}: Knöpfe gross genug`, !(await tooSmall(p.frame)), await tooSmall(p.frame));
     await p.page.waitForTimeout(350);
@@ -21,6 +22,22 @@ for (const mobile of devices) {
   await dlg.locator('[data-id="#db2777"]').click();
   check(`${where}: Farbe wirkt sofort in der Vorschau`, (await dlg.locator(".vz-tile .vz-arc").evaluate((el) => getComputedStyle(el).stroke)) === "rgb(219, 39, 119)");
   await dlg.locator('[data-id="other"]').click();
+  // Symbol: ohne Wahl das der Art, die Auswahl liegt hinter der Taste
+  const path = (el) => el.locator("path").getAttribute("d");
+  const auto = await path(dlg.locator(".vz-tile .vz-sym"));
+  check(`${where}: ohne Wahl kein Knopf "Automatisch"`, !(await dlg.locator('[data-key="symbolAuto"]').isVisible()));
+  await dlg.locator('[data-key="symbol"]').click();
+  const grid = p.frame.locator(".vz-syms");
+  check(`${where}: 20 Symbole zur Wahl`, (await grid.locator("button").count()) === 20 && (await grid.locator('[aria-checked="true"]').count()) === 0);
+  await layout("symbole");
+  await grid.locator('[data-id="silverware-fork-knife"]').click();
+  await grid.waitFor({ state: "detached" });
+  check(`${where}: gewähltes Symbol sofort in der Vorschau, in der Farbe`, (await path(dlg.locator(".vz-tile .vz-sym"))) !== auto && (await dlg.locator(".vz-symbig").evaluate((el) => getComputedStyle(el).backgroundColor)) === "rgb(219, 39, 119)");
+  await dlg.locator('[data-key="symbolAuto"]').click();
+  check(`${where}: Automatisch nimmt wieder das der Art`, (await path(dlg.locator(".vz-tile .vz-sym"))) === auto);
+  await dlg.locator('[data-key="symbol"]').click();
+  await grid.locator('[data-id="silverware-fork-knife"]').click();
+  await grid.waitFor({ state: "detached" });
   await layout("anzeige");
   await dlg.locator('[data-tab="routines"]').click();
   check(`${where}: Reiter zeigt nur Routinen dieses Geräts`, (await dlg.locator(".vz-empty h2").textContent()) === "Noch keine Routinen");
@@ -45,7 +62,7 @@ for (const mobile of devices) {
   await dlg.locator('[data-tab="push"]').click();
   await dlg.locator('[data-key="push"]').click();
   await dlg.locator('[data-tab="look"]').click();
-  await dlg.getByText("Speichern").click();
+  await dlg.getByText("Speichern", { exact: true }).click();
   check(`${where}: Meldung ohne Empfänger wird abgelehnt`, (await p.frame.locator(".vz-toast").textContent()) === "Bitte mindestens einen Empfänger wählen." && !(await calls(p.page, "save_device")).length);
   check(`${where}: und der Reiter dazu geöffnet`, await dlg.locator('[data-id="notify.mobile_app_ben"]').isVisible());
   await dlg.locator('[data-id="notify.mobile_app_ben"]').click();
@@ -66,25 +83,40 @@ for (const mobile of devices) {
   await dlg.locator('[aria-label="Ruhe von"]').blur();
   // Zeitfelder im 12-Stunden-Format brauchen am meisten Platz
   check(`${where}: Zeitfeld zeigt die ganze Zeit`, (await dlg.locator('[aria-label="Ruhe von"]').evaluate((el) => el.clientWidth)) >= 148);
+  const other = (id) => dlg.locator(`[data-key="others:${id}"]`);
+  await dlg.locator('[data-key="others"]').click();
+  check(`${where}: Restlaufzeit gilt zuerst für alle`, (await dlg.locator('[data-key="others_all"]').getAttribute("aria-checked")) === "true" && !(await other("d1").isVisible()));
+  await dlg.locator('[data-key="others_all"]').click();
+  check(`${where}: sonst ein Schalter je anderem Gerät`, (await other("d1").isVisible()) && (await other("d2").isVisible()) && !(await other("d3").count()));
+  await dlg.locator('[data-tab="look"]').click();
+  await dlg.getByText("Speichern", { exact: true }).click();
+  check(`${where}: ohne Gerät wird abgelehnt`, (await p.frame.locator(".vz-toast").textContent()) === "Bitte mindestens ein Gerät wählen." && !(await calls(p.page, "save_device")).length);
+  await other("d2").click();
   await layout("meldungen");
   await dlg.locator('[data-tab="live"]').click();
   await dlg.locator('[data-key="live"]').click();
+  await dlg.getByText("Test starten").click();
+  check(`${where}: Test ohne Telefon wird nicht geschickt`, (await p.frame.locator(".vz-toast").textContent()) === "Bitte mindestens einen Empfänger wählen." && !(await calls(p.page, "test_live")).length);
   check(`${where}: Live nur für Telefone`, (await dlg.locator(".vz-extra .vz-section").first().locator(".vz-chip").count()) === 2);
   await dlg.locator('[data-id="notify.mobile_app_anna"]').click();
+  await dlg.getByText("Test starten").click();
+  await p.frame.getByText("Der Test läuft 30 Sekunden").waitFor();
+  const live = (await calls(p.page, "test_live"))[0];
+  check(`${where}: Live-Test mit dem Entwurf`, live.device_id === "d3" && live.options.color === "#db2777" && live.options.symbol === "silverware-fork-knife");
   await dlg.locator('[data-id="time"]').click();
   await dlg.locator('[data-id="ack"]').click();
   await layout("live");
   // Ein neuer Stand vom Server darf den Entwurf nicht überschreiben
   await p.page.evaluate("window.__publish()");
   await p.page.evaluate('window.__server.fail.save_device = "unknown_error"');
-  await dlg.getByText("Speichern").click();
+  await dlg.getByText("Speichern", { exact: true }).click();
   await p.frame.getByText("Das hat nicht geklappt").waitFor();
   check(`${where}: nach einem Fehler bleibt der Entwurf offen`, await dlg.isVisible());
   await p.page.evaluate("window.__server.fail = {}");
-  await dlg.getByText("Speichern").click();
+  await dlg.getByText("Speichern", { exact: true }).click();
   await dlg.waitFor({ state: "detached" });
   const { options } = (await calls(p.page, "save_device")).at(-1);
-  const want = { kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", push: true, recipients: ["notify.mobile_app_ben"], remind: true, remind_minutes: 35, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", live: true, live_recipients: ["notify.mobile_app_anna"], live_style: "time", live_keep: "ack", paused: false };
+  const want = { kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], remind: true, remind_minutes: 35, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna"], live_style: "time", live_keep: "ack", paused: false };
   check(`${where}: alles gespeichert`, JSON.stringify(options) === JSON.stringify(want), JSON.stringify(options));
 
   await gear(1);

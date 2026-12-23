@@ -79,9 +79,16 @@ Regeln:
 - Neuere Geräte melden den Zustand des Programms; er kann nach dem Ende noch dastehen, darum belegt er keinen Lauf. "timed" (vorgewählter Start) verhindert einen, solange es dasteht.
 - **Offen:** echte Werte einer laufenden Maschine. Belegt sind bisher nur Antworten im Ruhezustand.
 
+## Protokoll
+
+- Je Gerät, höchstens ein Jahr, in einer eigenen Datei (`log.py`). Quelle sind die Meldungen der Maschine ("beendet"), ergänzt mit Start und Verbrauch des beobachteten Laufs. Unbekanntes bleibt leer.
+- Beim ersten Lesen kommen die rund zehn letzten Meldungen dazu, ohne Start.
+- Lesen nur über `vzug_panel/log`, für Administratoren. Ein Lauf bleibt bis zu seinem Ablauf; mit dem letzten Gerät verschwindet die ganze Datei.
+
 ## Bedingungen
 
 - **Entscheid des Nutzers (2026-12-23):** eine Routine soll bestimmen, ob die Meldung kommt. Hat eine eingeschaltete Routine "ist fertig" einen Schritt Pushmeldung oder Erinnern an ein Telefon, schickt die allgemeine Meldung diesem Telefon nichts mehr. Sind die Bedingungen nicht erfüllt, kommt dort nichts.
+- **Zeit je Schritt:** eigene Stunden (`hours`) an jedem Schritt ausser "Warten". Ausserhalb wird nur dieser übersprungen.
 - Erinnerungen enden, wenn seit dem Programmende ein gewählter Türkontakt oder Bewegungsmelder auslöst. Es zählt nur der Wechsel zwischen zwei bekannten Zuständen; die Rückkehr nach einem Ausfall zählt nicht.
 
 ## Panel

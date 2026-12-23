@@ -2,6 +2,26 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.4.0] - 2026-12-23
+
+### Added
+
+- Log per appliance: new button on each tile. It lists every programme with end, duration, energy, water and how long it took until it was unloaded, with totals, search, filters and sorting. Entries are deleted automatically after one year.
+- The finished message can show how long other appliances are still running. Choose all appliances or each one separately. This also applies to messages from routines.
+- 20 symbols to choose from, next to the colour. The symbol appears on the tile, in the push message and in the Live Activity.
+- Test for the Live Activity: it runs through an invented programme for 30 seconds and ends with "Finished".
+- Each step of a routine can have its own hours. Outside of them only this step is skipped, for instance no tone at night while the push message still comes.
+
+### Changed
+
+- The icon in the push message and in the Live Activity has the colour of the appliance.
+- Tiles have a subtle gradient in the colour of the appliance.
+- On very wide screens the panel is at most 1680 pixels wide and centered.
+
+### Fixed
+
+- The condition "Time window" of a routine showed a text in place of the two time fields, so the times could not be changed.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

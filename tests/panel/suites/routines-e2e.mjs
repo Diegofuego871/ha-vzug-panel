@@ -7,6 +7,7 @@ for (const mobile of devices) {
   const p = await open(browser, { mobile, theme: mobile ? "dark" : "light" });
   const shot = async (name) => { await p.page.waitForTimeout(350); await p.page.screenshot({ path: `${outDir}routines-${name}-${mobile ? "mobile" : "desktop"}.png` }); };
   const layout = async (name) => {
+    check(`${where}: ${name}: kein Objekt als Text`, !(await p.frame.locator("vzug-panel").evaluate((el) => el.shadowRoot.textContent.includes("[object"))));
     check(`${where}: ${name}: nichts ragt hinaus`, !(await overflow(p.frame)), await overflow(p.frame));
     check(`${where}: ${name}: Knöpfe gross genug`, !(await tooSmall(p.frame)), await tooSmall(p.frame));
     await shot(name);
@@ -38,6 +39,17 @@ for (const mobile of devices) {
   await edit.locator('[data-step="1"]').getByText("Fertig", { exact: true }).click();
   check(`${where}: neuer Schritt an der Stelle`, (await order()) === "Pushmeldung,Aktion,Ton abspielen,Warten,Erinnern", await order());
 
+  // Zeit nur für den Ton
+  await edit.locator('[data-key="step2"]').click();
+  await edit.locator('[data-step="2"] [data-key="hours"]').click();
+  await edit.locator('[data-step="2"] input[type=time]').last().fill("20:30", { timeout: 3000 });
+  await layout("zeiten");
+  check(`${where}: Zeit steht in der Zusammenfassung`, (await edit.locator('[data-step="2"] > .vz-tx .vz-sub').textContent()) === "media_player.kueche · Glocke · 35 % · 07:00 bis 20:30", await edit.locator('[data-step="2"] > .vz-tx .vz-sub').textContent());
+  await edit.locator('[data-step="2"]').getByText("Fertig", { exact: true }).click();
+  await edit.locator('[data-key="step3"]').click();
+  check(`${where}: Warten hat keine Zeiten`, !(await edit.locator('[data-key="hours"]').count()));
+  await edit.locator('[data-step="3"]').getByText("Fertig", { exact: true }).click();
+
   // Letzten Schritt am Griff nach oben ziehen
   await edit.locator('[data-key="grip4"]').scrollIntoViewIfNeeded();
   await edit.locator('[data-key="grip2"]').scrollIntoViewIfNeeded();
@@ -52,6 +64,12 @@ for (const mobile of devices) {
   await edit.locator('[data-key="grip2"]').press("ArrowUp");
   check(`${where}: Pfeiltaste sortiert um`, (await order()) === "Pushmeldung,Warten,Aktion,Ton abspielen,Erinnern", await order());
   check(`${where}: Fokus folgt dem Schritt`, (await p.frame.locator("vzug-panel").evaluate((el) => el.shadowRoot.activeElement.dataset.key)) === "grip1");
+
+  // Bedingung Zeitfenster: beide Felder da und verstellbar
+  await edit.locator('[data-key="cond0"]').click();
+  await edit.locator('.vz-times input[type="time"]').first().fill("06:15", { timeout: 3000 });
+  check(`${where}: Zeitfenster verstellbar`, (await edit.locator('[data-key="cond0"]').textContent()) === "06:15 bis 22:00", await edit.locator('[data-key="cond0"]').textContent());
+  await layout("zeitfenster");
 
   // Bedingung Zustand
   await edit.locator('[data-key="addCond"]').click();
@@ -74,7 +92,7 @@ for (const mobile of devices) {
   await edit.getByText("Speichern").click();
   await edit.waitFor({ state: "detached" });
   const saved = (await calls(p.page, "save_routine")).at(-1).routine;
-  check(`${where}: gespeichert`, saved.steps.map((s) => s.type).join() === "push,wait,action,sound,remind" && JSON.stringify(saved.steps[2]) === '{"type":"action","entity_id":"light.waschkueche","service":"toggle"}' && saved.conditions.length === 3, JSON.stringify(saved));
+  check(`${where}: gespeichert`, saved.steps.map((s) => s.type).join() === "push,wait,action,sound,remind" && JSON.stringify(saved.steps[2]) === '{"type":"action","entity_id":"light.waschkueche","service":"toggle"}' && JSON.stringify(saved.steps[3].hours) === '{"from":"07:00","to":"20:30"}' && saved.conditions[0].from === "06:15" && saved.conditions.length === 3, JSON.stringify(saved));
 
   // Neu: was fehlt, wird der Reihe nach genannt
   await list.getByText("Neue Routine").click();

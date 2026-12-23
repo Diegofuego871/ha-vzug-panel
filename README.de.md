@@ -10,7 +10,7 @@
 
 Ein Seitenpanel für V-ZUG-Geräte in Home Assistant. Es spricht direkt mit den Geräten im Heimnetz, ohne Cloud und ohne weitere Integration.
 
-> **Frühe Entwicklung.** Diese Version ist nur im Simulator und mit nachgestellten Geräten geprüft, noch nicht an echten Maschinen.
+> **Frühe Entwicklung.** Das Auslesen einer echten Waschmaschine und eines echten Tumblers funktioniert. Meldungen, Live-Aktivität, Töne und das Ändern von Einstellungen sind bisher nur mit nachgestellten Geräten geprüft.
 
 ![Kacheln von Waschmaschine, Tumbler und Geschirrspüler](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/panel.png)
 
@@ -19,9 +19,10 @@ Ein Seitenpanel für V-ZUG-Geräte in Home Assistant. Es spricht direkt mit den 
 - **Kacheln:** nach den Bereichen von Home Assistant gruppiert, darin durch Ziehen geordnet; Programm, Restzeit, Fortschritt als Ring und eine Trommel, die sich dreht, solange die Maschine läuft
 - **Einstellungen:** Meldungen, Anzeige und Routinen je Maschine über das Zahnrad, mit Vorschau
 - **Gerät:** alles, was das Gerät anbietet, über das Regler-Symbol: etwa Kindersicherung, Helligkeit, Verbrauch und Aktualisierungen seiner Software
-- **Pushmeldung:** wenn die Maschine fertig ist, mit Erinnerung, Ruhezeit und den Knöpfen "Ausgeräumt" und "Später erinnern"
-- **Live-Aktivität:** Restzeit auf dem Sperrbildschirm von iPhone und Android, unabhängig von der Pushmeldung, ab Werk aus
-- **Routinen:** Wenn eine Maschine fertig ist, bald fertig ist, startet oder der Knitterschutz endet: Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Auf Wunsch nur, wenn Bedingungen erfüllt sind
+- **Protokoll:** jedes Programm des letzten Jahres mit Dauer, Strom und Wasser über das Uhr-Symbol, zum Suchen, Filtern und Sortieren
+- **Pushmeldung:** wenn die Maschine fertig ist, mit Erinnerung, Ruhezeit und den Knöpfen "Ausgeräumt" und "Später erinnern", in der Farbe und mit dem Symbol des Geräts. Auf Wunsch mit der Restlaufzeit anderer Geräte
+- **Live-Aktivität:** Restzeit auf dem Sperrbildschirm von iPhone und Android, unabhängig von der Pushmeldung, ab Werk aus, mit einem Test von 30 Sekunden
+- **Routinen:** Wenn eine Maschine fertig ist, bald fertig ist, startet oder der Knitterschutz endet: Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Auf Wunsch nur, wenn Bedingungen erfüllt sind, und jeder Schritt nur zu bestimmten Zeiten
 - **Töne:** Glocke, Klangspiel, Marimba und Pieps sind dabei. Ein Ton spielt in der Lautstärke, die in der Routine steht; danach stellt sich der Medienplayer von selbst auf die vorherige zurück
 - **Erinnern nur, wenn niemand da war:** Türkontakte und Bewegungsmelder beenden die Erinnerung
 - **Alles als Entitäten:** Jede Einstellung, jeder Wert und jede Aktion ist eine Entität von Home Assistant. Automationen, Dashboards und andere Integrationen können sie nutzen
@@ -74,6 +75,8 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 - **Verzögerung:** Die Geräte werden abgefragt. "Fertig" kommt rund 30 bis 60 Sekunden später an, ein von Hand gestarteter Lauf wird bis zu 5 Minuten später bemerkt.
 - **Sprache des Geräts:** Die Fertig-Meldung der Maschine wird nur auf Deutsch erkannt. In anderen Sprachen gilt der Lauf als fertig, wenn die Maschine zwei Minuten im Standby ist.
 - **Neustart:** Eine laufende Routine wird nach einem Neustart von Home Assistant nicht fortgesetzt.
+- **Restlaufzeit in Meldungen:** Sie gilt für den Moment der Meldung und zählt dort nicht weiter. Darum steht die Uhrzeit dabei.
+- **Protokoll:** Es beginnt mit dieser Version. Von früheren Läufen kommen nur jene dazu, die das Gerät noch meldet, ohne Dauer.
 - **Weggewischte Live-Aktivität:** Auf dem iPhone meldet Home Assistant das Wegwischen noch nicht. Sie kann deshalb bei der nächsten Aktualisierung wieder erscheinen.
 
 ## Sicherheit

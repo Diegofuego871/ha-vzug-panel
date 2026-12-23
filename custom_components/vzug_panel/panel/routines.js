@@ -1,6 +1,6 @@
 // Routinen: Liste und Editor als Ablauf von oben nach unten (Entscheid "Routinen A").
 const V = new URL(import.meta.url).search;
-const { h, icon, button, iconButton, badge, toggle, chips, picker, stepper, field, section, openDialog, confirm, toast, phoneItems, visitPicker } = await import(`./ui.js${V}`);
+const { h, icon, button, iconButton, badge, toggle, chips, picker, stepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitPicker } = await import(`./ui.js${V}`);
 
 const EVENTS = { done: "check", soon: "timer", crease: "hanger", start: "play" };
 const STEPS = { push: ["bell", "#2563eb"], sound: ["speaker", "#9333ea"], action: ["bulb", "#0d9488"], wait: ["timer", "#64748b"], remind: ["repeat", "#d97706"] };
@@ -81,11 +81,20 @@ async function openEditor(ctx, routine, deviceId) {
     state: (c) => c.entity_id && c.state && `${nameOf(c.entity_id)} = ${c.state}`,
   };
   // Nur die Zusammenfassung nachführen: ein Neuzeichnen nähme dem Eingabefeld den Fokus
-  const summarise = (item, node) => { node.textContent = describe[item.type](item) || t("incomplete"); node.classList.toggle("vz-todo", !describe[item.type](item)); };
+  const summary = (item) => { const text = describe[item.type](item); return text && item.hours ? `${text} · ${describe.time(item.hours)}` : text; };
+  const summarise = (item, node) => { node.textContent = summary(item) || t("incomplete"); node.classList.toggle("vz-todo", !describe[item.type](item)); };
 
   const message = (s, changed) => field(t("message"), h("input", { class: "vz-input", maxlength: 300, value: s.message, placeholder: t(s.type === "remind" ? "messageRemind" : "messageAuto"), oninput: (e) => { s.message = e.target.value; changed(); } }));
   const targets = (s, changed) => section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: s.targets, onChange: (v) => { s.targets = v; changed(); } }));
   const count = (s, key, label, min, max, step, unit, changed) => section(t(label), stepper(t, { label: t(label), value: s[key], min, max, step, unit, onChange: (v) => { s[key] = v; changed(); } }));
+  const times = (c, changed) => h("div", { class: "vz-times" }, ["from", "to"].map((key, i) => [i ? h("span", {}, "–") : null, h("input", {
+    type: "time", class: "vz-input", value: c[key], "aria-label": t(key), onchange: (e) => { if (e.target.value) c[key] = e.target.value.slice(0, 5); else e.target.value = c[key]; changed(); },
+  })]));
+  // Zeit nur für diesen Schritt; beim Ausschalten merkt sich das Formular die Zeiten
+  const hoursPart = (s, changed) => {
+    const hours = s.hours || { from: "07:00", to: "21:00" };
+    return toggleRow({ iconName: "clock", color: "#6366f1", title: t("hoursTitle"), text: t("hoursText"), value: !!s.hours, key: "hours", extra: times(hours, changed), onChange: (on) => { s.hours = on ? hours : null; changed(); } });
+  };
   const forms = {
     push: (s, changed) => [targets(s, changed), message(s, changed)],
     sound: (s, changed) => [
@@ -107,9 +116,7 @@ async function openEditor(ctx, routine, deviceId) {
     },
     wait: (s, changed) => [count(s, "minutes", "duration", 1, 240, 5, t("minutes"), changed)],
     remind: (s, changed) => [targets(s, changed), message(s, changed), count(s, "minutes", "every", 5, 240, 5, t("minutes"), changed), count(s, "times", "atMost", 1, 10, 1, "×", changed), visitPicker(t, choices.visits, s.unless, (v) => { s.unless = v; changed(); })],
-    time: (c, changed) => [h("div", { class: "vz-times" }, ["from", "to"].map((key, i) => [i ? h("span", {}, "–") : null, h("input", {
-      type: "time", class: "vz-input", value: c[key], "aria-label": t(key), onchange: (e) => { if (e.target.value) c[key] = e.target.value.slice(0, 5); else e.target.value = c[key]; changed(); },
-    })]))],
+    time: (c, changed) => [times(c, changed)],
     home: () => [h("p", { class: "vz-sub" }, t("homeText"))],
     state: (c, changed) => {
       const value = h("input", { class: "vz-input", maxlength: 100, value: c.state, oninput: (e) => { c.state = e.target.value.trim(); changed(); } });
@@ -120,7 +127,7 @@ async function openEditor(ctx, routine, deviceId) {
       } })), field(t("mustBe"), value)];
     },
   };
-  const form = (item, changed, key) => h("div", { class: "vz-form" }, forms[item.type](item, changed), h("div", { class: "vz-actions" }, button(t("ready"), { iconName: "check", onclick: () => go(null, key) })));
+  const form = (item, changed, key) => h("div", { class: "vz-form" }, forms[item.type](item, changed), item.type in STEPS && item.type !== "wait" && hoursPart(item, changed), h("div", { class: "vz-actions" }, button(t("ready"), { iconName: "check", onclick: () => go(null, key) })));
 
   const pick = (types, label, add, cancelKey) => h("div", { class: "vz-pick" }, types.map(([type, iconName, color]) => h("button", { type: "button", "data-type": type, onclick: () => add(type) }, badge(iconName, color),
     h("span", {}, h("b", {}, t(`${label}_${type}`)), h("span", { class: "vz-sub" }, t(`${label}_${type}_text`))))), button(t("cancel"), { onclick: () => go(null, cancelKey) }));

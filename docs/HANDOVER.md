@@ -1,16 +1,16 @@
 # Stand
 
-2026-12-23, Version 0.3.0 auf "main", bereit für den Tag. Veröffentlicht: v0.2.0.
+2026-12-23, Version 0.4.0 auf "main", bereit für den Tag. Zuletzt veröffentlicht: v0.3.0.
 
-**Fertig:** eigene Verbindung zu den Geräten (Suche, Adresse, Anmeldung, Sensoren, Übernahme aus 0.2), Routinen direkt in den Einstellungen des Geräts, Routine entscheidet über die Meldung, Erinnerung endet nach Tür oder Bewegung, neues Icon, alle Einstellungen des Geräts als Entitäten mit eigenem Fenster, Kacheln nach Bereichen gerahmt und darin zu ordnen.
+**Fertig:** eigene Verbindung zu den Geräten (Suche, Adresse, Anmeldung, Sensoren, Übernahme aus 0.2), Routinen direkt in den Einstellungen des Geräts, Routine entscheidet über die Meldung, Erinnerung endet nach Tür oder Bewegung, neues Icon, alle Einstellungen des Geräts als Entitäten mit eigenem Fenster, Kacheln nach Bereichen gerahmt und darin zu ordnen. Neu in 0.4.0: Protokoll, Restlaufzeit anderer Geräte, Farbe und Symbol bis in die Meldung, Test der Live-Aktivität, Zeit je Schritt, Breite höchstens 1680 px.
 
-**Im echten Home Assistant gesehen (Bilder des Nutzers, 2026-12-23, Version 0.2.0):** Panel und Einstellungen öffnen sich; bei einer AdoraWash V4000 werden Programm, Ende und Verbrauch aus der Meldung gelesen. Bei einer AdoraDry V4000 steht noch kein letztes Programm, Ursache unbekannt.
+**Im echten Home Assistant gesehen (Bilder des Nutzers, 2026-12-23, Version 0.2.0 und 0.3.0):** Panel und Einstellungen öffnen sich; bei einer AdoraWash V4000 werden Programm, Ende und Verbrauch aus der Meldung gelesen. Mit 0.3.0 und der eigenen Verbindung zeigen eine AdoraWash V2000 und eine AdoraDry V4000 letztes Programm, Ende und Verbrauch.
 
-**Nicht geprüft:** der eigene Client an echten Geräten (nur an nachgestellten Antworten), Einstellungen schreiben, Programm senden, Software installieren, Suche im echten Heimnetz, ein laufendes Programm, Pushmeldung und Live-Aktivität auf Telefonen, Ton auf einem echten Medienplayer.
+**Nicht geprüft:** Einstellungen schreiben, Programm senden, Software installieren, Suche im echten Heimnetz, ein laufendes Programm, Pushmeldung und Live-Aktivität auf Telefonen, Ton auf einem echten Medienplayer.
 
 **Nächste Schritte**
 
-1. Beide Geräte in V-ZUG Panel hinzufügen, danach die andere V-ZUG-Integration entfernen
+1. Test der Live-Aktivität und "Test senden" auf einem Telefon: Farbe und Symbol
 2. Einen ganzen Waschgang und einen Trockengang beobachten
 3. Eine harmlose Einstellung ändern (etwa Helligkeit) und am Gerät nachsehen
 4. Entscheide aus [CONCEPT.md](CONCEPT.md) ("Offen") einholen
