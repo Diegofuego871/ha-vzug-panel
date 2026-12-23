@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from custom_components.vzug_panel.const import DATA_MANAGER
+from custom_components.vzug_panel.settings import DEVICE
 
 from . import test_routines
 from .common import Appliance
@@ -61,15 +62,31 @@ CASES: dict[str, tuple[str, list[dict[str, Any]], list[dict[str, Any]]]] = {
 }
 
 
-def _plan(value: dict[str, Any], anchor: int) -> list[tuple[int, str]]:
-    script = "import(process.argv[1]).then(({ plan }) => { const { rows } = plan(JSON.parse(process.argv[2]), Number(process.argv[3])); console.log(JSON.stringify(rows.flatMap((r) => (r.acts || []).filter((a) => !a.skip).map((a) => [r.at, a.step.type === 'action' ? 'light' : 'push'])))); })"
-    result = subprocess.run(["node", "-e", script, (INTEGRATION / "panel" / "flow.js").as_uri(), json.dumps(value), str(anchor)], capture_output=True, text=True, check=True)
-    return [tuple(item) for item in json.loads(result.stdout)]
+# Die Gesamtansicht kennt Start und Ende: Ereignis, Bedingungen, Schritte, Dauer des Programms
+KNOWN: dict[str, tuple[str, list[dict[str, Any]], list[dict[str, Any]], int]] = {
+    "Gruppe endet mit dem Programm": ("start", [], [_group([LAMP], times=9), PUSH], 100),
+    "Programm vorher zu Ende": ("start", [{"type": "after", "minutes": 45}], [LAMP], 30),
+    "Programm lang genug": ("start", [{"type": "after", "minutes": 45}], [LAMP], 90),
+    "bald fertig, aber frühestens nach dem Start": ("soon", [{"type": "after", "minutes": 85}], [LAMP], 90),
+    "bald fertig, zu kurz": ("soon", [{"type": "after", "minutes": 95}], [LAMP], 90),
+    "kürzer als der Vorlauf": ("soon", [], [LAMP, _group([PUSH], minutes=2)], 6),
+}
 
 
-@pytest.mark.parametrize("case", CASES)
+def _node(code: str, name: str, *values: Any) -> Any:
+    script = f"import(process.argv[1]).then((m) => {{ const v = process.argv.slice(2).map((x) => JSON.parse(x)); console.log(JSON.stringify({code})); }})"
+    result = subprocess.run(["node", "-e", script, (INTEGRATION / "panel" / name).as_uri(), *map(json.dumps, values)], capture_output=True, text=True, check=True)
+    return json.loads(result.stdout)
+
+
+def _plan(value: dict[str, Any], anchor: int, known: dict[str, int] | None = None) -> list[tuple[int, str]]:
+    code = "m.plan(...v).rows.flatMap((r) => (r.acts || []).filter((a) => !a.skip).map((a) => [r.at, a.step.type === 'action' ? 'light' : 'push']))"
+    return [tuple(item) for item in _node(code, "flow.js", value, anchor, known or {})]
+
+
+@pytest.mark.parametrize("case", [*CASES, *KNOWN])
 async def test_plan_matches_the_real_run(hass: HomeAssistant, washer: Appliance, freezer, case: str) -> None:
-    event, conditions, steps = CASES[case]
+    event, conditions, steps, length = (*CASES[case], None) if case in CASES else KNOWN[case]
     manager = hass.data[DATA_MANAGER]
     began = dt_util.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
     real: list[tuple[int, str]] = []
@@ -100,10 +117,63 @@ async def test_plan_matches_the_real_run(hass: HomeAssistant, washer: Appliance,
             await finish(hass, washer, freezer)
             anchor = 8 * 60 + 1
         else:
-            anchor = now()
+            begin = anchor = now()
             if event == "soon":
-                end = anchor = anchor + 10
-            await washer.run(10 if event == "soon" else 600)
+                end = anchor = begin + (length or 10)
+            elif length:
+                end = begin + length
+            await washer.run(length or (10 if event == "soon" else 600))
+            # Der Takt löst "bald fertig" aus, sobald die Restzeit klein genug ist
+            while event == "soon" and length and now() < begin + length - 10:
+                freezer.tick(60)
+                manager.tracker._tick(dt_util.utcnow())
         await hass.async_block_till_done(wait_background_tasks=True)
-    assert _plan(saved, anchor) == real
-    assert real or case.startswith("Zeit passt")
+    assert _plan(saved, anchor, {"start": begin, "end": end} if length else None) == real
+    assert real or case.startswith("Zeit passt") or case in ("Programm vorher zu Ende", "bald fertig, zu kurz")
+
+
+QUIET = {"quiet": True, "quiet_from": "08:00", "quiet_to": "09:30"}
+REMIND = {"remind": True, "remind_minutes": 30, "remind_times": 3}
+MESSAGES: dict[str, tuple[dict[str, Any], list[dict[str, Any]] | None]] = {
+    "nur fertig": ({}, None),
+    "aus": ({"push": False}, None),
+    "Erinnerungen": (REMIND, None),
+    "Ruhezeit, danach nachgeholt": ({**REMIND, **QUIET}, None),
+    "Ruhezeit beginnt später": ({**REMIND, "quiet": True, "quiet_from": "08:45", "quiet_to": "12:00"}, None),
+    "Ruhezeit über 12 Stunden": ({**REMIND, "quiet": True, "quiet_from": "08:00", "quiet_to": "20:30"}, None),
+    "Ruhezeit den ganzen Tag": ({**REMIND, "quiet": True, "quiet_from": "08:00", "quiet_to": "08:00"}, None),
+    "Erinnern bis 12 Stunden": ({**REMIND, "remind_minutes": 170, "remind_times": 9}, None),
+    "Routine meldet": (REMIND, [PUSH]),
+    "Routine erinnert": (REMIND, [_remind()]),
+    "Routine wiederholt": (REMIND, [_group([PUSH])]),
+    "Routine schaltet nur Licht": (REMIND, [LAMP]),
+}
+
+
+@pytest.mark.parametrize("case", MESSAGES)
+async def test_messages_match_the_real_ones(hass: HomeAssistant, washer: Appliance, freezer, case: str) -> None:
+    values, steps = MESSAGES[case]
+    manager = hass.data[DATA_MANAGER]
+    began = dt_util.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    real: list[tuple[int, str]] = []
+
+    def note(call: Any) -> None:
+        if call.data["message"] != "clear_notification":
+            real.append((round((dt_util.utcnow() - began).total_seconds() / 60), call.service))
+
+    for name in ("ben", "anna"):
+        hass.services.async_register("notify", name, note)
+    options = DEVICE({"push": True, "recipients": ["notify.ben", "notify.anna"], **values})
+    await manager.settings.async_save_device(washer.id, options)
+    if steps:
+        # Eine andere Tageszeit als jetzt: die Routine entscheidet, auch wenn sie selbst gar nicht läuft
+        await routine(hass, washer, steps, conditions=[{"type": "time", "from": "01:00", "to": "02:00"}])
+    await finish(hass, washer, freezer)
+    for _ in range(13 * 60):
+        freezer.tick(60)
+        manager.tracker._tick(dt_util.utcnow())
+        await hass.async_block_till_done(wait_background_tasks=True)
+    code = "m.messages(...v).flatMap((e) => e.targets.map((id) => [e.at, id.replace('notify.', '')]))"
+    told = [tuple(item) for item in _node(code, "flow-all.js", options, manager.settings.routines, 8 * 60 + 1)]
+    assert sorted(told) == sorted(real)
+    assert bool(real) == (case not in ("aus", "Ruhezeit über 12 Stunden", "Ruhezeit den ganzen Tag"))

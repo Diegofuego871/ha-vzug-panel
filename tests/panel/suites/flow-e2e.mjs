@@ -31,7 +31,8 @@ for (const mobile of devices) {
   await p.frame.locator('[title^="Ablauf ansehen"]').first().click();
   await dlg.locator(".vz-at").first().waitFor();
   const start = await dlg.locator('input[type="time"]').inputValue();
-  check(`${where}: Annahme ist das erwartete Ende`, /^\d\d:\d\d$/.test(start) && start === await p.page.evaluate(() => new Date(window.__server.devices[0].end).toLocaleTimeString("sv", { hour: "2-digit", minute: "2-digit", timeZone: window.__panel.hass.config?.time_zone })), start);
+  const off = await p.page.evaluate((time) => { const [h, m] = new Date(window.__server.devices[0].end).toLocaleTimeString("sv", { hour: "2-digit", minute: "2-digit", timeZone: window.__panel.hass.config?.time_zone }).split(":").map(Number); const gap = Math.abs(h * 60 + m - parseInt(time, 10) * 60); return Math.min(gap, 1440 - gap); }, start);
+  check(`${where}: Annahme ist die volle Stunde beim erwarteten Ende`, /^\d\d:00$/.test(start) && off <= 30, `${start} ${off}`);
   check(`${where}: Name nie als HTML`, (await dlg.locator("h2").textContent()).includes("<b>leer</b>"));
   await at("19:40");
   check(`${where}: Zeitstrahl`, (await line()).join(" / ") === "19:40|Programm fertig / |15 Minuten warten / 19:55|Erste Meldung / |15 Minuten warten / 20:10|1. Wiederholung / |15 Minuten warten / 20:25|2. Wiederholung / |Ende der Routine", (await line()).join(" / "));

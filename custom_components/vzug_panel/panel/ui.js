@@ -238,7 +238,7 @@ export function tabs(items, value, onChange) {
 
 // Dialog auf Basis von <dialog>: Fokus, Escape und Hintergrund regelt der Browser. canClose fragt vor dem Schliessen (ungespeicherte Änderungen).
 // look gibt dem Fenster eines Geräts dessen Farbverlauf und Symbol und sagt, wo man ist (lookOf in tiles.js); bar steht fest über dem Inhalt.
-export function openDialog(root, t, { title, label = title, look, bar, body, footer = [], small, canClose = async () => true, onClose = () => {} }) {
+export function openDialog(root, t, { title, label = title, look, tools = [], bar, body, footer = [], small, canClose = async () => true, onClose = () => {} }) {
   const heading = h("h2", {}, title);
   const content = h("div", { class: "vz-db" }, body);
   const el = h("dialog", { class: `vz-dlg${small ? " vz-small" : ""}`, "aria-label": label });
@@ -265,7 +265,7 @@ export function openDialog(root, t, { title, label = title, look, bar, body, foo
       if (ok && el.isConnected) api.close();
     },
   };
-  el.append(h("header", { class: "vz-dh" }, symbol, h("div", { class: "vz-headtx" }, heading, where), iconButton("close", t("close"), api.ask)), bar || "", content, h("footer", { class: "vz-df" }, footer));
+  el.append(h("header", { class: "vz-dh" }, symbol, h("div", { class: "vz-headtx" }, heading, where), tools, iconButton("close", t("close"), api.ask)), bar || "", content, h("footer", { class: "vz-df" }, footer));
   if (!footer.length) el.lastChild.remove();
   api.paintLook(look);
   el.addEventListener("cancel", (e) => { e.preventDefault(); api.ask(); });

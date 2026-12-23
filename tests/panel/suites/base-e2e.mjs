@@ -111,6 +111,27 @@ for (const [width, size, gap] of [[360, 36, 4], [375, 38, 6], [390, 38, 6], [430
   await p.page.close();
 }
 
+// Kachel neben anderen auf dem Tablet: der Name hat die ganze Zeile, die Knöpfe stehen darunter neben der Trommel
+for (const [width, height, below] of [[820, 1180, true], [1180, 820, true], [1024, 768, false], [1400, 950, false]]) {
+  const p = await open(browser);
+  await p.page.setViewportSize({ width, height });
+  await p.page.evaluate(() => { window.__server.devices[0].name = "Waschmaschine"; window.__publish(); });
+  await p.frame.getByText("Waschmaschine", { exact: true }).waitFor();
+  const got = await p.frame.locator(".vz-tile").first().evaluate((el) => {
+    const box = (x) => el.querySelector(x).getBoundingClientRect();
+    const [name, knob, last, drum, state, tile] = [box("h3"), box(".vz-ib"), box('.vz-ib[title="Einstellungen"]'), box(".vz-ring"), box(".vz-state"), el.getBoundingClientRect()];
+    return { width: tile.width, below: knob.top >= name.bottom, room: el.querySelector("h3").parentElement.clientWidth / parseFloat(getComputedStyle(el.querySelector("h3")).fontSize),
+      clear: knob.left >= drum.right && state.top >= last.bottom - 1 || knob.bottom <= drum.top, inside: last.right <= tile.right, small: el.scrollWidth > el.clientWidth };
+  });
+  check(`Kachel bei ${width} px: Name hat Platz, Knöpfe frei`, got.room >= 7.9 && got.clear && got.inside && !got.small && got.below === (got.width < 379), JSON.stringify(got));
+  await p.frame.locator('.vz-tile .vz-ib[title="Protokoll"]').first().click({ timeout: 3000 });
+  await p.frame.locator(".vz-dlg").first().waitFor();
+  await p.page.keyboard.press("Escape");
+  await p.page.waitForTimeout(300);
+  await p.page.screenshot({ path: `${outDir}tile-${width}.png` });
+  await p.ctx.close();
+}
+
 // Easter Egg: dreimal auf den Schriftzug
 for (const [where, options] of [["Desktop", {}], ["Handy", { mobile: true, theme: "dark" }]]) {
   const p = await open(browser, options);

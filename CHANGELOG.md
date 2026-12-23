@@ -2,6 +2,21 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.10.0] - 2026-12-23
+
+### Added
+
+- Complete sequence: a second eye next to the X in the settings of an appliance, on every tab. It shows all routines and messages of the appliance on one timeline. Each entry names where it comes from. Reminders, quiet time, skipped messages and what ends each of them early are included, and so are changes that are not saved yet.
+
+### Changed
+
+- Routines, eye: the assumed time starts on the full hour, for example 14:00.
+- Tiles on tablets: if a tile is narrow, its three buttons move below the name, so that "Washing machine" no longer breaks in the middle of a word.
+
+### Fixed
+
+- Settings, tab "Routines": two stray lines above and below the list are gone.
+
 ## [0.9.0] - 2026-12-23
 
 ### Added

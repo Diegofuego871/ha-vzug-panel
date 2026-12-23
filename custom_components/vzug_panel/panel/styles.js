@@ -139,6 +139,20 @@ b { font-weight: 600; }
 .vz-stops svg { flex: none; }
 .vz-stops > p { margin: 8px 0 0; }
 
+/* Ablauf aller Routinen und Meldungen: jede Zeile nennt ihre Herkunft */
+.vz-dh .vz-eyes { margin-right: 6px; }
+.vz-dh .vz-eyes svg { width: 24px; height: 24px; }
+.vz-asks { display: grid; gap: 8px; margin-bottom: 18px; }
+.vz-asks .vz-ask { margin: 0; }
+.vz-part { margin-top: 12px; }
+.vz-what > .vz-part:first-child { margin-top: 0; }
+.vz-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.vz-src { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 10px 3px 8px; border-radius: 12px; background: color-mix(in srgb, var(--s) 20%, var(--vz-card)); font-size: 13.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.vz-src svg { flex: none; color: color-mix(in srgb, var(--s) 70%, var(--vz-text)); }
+.vz-srcs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.vz-stops .vz-src svg { color: color-mix(in srgb, var(--s) 70%, var(--vz-text)); }
+.vz-stops + .vz-check { margin-top: 12px; }
+
 /* Statistik */
 .vz-choose { display: grid; gap: 10px; }
 .vz-choose .vz-seg { max-width: none; }
@@ -277,7 +291,7 @@ section + .vz-frame { margin-top: 18px; }
 .vz-pill.vz-go { opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .vz-pill, .vz-seg button { transition: none; } }
 .vz-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
-.vz-pane > * + * { border-top: 1px solid var(--vz-line); }
+.vz-pane > * + *:not(.vz-flow, .vz-flow + *) { border-top: 1px solid var(--vz-line); }
 .vz-extra { padding: 0 0 12px 4px; }
 .vz-extra .vz-block { border-top: 1px solid var(--vz-line); margin-top: 12px; }
 .vz-why { margin-bottom: 8px; line-height: 1.45; }
@@ -369,7 +383,12 @@ section + .vz-frame { margin-top: 18px; }
   .vz-toast { inset: calc(12px + var(--safe-area-inset-top, 0px)) auto auto 50%; }
   .vz-grid { gap: 14px; }
   .vz-dlg:not(.vz-small) { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: var(--safe-area-inset-top, 0px) 0 var(--safe-area-inset-bottom, 0px); }
-  .vz-dh { padding-left: 16px; }
+  .vz-dh { padding-left: 16px; gap: 10px; }
+  /* Neben Stift, Auge und X muss "Waschmaschine" auf eine Zeile passen */
+  .vz-dh:has(.vz-eyes) { padding: 14px 14px 10px 14px; gap: 8px; }
+  .vz-dh:has(.vz-eyes) h2 { font-size: 17px; }
+  .vz-dh:has(.vz-eyes) .vz-name { gap: 0; }
+  .vz-dh:has(.vz-eyes) .vz-name .vz-ib { margin: 0 -8px 0 -4px; }
   .vz-tabs { padding: 4px 16px 8px; }
   .vz-db { --vz-dt: 4px; padding: var(--vz-dt) 16px 16px; }
   .vz-df { flex-wrap: wrap; padding: 12px 16px; }
@@ -403,6 +422,17 @@ section + .vz-frame { margin-top: 18px; }
   .vz-seg button { flex-direction: column; gap: 2px; min-height: 52px; font-size: 12px; }
   .vz-choose .vz-seg:last-child { gap: 0; }
   .vz-flow .vz-step[data-step] > .vz-acts, .vz-group > .vz-step > .vz-acts, .vz-flow > .vz-step[data-id] > .vz-acts { width: 100%; justify-content: flex-end; gap: 14px; }
+}
+/* Schmale Kachel neben anderen (Tablet): die Knöpfe rücken neben die Trommel, damit der Name die ganze Zeile hat */
+@media (min-width: 426px) {
+  .vz-tile:has(> .vz-knobs) { container-type: inline-size; }
+  @container (max-width: 345px) {
+    .vz-knobs { flex-wrap: wrap; justify-content: flex-end; row-gap: 14px; position: relative; z-index: 1; pointer-events: none; }
+    .vz-knobs > .vz-tx { flex-basis: calc(100% - 60px); }
+    .vz-knobs > .vz-ib { pointer-events: auto; }
+    .vz-knobs + .vz-ringrow { margin-top: -58px; }
+    .vz-knobs + .vz-ringrow > .vz-info { padding-top: 54px; }
+  }
 }
 /* Schmale Telefone: der Name behält eine Zeile, die Knöpfe rücken etwas zusammen */
 @media (max-width: 425px) { .vz-tile h3 { font-size: 16px; } .vz-tl .vz-ib { margin: 0 -4px; } .vz-tl .vz-ib::before { inset: 3px; } .vz-tl .vz-sym { width: 32px; height: 32px; } }

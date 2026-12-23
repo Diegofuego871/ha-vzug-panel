@@ -2,6 +2,21 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.10.0] - 2026-12-23
+
+### Hinzugefügt
+
+- Gesamter Ablauf: ein zweites Auge neben dem X in den Einstellungen eines Geräts, auf jedem Reiter. Es zeigt alle Routinen und Meldungen des Geräts auf einem Zeitstrahl. Bei jedem Eintrag steht, woher er kommt. Erinnerungen, Ruhezeit, entfallende Meldungen und was sie jeweils vorzeitig beendet sind dabei, auch Änderungen, die noch nicht gespeichert sind.
+
+### Geändert
+
+- Routinen, Auge: Die angenommene Uhrzeit beginnt auf der vollen Stunde, zum Beispiel 14:00.
+- Kacheln auf Tablets: Ist eine Kachel schmal, rücken ihre drei Knöpfe unter den Namen. "Waschmaschine" bricht so nicht mehr mitten im Wort um.
+
+### Behoben
+
+- Einstellungen, Reiter "Routinen": Zwei überzählige Striche über und unter der Liste sind weg.
+
 ## [0.9.0] - 2026-12-23
 
 ### Hinzugefügt

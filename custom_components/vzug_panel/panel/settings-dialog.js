@@ -1,6 +1,6 @@
 // Einstellungen einer Maschine: vier Reiter, die Vorschau nur unter "Anzeige" und dort zuunterst (Wunsch des Nutzers).
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf, timeText }, { routineList }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "order"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf, timeText }, { routineList }, { openFlowAll }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 // Dieselben wie SYMBOLS in settings.py (Test)
@@ -194,6 +194,8 @@ export async function openSettings(ctx, deviceId) {
   dialog = openDialog(root, t, {
     title: shownName(),
     look: lookOf(device(), t("settings"), draft, kind()),
+    // Auf allen Reitern: der Ablauf aller Routinen und Meldungen zusammen, auch mit dem ungespeicherten Entwurf
+    tools: iconButton("eyes", t("flowAll"), () => openFlowAll(ctx, deviceId, { options: () => draft, kind, name: shownName, dirty: () => JSON.stringify(draft) !== original }), { extra: "vz-eyes" }),
     bar: h("div", { class: "vz-tabs" }, tabs([["look", "palette"], ["routines", "flow"], ["push", "bell"], ["live", "cell"]].map(([id, iconName]) => ({ id, iconName, label: t(`tab_${id}`) })), "look", show)),
     body: pane,
     footer: [pause, button(t("cancel"), { iconName: "close", onclick: () => dialog.ask() }), save],

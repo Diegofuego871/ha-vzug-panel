@@ -53,7 +53,7 @@ What an appliance can do depends on its type:
 
 ### Routines
 
-A routine begins when a machine is finished, is almost finished, starts or crease protection ends. Then its steps run from top to bottom. The eye next to a routine shows at which clock time each step happens, what is checked before it and what is skipped.
+A routine begins when a machine is finished, is almost finished, starts or crease protection ends. Then its steps run from top to bottom. The eye next to a routine shows at which clock time each step happens, what is checked before it and what is skipped. The double eye at the top of the settings shows this for all routines and messages of the appliance together.
 
 ![Routine as a flow from top to bottom](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
 

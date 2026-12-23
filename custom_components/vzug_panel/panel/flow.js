@@ -6,44 +6,51 @@ const [{ h, icon, button, badge, openDialog, phoneItems }, { lookOf }] = await P
 export const STEPS = { push: ["bell", "#2563eb"], sound: ["speaker", "#9333ea"], action: ["bulb", "#0d9488"], wait: ["timer", "#64748b"], remind: ["repeat", "#d97706"], group: ["repeat", "#d97706"] };
 export const CONDITIONS = { time: "clock", home: "home", after: "timer", quiet: "motion", state: "state" };
 
-const DAY = 1440;
+export const DAY = 1440;
 // 12 Stunden nach dem Ende gilt eine Maschine als ausgeräumt (tracker.py)
-const UNLOADED_AFTER = 720;
+export const UNLOADED_AFTER = 720;
 // Bei mehr Wiederholungen stehen nur die ersten da, der Rest auf Wunsch
-const SHOWN = 3;
+export const SHOWN = 3;
 
-const minutesOf = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
-const inDay = (at) => ((at % DAY) + DAY) % DAY;
+export const minutesOf = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
+export const inDay = (at) => ((at % DAY) + DAY) % DAY;
 export const inWindow = (at, { from, to }) => {
   const [now, start, end] = [inDay(at), minutesOf(from), minutesOf(to)];
   return start < end ? start <= now && now < end : now >= start || now < end;
 };
-const nextStart = (at, clock) => at + (inDay(minutesOf(clock) - at) || DAY);
+export const nextStart = (at, clock) => at + (inDay(minutesOf(clock) - at) || DAY);
 
 // Alles in Minuten; anchor ist die angenommene Uhrzeit: das Programmende, bei "startet" der Start.
+// known: Start und Ende des Programms, wo die Ansicht beide kennt (flow-all.js). Ohne sie bleibt offen, was davon abhängt.
 // Ergibt Zeilen { at, checks, acts } und dazwischen { wait } oder { stop }, dazu was vorzeitig beendet.
-export function plan(routine, anchor) {
+export function plan(routine, anchor, known = {}) {
   const { event } = routine;
   const over = event === "done" || event === "crease";
   const rows = [];
-  let at = event === "soon" ? anchor - routine.minutes : anchor;
+  const finish = over ? known.end ?? anchor : event === "soon" ? anchor : known.end ?? Infinity;
+  // Ist das Programm kürzer, geschieht "bald fertig" gleich beim Start
+  let at = event === "soon" ? Math.max(anchor - routine.minutes, known.start ?? -Infinity) : anchor;
   let row = null; // was gleichzeitig geschieht, steht in einer Zeile
   let fold = null;
   let early = false; // nach einer Wiederholung: endet sie vorher, geht es auch vorher weiter
   let loose = false; // Schritte, die auch nach "Ausgeräumt" noch laufen
   const add = (values = {}) => { row = { at, checks: [], acts: [], fold, early, ...values }; early = false; rows.push(row); return row; };
-  const wait = (minutes, until) => { rows.push({ wait: minutes, until, fold }); at += minutes; row = null; };
+  const wait = (minutes, until) => { rows.push({ at, wait: minutes, until, fold }); at += minutes; row = null; };
   const act = (step, again = false) => (row || add()).acts.push({ step, again, skip: !!step.hours && !inWindow(at, step.hours) });
   // Nach 12 Stunden, oder vor dem Ende sobald das Programm fertig ist, wiederholt sich nichts mehr
-  const ended = () => (over && at - anchor > UNLOADED_AFTER ? "unloaded" : event === "soon" && at >= anchor ? "finished" : null);
+  const ended = () => (over ? at - finish > UNLOADED_AFTER && "unloaded" : at >= finish && "finished") || null;
 
   add({ event });
   const after = Math.max(0, ...routine.conditions.filter((c) => c.type === "after").map((c) => c.minutes));
   const others = routine.conditions.filter((c) => c.type !== "after");
-  if (after && (event === "done" || event === "start")) {
-    row.none = true;
-    wait(after);
-    add();
+  const since = { done: anchor, start: anchor, soon: known.start, crease: known.end }[event];
+  if (after && since !== undefined) {
+    if (since + after > at) {
+      row.none = true;
+      wait(since + after - at);
+      if (ended()) return { rows: [...rows, { at, stop: ended() }, { end: true }], closed: null, stops: null };
+      add();
+    }
   } else if (after) {
     // Wie lange der Start, oder beim Knitterschutz das Ende, schon her ist, weiss niemand im Voraus
     row.checks.push({ type: "after", minutes: after });
@@ -65,7 +72,7 @@ export function plan(routine, anchor) {
       if (reason) {
         rows.length = before;
         fold = null;
-        rows.push({ stop: reason });
+        rows.push({ at, stop: reason });
         break;
       }
       round(count);
@@ -88,7 +95,7 @@ export function plan(routine, anchor) {
       rounds(step, step.conditions.filter((c) => c.type === "time"), (round) => { add({ round, checks: [...step.conditions] }); steps(step.steps, true); });
     } else if (step.type === "remind") {
       // Erinnert wird nur an fertige Wäsche: vor dem Ende bleibt es bei einmal Warten
-      if (!over) { wait(step.minutes); rows.push({ stop: "running" }); }
+      if (!over) { wait(step.minutes); rows.push({ at, stop: "running" }); }
       else rounds(step, step.hours ? [step.hours] : [], (reminder) => { add({ reminder, checks: step.unless.length ? [{ type: "quiet", entities: step.unless, minutes: 0 }] : [] }).acts.push({ step, again: true, skip: false }); });
     } else {
       act(step);
@@ -107,31 +114,23 @@ export function plan(routine, anchor) {
   return { rows, closed: null, stops: repeats.length ? { how: loose ? "repeat" : "next", seen, over } : after ? { how: "first", seen, over } : null };
 }
 
-export function openFlow(ctx, routineId, onEdit) {
-  const { t, root } = ctx;
-  const routine = () => ctx.data().routines.find((r) => r.id === routineId);
-  const device = () => ctx.data().devices.find((d) => d.id === routine()?.device_id);
+// Texte und Zeilen, die beide Ansichten gleich zeigen. kind und details: Art des Geräts und Inhalt der Fertig-Meldung
+export function words(ctx, kind, details) {
+  const { t } = ctx;
   const { locale } = ctx.format();
   const clock = (at) => new Date(2000, 0, 1, 0, inDay(at)).toLocaleTimeString(locale.tag, { hour: "2-digit", minute: "2-digit", hour12: locale.hour12 });
   const span = (minutes) => (minutes < 60 ? `${minutes} ${t("minutes")}` : `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")} ${t("hours")}`);
   const nameOf = (id) => ctx.hass().states?.[id]?.attributes.friendly_name || id;
   const names = (ids) => ids.map(nameOf).join(", ");
+  const phones = (ids) => phoneItems(ids).map((p) => p.name).join(", ");
   const window = (c) => t("fromTo", { from: clock(minutesOf(c.from)), to: clock(minutesOf(c.to)) });
-  // Uhrzeiten einer Routine gelten in der Zeitzone von Home Assistant, also auch die Vorgabe
-  const local = (iso) => new Date(iso).toLocaleTimeString("sv", { hour: "2-digit", minute: "2-digit", timeZone: ctx.hass().config?.time_zone });
-
-  const known = () => {
-    const d = device();
-    return local((routine().event === "start" ? null : d?.end || d?.finished || d?.last_finished) || new Date().toISOString());
+  // Vorgabe für die angenommene Uhrzeit: die nächstgelegene volle Stunde (Wunsch des Nutzers), in der Zeitzone von Home Assistant wie die Zeiten der Routinen
+  const hour = (iso) => {
+    const at = minutesOf(new Date(iso).toLocaleTimeString("sv", { hour: "2-digit", minute: "2-digit", timeZone: ctx.hass().config?.time_zone }));
+    return `${String(Math.round(at / 60) % 24).padStart(2, "0")}:00`;
   };
-  const input = h("input", { type: "time", class: "vz-input", value: known(), "aria-label": t("flowTime"), onchange: () => { if (!input.value) input.value = known(); draw(); } });
-  const ask = h("span");
-  const line = h("div", { class: "vz-line" });
-  const rest = h("div");
-  const unfolded = new Set();
 
-  const checkText = (c, anchor) => {
-    const { event } = routine();
+  const checkText = (event, c, anchor) => {
     const since = event === "done" ? t("flowQuietSince", { time: clock(anchor), names: names(c.entities || []) }) : t(event === "crease" ? "flowQuietEnd" : "flowQuietStart", { names: names(c.entities || []) });
     return {
       time: () => t("flowTimeIs", { window: window(c) }),
@@ -145,23 +144,44 @@ export function openFlow(ctx, routineId, onEdit) {
       },
     }[c.type]();
   };
-  const automatic = ({ again, step }, left) => {
-    const { event } = routine();
+  const doneText = (withDetails) => [`"${t(`done_${kind()}`)}"`, withDetails && details().map((id) => t(`detail_${id}`)).join(", ")].filter(Boolean).join(" · ");
+  const automatic = (event, { again, step }, left) => {
     if (again && (event === "done" || event === "crease")) return `"${t("flowSay_remind")}"`;
-    if (event !== "done") return `"${t(`flowSay_${event}`, { count: left })}"`;
-    const details = (device()?.options.push_details || []).map((id) => t(`detail_${id}`));
-    return [`"${t(`done_${device()?.kind || "other"}`)}"`, step.type === "push" && details.join(", ")].filter(Boolean).join(" · ");
+    return event === "done" ? doneText(step.type === "push") : `"${t(`flowSay_${event}`, { count: left })}"`;
   };
-  const actRow = (item, left) => {
+  const act = (symbol, color, title, text, skip) => h("div", { class: `vz-act${skip ? " vz-skip" : ""}` }, badge(symbol, color), h("div", {}, h("b", {}, title), h("small", {}, text)));
+  const actRow = (event, item, left) => {
     const { step, skip } = item;
-    const [symbol, color] = STEPS[step.type === "remind" ? "push" : step.type];
+    const type = step.type === "remind" ? "push" : step.type;
     const [title, text] = {
-      push: () => [t("flowPush", { names: phoneItems(step.targets).map((p) => p.name).join(", ") }), step.message ? `"${step.message}"` : automatic(item, left)],
+      push: () => [t("flowPush", { names: phones(step.targets) }), step.message ? `"${step.message}"` : automatic(event, item, left)],
       sound: () => [t("step_sound"), `${t(`sound_${step.sound}`)} · ${names(step.players)} · ${step.volume}\u00a0%${step.repeat > 1 ? ` · ${step.repeat}×` : ""}`],
       action: () => [nameOf(step.entity_id), t(`service_${step.service}`)],
-    }[step.type === "remind" ? "push" : step.type]();
-    return h("div", { class: `vz-act${skip ? " vz-skip" : ""}` }, badge(symbol, color), h("div", {}, h("b", {}, title), h("small", {}, skip ? t("flowSkipped", { window: window(step.hours) }) : text)));
+    }[type]();
+    return act(...STEPS[type], title, skip ? t("flowSkipped", { window: window(step.hours) }) : text, skip);
   };
+  // Eine Bedingung; closed ist der Zeitraum, der nicht passt
+  const checkRow = (event, c, anchor, at, closed) => h("div", { class: `vz-check${c === closed ? " vz-no" : ""}` }, icon(c === closed ? "close" : CONDITIONS[c.type], 18), h("span", {}, c === closed ? t("flowClosed", { time: clock(at), window: window(c) }) : checkText(event, c, anchor)));
+  const node = (style, time, small, ...content) => h("div", { class: `vz-at${style ? ` ${style}` : ""}` }, h("div", { class: "vz-time" }, time, small && h("small", {}, small)), h("div", { class: "vz-rail" }, style !== "vz-pause" && h("span", { class: "vz-dot" })), h("div", { class: "vz-what" }, content));
+  const why = (name, ...content) => h("div", {}, icon(name, 20), h("span", {}, content));
+  return { clock, span, names, phones, window, hour, doneText, act, actRow, checkRow, node, why };
+}
+
+export function openFlow(ctx, routineId, onEdit) {
+  const { t, root } = ctx;
+  const routine = () => ctx.data().routines.find((r) => r.id === routineId);
+  const device = () => ctx.data().devices.find((d) => d.id === routine()?.device_id);
+  const { clock, span, names, window, hour, actRow, checkRow, node, why } = words(ctx, () => device()?.kind || "other", () => device()?.options.push_details || []);
+
+  const known = () => {
+    const d = device();
+    return hour((routine().event === "start" ? null : d?.end || d?.finished || d?.last_finished) || new Date().toISOString());
+  };
+  const input = h("input", { type: "time", class: "vz-input", value: known(), "aria-label": t("flowTime"), onchange: () => { if (!input.value) input.value = known(); draw(); } });
+  const ask = h("span");
+  const line = h("div", { class: "vz-line" });
+  const rest = h("div");
+  const unfolded = new Set();
 
   function draw() {
     const r = routine();
@@ -182,7 +202,6 @@ export function openFlow(ctx, routineId, onEdit) {
     };
     const nodes = [];
     const folded = new Map();
-    const node = (kind, time, small, ...content) => h("div", { class: `vz-at${kind ? ` ${kind}` : ""}` }, h("div", { class: "vz-time" }, time, small && h("small", {}, small)), h("div", { class: "vz-rail" }, kind !== "vz-pause" && h("span", { class: "vz-dot" })), h("div", { class: "vz-what" }, content));
     // Zwei Wartezeiten hintereinander (ein Schritt "Warten", dann der Abstand) sind eine
     const joined = rows.reduce((list, row) => {
       const last = list.at(-1);
@@ -203,13 +222,12 @@ export function openFlow(ctx, routineId, onEdit) {
       else {
         nodes.push(node(row.event ? "vz-first" : "", clock(row.at), mark(row.at), h("b", {}, titleOf(row)),
           row.none && h("div", { class: "vz-sub" }, t("flowNone")), row.early && h("div", { class: "vz-sub" }, t("flowEarly")),
-          row.checks.map((c) => h("div", { class: `vz-check${c === closed ? " vz-no" : ""}` }, icon(c === closed ? "close" : CONDITIONS[c.type], 18), h("span", {}, c === closed ? t("flowClosed", { time: clock(row.at), window: window(c) }) : checkText(c, anchor)))),
-          row.acts.map((item) => actRow(item, item.again ? anchor - row.at : r.minutes))));
+          row.checks.map((c) => checkRow(r.event, c, anchor, row.at, closed)),
+          row.acts.map((item) => actRow(r.event, item, item.again ? anchor - row.at : r.minutes))));
       }
     });
     for (const [id, group] of folded) nodes[group.index] = node("vz-pause", "", "", button(t("flowMore", { count: group.count, time: clock(group.at) }), { iconName: "plus", onclick: () => { unfolded.add(id); draw(); } }));
     line.replaceChildren(...nodes);
-    const why = (name, text) => h("div", {}, icon(name, 20), h("span", {}, text));
     rest.replaceChildren(...[
       !r.enabled || device()?.options.paused ? h("p", { class: "vz-sub vz-lead" }, t(r.enabled ? "flowPaused" : "flowOff")) : null,
       stops && h("div", { class: "vz-stops" }, h("b", {}, t(`flowStops_${stops.how}`)),

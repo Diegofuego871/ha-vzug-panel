@@ -89,7 +89,7 @@ export function createTile(ctx, { preview = false, panel = !preview, readonly = 
   const tune = edit && iconButton("tune", "", () => onDevice());
   const grip = edit && iconButton("drag", "", null, { extra: "vz-move", onpointerdown: (e) => onGrab(e, el), onkeydown: (e) => onKey(e, el) });
   const el = h("article", { class: "vz-tile" },
-    h("div", { class: "vz-tl" }, p.symbol, h("div", { class: "vz-tx" }, p.title, p.place), log, tune, gear, grip),
+    h("div", { class: `vz-tl${edit ? " vz-knobs" : ""}` }, p.symbol, h("div", { class: "vz-tx" }, p.title, p.place), log, tune, gear, grip),
     h("div", { class: "vz-ringrow" }, p.ring, h("div", { class: "vz-info" }, h("span", { class: "vz-state" }, h("i"), p.stateText), h("div", { class: "vz-big" }, p.bigText, p.smallText), p.when, p.program, p.usage)),
     p.notice, ack);
   p.smallText.className = "vz-small-unit";
