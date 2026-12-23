@@ -50,10 +50,10 @@ Für jedes Gerät wiederholen. Eine neue Adresse lässt sich im Menü des Eintra
 
 ### Umstieg von Version 0.2
 
-1. Zuerst jedes Gerät in V-ZUG Panel hinzufügen, solange siku2/hass-vzug noch eingerichtet ist. So werden Einstellungen, Routinen, Name und Raum übernommen.
-2. Danach siku2/hass-vzug entfernen. Beide zugleich stören sich, weil die Geräte keine gleichzeitigen Anfragen vertragen.
+1. Zuerst jedes Gerät in V-ZUG Panel hinzufügen, solange die andere V-ZUG-Integration, die Version 0.2 brauchte, noch eingerichtet ist. So werden Einstellungen, Routinen, Name und Raum übernommen.
+2. Danach die andere Integration entfernen. Beide zugleich stören sich, weil die Geräte keine gleichzeitigen Anfragen vertragen.
 
-Die Entitäten von hass-vzug verschwinden damit. Automationen und Karten, die sie verwenden, müssen auf die neuen Entitäten umgestellt werden.
+Deren Entitäten verschwinden damit. Automationen und Karten, die sie verwenden, müssen auf die neuen Entitäten umgestellt werden.
 
 ## Entitäten eines Geräts
 
@@ -92,5 +92,3 @@ Dies ist ein privates Projekt, weder mit der V-ZUG AG verbunden noch von ihr unt
 ## Lizenz
 
 [MIT](LICENSE). Symbole: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). Die Töne sind selbst erzeugt.
-
-Das Wissen über die Schnittstelle der Geräte und Teile des Codes dafür stammen aus [siku2/hass-vzug](https://github.com/siku2/hass-vzug), Copyright (c) 2023 Simon Berger, [MIT](custom_components/vzug_panel/LICENSE-hass-vzug.txt).

@@ -1,6 +1,6 @@
 # Von Anfang an besser machen
 
-Quellen: Code und Dokumente von Alarmageddon, Device Panel und UniFi Dynamic. Dazu alle GitHub-Issues dieser Projekte (Alarmageddon 1, Device Panel 9, UniFi Dynamic 0) und die für uns wichtigen von `siku2/hass-vzug`, gelesen am 2026-12-23.
+Quellen: Code und Dokumente von Alarmageddon, Device Panel und UniFi Dynamic. Dazu alle GitHub-Issues dieser Projekte (Alarmageddon 1, Device Panel 9, UniFi Dynamic 0) und Berichte von Nutzern zu V-ZUG-Geräten, gelesen am 2026-12-23.
 
 ## Server
 
@@ -53,18 +53,14 @@ Quellen: Code und Dokumente von Alarmageddon, Device Panel und UniFi Dynamic. Da
 
 Alarmageddon 1 fragt nach weiteren Sprachen: Texte von Anfang an in einer Datei je Schlüssel, ausgeliefert werden nur Deutsch und Englisch.
 
-## Aus den Issues von hass-vzug
+## Aus Berichten zu V-ZUG-Geräten
 
-"Code" heisst: am Stand 21c94ff nachgeprüft. Der Rest stammt aus Berichten von Nutzern.
-
-| Quelle | Befund | Folge |
-|---|---|---|
-| 110, Code | `program` wechselte im Standby alle 30 s zwischen "standby" und "active". Das Flattern gilt als behoben, aber fehlende Daten ergeben im Code weiterhin "active" | "active" allein ist kein Beweis für einen Lauf |
-| Diskussion 142 | `program_end` kam einige Minuten vor dem wirklichen Ende | Restzeit 0 heisst "gleich fertig", nicht "fertig" |
-| Diskussion 142 | Knitterschutz erschien im Status als "Auflockern" (AdoraWash V4000) | Eigene Phase, nicht mehr "läuft" |
-| 146, 40 | Entitäten fielen zeitweise auf `unknown`, Energiewerte auf 0 | `unknown` und `unavailable` sind "keine Daten" |
-| 156, 175, 202 | Schweizer Waschküche: Maschine am Wandschalter aus, stundenlang nicht im Netz. Start von Home Assistant 26 bis 55 s verzögert | "Ausgeschaltet" ist normal, kein Fehler. Entitäten können erst nach dem Start erscheinen |
-| 203, Code | Sensor "Errors" meldet interne Fehler, obwohl das Gerät keine anzeigt. Offen | Keine Fehler-Pushmeldung ab Werk, bis das behoben ist |
-| 188 | Programmwahl und Start werden vom Gerät abgelehnt. Offen | Kein Startknopf |
-| 136 | Der Maintainer unterstützt nur die neuste Version von Home Assistant | Unsere Mindestversion muss mitziehen |
-| 194 | Der Maintainer will die Karte in einem eigenen Repository und sie im README verlinken | Dieses Repository ist der richtige Ort |
+| Befund | Folge |
+|---|---|
+| `program` wechselte im Standby alle 30 s zwischen "standby" und "active". Das Flattern gilt als behoben, aber fehlende Daten ergeben im Code weiterhin "active" | "active" allein ist kein Beweis für einen Lauf |
+| `program_end` kam einige Minuten vor dem wirklichen Ende | Restzeit 0 heisst "gleich fertig", nicht "fertig" |
+| Knitterschutz erschien im Status als "Auflockern" (AdoraWash V4000) | Eigene Phase, nicht mehr "läuft" |
+| Entitäten fielen zeitweise auf `unknown`, Energiewerte auf 0 | `unknown` und `unavailable` sind "keine Daten" |
+| Schweizer Waschküche: Maschine am Wandschalter aus, stundenlang nicht im Netz. Start von Home Assistant 26 bis 55 s verzögert | "Ausgeschaltet" ist normal, kein Fehler. Entitäten können erst nach dem Start erscheinen |
+| Sensor "Errors" meldet interne Fehler, obwohl das Gerät keine anzeigt. Offen | Keine Fehler-Pushmeldung ab Werk, bis das behoben ist |
+| Programmwahl und Start werden vom Gerät abgelehnt. Offen | Kein Startknopf |

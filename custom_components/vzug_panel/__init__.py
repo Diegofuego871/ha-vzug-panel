@@ -108,7 +108,7 @@ async def _async_register_device(hass: HomeAssistant, entry: ConfigEntry, applia
     appliance.device_id = device.id
     if known:
         return
-    # Bis 0.2 gehörte dasselbe Gerät zu hass-vzug: Einstellungen, Routinen, Name und Raum weiterführen
+    # Bis 0.2 gehörte dasselbe Gerät zu einer anderen Integration: Einstellungen, Routinen, Name und Raum weiterführen
     for old in registry.async_get_devices(connections=connections):
         source = hass.config_entries.async_get_entry(old.config_entry_id)
         if source and source.domain == OLD_DOMAIN:

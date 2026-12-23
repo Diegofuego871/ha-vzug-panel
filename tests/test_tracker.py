@@ -33,7 +33,7 @@ async def test_whole_run_with_note(hass: HomeAssistant, washer: Appliance, freez
     await washer.run(60)
     assert washer.cycle["phase"] == "running" and washer.cycle["program"] == "40°C Buntwäsche"
     await advance(hass, freezer, 3300)
-    # Das gemeldete Ende kommt zu früh (hass-vzug, Diskussion 142): ohne Restzeit läuft die Maschine weiter
+    # Das gemeldete Ende kommt zu früh: ohne Restzeit läuft die Maschine weiter
     await washer.set(program_end=None)
     await advance(hass, freezer, 600)
     assert washer.events == ["start"]
@@ -99,7 +99,7 @@ async def test_aborted_program_is_not_done(hass: HomeAssistant, washer: Applianc
 
 
 async def test_active_alone_is_no_run(hass: HomeAssistant, washer: Appliance, freezer) -> None:
-    """hass-vzug Issue 110: fehlende Daten ergeben "active"."""
+    """Fehlende Daten ergeben "active"."""
     for program in ("active", "standby") * 3:
         await washer.set(program=program)
         await advance(hass, freezer, 30)

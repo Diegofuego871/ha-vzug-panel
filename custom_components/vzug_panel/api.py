@@ -1,9 +1,6 @@
 """
 Spricht mit einem V-ZUG-Gerät im Heimnetz ("/ai" und "/hh", HTTP mit Digest-Anmeldung).
 
-Befehle und Eigenheiten der Geräte stammen aus siku2/hass-vzug.
-Portions Copyright (c) 2023 Simon Berger, MIT License, see LICENSE-hass-vzug.txt.
-
 Adresse, Benutzername und Passwort stehen nie in einem Fehlertext oder im Log.
 """
 
@@ -129,7 +126,7 @@ class Client:
     def __init__(self, url: URL | str, username: str | None = None, password: str | None = None) -> None:
         self._url = URL(url)
         self._auth = httpx2.DigestAuth(username, password) if username and password else None
-        # Die Geräte vertragen keine gleichzeitigen Anfragen (hass-vzug Issue 165): eine Verbindung, eine Anfrage aufs Mal
+        # Die Geräte vertragen keine gleichzeitigen Anfragen: eine Verbindung, eine Anfrage aufs Mal
         self._lock = asyncio.Lock()
         self._client = self._create()
         self.hh: Version | None = None
@@ -268,7 +265,7 @@ class Client:
         return None
 
     async def errors(self) -> list[str]:
-        """Fehler, die das Gerät anzeigt. "errors" gilt nur, wenn es "displayedErrors" nicht kennt: es enthält sonst auch interne (hass-vzug Issue 203)."""
+        """Fehler, die das Gerät anzeigt. "errors" gilt nur, wenn es "displayedErrors" nicht kennt: es enthält sonst auch interne."""
         if not self.hh_supports(1, 5):
             return []
         data = await self.optional("hh", "getDeviceStatus")

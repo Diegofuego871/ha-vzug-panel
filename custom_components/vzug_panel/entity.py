@@ -1,8 +1,4 @@
-"""
-Grundlage der Entitäten eines Geräts.
-
-Portions Copyright (c) 2023 Simon Berger, MIT License, see LICENSE-hass-vzug.txt.
-"""
+"""Grundlage der Entitäten eines Geräts."""
 
 from __future__ import annotations
 

@@ -6,7 +6,7 @@ DOMAIN = "vzug_panel"
 
 CONF_BASE_URL = "base_url"
 
-# Von siku2/hass-vzug stammten die Geräte bis 0.2; daraus werden die Einstellungen übernommen
+# Bis 0.2 stammten die Geräte von einer anderen Integration; daraus werden die Einstellungen übernommen
 OLD_DOMAIN = "vzug"
 
 PANEL_DIR = "panel"

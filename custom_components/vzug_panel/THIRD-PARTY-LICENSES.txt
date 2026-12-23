@@ -1,5 +1,5 @@
-Teile von api.py, discovery.py und coordinator.py beruhen auf https://github.com/siku2/hass-vzug (Stand 21c94ff).
-Parts of api.py, discovery.py and coordinator.py are based on https://github.com/siku2/hass-vzug (as of 21c94ff).
+Parts of the Python code of this integration (above all api.py, coordinator.py, discovery.py, config_flow.py, entity.py and the
+entity platforms) are based on https://github.com/siku2/hass-vzug (as of commit 21c94ff), used under the following license:
 
 MIT License
 

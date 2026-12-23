@@ -1,6 +1,6 @@
 # V-ZUG Panel: Regeln für die Arbeit an diesem Repository
 
-Home-Assistant-Integration `vzug_panel`: eigenes Panel, Meldungen und Routinen für V-ZUG-Geräte, mit eigener Verbindung zu den Geräten. Protokollwissen aus `siku2/hass-vzug` (MIT, `LICENSE-hass-vzug.txt`).
+Home-Assistant-Integration `vzug_panel`: eigenes Panel, Meldungen und Routinen für V-ZUG-Geräte, mit eigener Verbindung zu den Geräten.
 Zuerst lesen: [docs/CONCEPT.md](docs/CONCEPT.md) (Aufbau, Sicherheit, offene Entscheide), [docs/LEARNINGS.md](docs/LEARNINGS.md), [docs/HANDOVER.md](docs/HANDOVER.md) (Stand).
 
 ## Sprache
@@ -18,6 +18,7 @@ Zuerst lesen: [docs/CONCEPT.md](docs/CONCEPT.md) (Aufbau, Sicherheit, offene Ent
 
 ## Arbeitsweise
 
+- `custom_components/vzug_panel/THIRD-PARTY-LICENSES.txt` nie löschen: Pflicht, solange übernommener Code enthalten ist. Auf Wunsch des Nutzers steht die Herkunft nur dort.
 - Oberfläche zuerst als Mockup unter `docs/mockups/<thema>-vN/` (Desktop und Telefon 390 × 844, 2 bis 4 Varianten mit Empfehlung). Der Nutzer entscheidet.
 - Fehler zuerst mit einem roten Test nachstellen, dann beheben.
 - Änderung am Panel: `PANEL_VERSION` erhöhen. Neue Datei unter `panel/`: in `MODULES` in `frame.js` eintragen, Import nur dynamisch mit `?v=`.

@@ -50,10 +50,10 @@ Repeat this for each appliance. A new address can be set with "Reconfigure" in t
 
 ### Moving from version 0.2
 
-1. First add each appliance in V-ZUG Panel while siku2/hass-vzug is still set up. This takes over settings, routines, name and area.
-2. Then remove siku2/hass-vzug. Both at once disturb each other, because the appliances do not tolerate parallel requests.
+1. First add each appliance in V-ZUG Panel while the other V-ZUG integration that version 0.2 needed is still set up. This takes over settings, routines, name and area.
+2. Then remove the other integration. Both at once disturb each other, because the appliances do not tolerate parallel requests.
 
-The entities of hass-vzug disappear with it. Automations and cards that use them have to be changed to the new entities.
+Its entities disappear with it. Automations and cards that use them have to be changed to the new entities.
 
 ## Entities of an appliance
 
@@ -92,5 +92,3 @@ This is a private project, not affiliated with or endorsed by V-ZUG AG. The name
 ## License
 
 [MIT](LICENSE). Icons: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). The tones are self-made.
-
-The knowledge about the interface of the appliances and parts of the code for it come from [siku2/hass-vzug](https://github.com/siku2/hass-vzug), Copyright (c) 2023 Simon Berger, [MIT](custom_components/vzug_panel/LICENSE-hass-vzug.txt).

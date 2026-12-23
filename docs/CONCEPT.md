@@ -19,8 +19,8 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 | `routines.py`, `sounds.py`, `calls.py` | Schritte ausführen, Töne, Aufrufe mit Zeitlimit |
 | `manager.py`, `websocket_api.py` | Stand für offene Panels, Befehle |
 
-- **Entscheid des Nutzers (2026-12-23):** unabhängig von `siku2/hass-vzug`. Er ersetzt den früheren Entscheid, darauf aufzubauen. Das Wissen über das Protokoll stammt von dort (Stand 21c94ff, MIT); Hinweis im Kopf der betroffenen Dateien, Lizenztext in `LICENSE-hass-vzug.txt`.
-- **Nachteil:** Verbindungsprobleme (dort Issues 110, 117, 146, 165, 169) müssen wir selbst lösen und Neuerungen der Geräte selbst nachführen.
+- **Entscheid des Nutzers (2026-12-23):** eigene Verbindung, unabhängig von anderen Integrationen. Lizenzhinweise zu übernommenem Code stehen nur in `THIRD-PARTY-LICENSES.txt`.
+- **Nachteil:** Verbindungsprobleme müssen wir selbst lösen und Neuerungen der Geräte selbst nachführen.
 - **Nicht beide zugleich auf Dauer:** die Geräte vertragen keine gleichzeitigen Anfragen.
 - **Umstieg von 0.2:** beim Hinzufügen werden Einstellungen, Routinen, Name und Raum über die MAC vom Gerät der alten Integration übernommen. Der Eintrag aus 0.2 ohne Adresse hält das Panel offen und verschwindet mit dem ersten Gerät.
 - **Nicht übernommen:** WLAN-Einrichtung über Bluetooth, Zonen von Backöfen, Kochfeldern und Kühlschränken, der Reparaturhinweis zu V-ZUG-Home.
@@ -77,7 +77,7 @@ Regeln:
 - Verzögerung: rund 30 bis 60 s über die Meldung. Ein von Hand gestarteter Lauf wird bis zu 5 Minuten später bemerkt.
 - Abbruch: geht die Maschine mit mehr als 15 Minuten Restzeit in den Standby, wird nichts gemeldet.
 - Neuere Geräte melden den Zustand des Programms; er kann nach dem Ende noch dastehen, darum belegt er keinen Lauf. "timed" (vorgewählter Start) verhindert einen, solange es dasteht.
-- **Offen:** echte Werte einer laufenden Maschine. In den Testdaten von hass-vzug sind alle Geräte im Ruhezustand.
+- **Offen:** echte Werte einer laufenden Maschine. Belegt sind bisher nur Antworten im Ruhezustand.
 
 ## Bedingungen
 

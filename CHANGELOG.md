@@ -6,7 +6,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
-- V-ZUG Panel now talks to the appliances itself. The integration siku2/hass-vzug is no longer needed.
+- V-ZUG Panel now talks to the appliances itself. No other V-ZUG integration is needed any more.
 - Add appliances in Home Assistant: search in the home network, address by hand, sign-in with user name and password, later sign in again or change the address.
 - Everything as entities of Home Assistant: all settings of the appliance, programme, consumption, errors, connection and updates of its software. Other automations and integrations can use them.
 - Window "Appliance" on each tile that shows and operates all these entities. Resetting counters, sending and stopping a programme and installing software ask first.
@@ -18,7 +18,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - The routines of an appliance are now directly in its settings, in place of the former tab "Finished", which only contained explanations.
 - If a routine sends the finished message or the reminder to a phone, the routine alone decides for this phone. The message then only comes if its conditions are met.
-- Settings, routines, name and area are taken over from 0.2 as long as siku2/hass-vzug is still set up when the appliance is added.
+- Settings, routines, name and area are taken over from 0.2 as long as the other V-ZUG integration is still set up when the appliance is added.
 - New icon and logo: the V-ZUG shield in the turquoise gradient of the panel, on a transparent background for light and dark. The README shows it at the top.
 
 ### Fixed
@@ -41,7 +41,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 
-- Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration (siku2/hass-vzug).
+- Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
 [0.3.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.0

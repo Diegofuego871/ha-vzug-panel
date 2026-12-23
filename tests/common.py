@@ -1,4 +1,4 @@
-"""Nachgestellte V-ZUG-Geräte: sie beantworten die HTTP-Anfragen des echten Clients. Formate wie in den Testdaten von siku2/hass-vzug, Werte erfunden."""
+"""Nachgestellte V-ZUG-Geräte: sie beantworten die HTTP-Anfragen des echten Clients. Formate wie bei echten Geräten, Werte erfunden."""
 
 from __future__ import annotations
 

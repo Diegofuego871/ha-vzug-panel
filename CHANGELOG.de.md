@@ -6,7 +6,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 ### Hinzugefügt
 
-- V-ZUG Panel spricht jetzt selbst mit den Geräten. Die Integration siku2/hass-vzug ist nicht mehr nötig.
+- V-ZUG Panel spricht jetzt selbst mit den Geräten. Eine andere V-ZUG-Integration ist nicht mehr nötig.
 - Geräte in Home Assistant hinzufügen: Suche im Heimnetz, Adresse von Hand, Anmeldung mit Benutzername und Passwort, später neu anmelden oder die Adresse ändern.
 - Alles als Entitäten von Home Assistant: alle Einstellungen des Geräts, Programm, Verbrauch, Fehler, Verbindung und Aktualisierungen seiner Software. Andere Automationen und Integrationen können sie nutzen.
 - Fenster "Gerät" auf jeder Kachel, das alle diese Entitäten zeigt und bedient. Zähler löschen, Programm senden oder stoppen und Software installieren fragen zuerst nach.
@@ -18,7 +18,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Die Routinen eines Geräts stehen jetzt direkt in seinen Einstellungen, anstelle des früheren Reiters "Fertig", der nur Erklärungen enthielt.
 - Schickt eine Routine die Fertig-Meldung oder die Erinnerung an ein Telefon, entscheidet für dieses Telefon allein die Routine. Die Meldung kommt dann nur, wenn ihre Bedingungen erfüllt sind.
-- Einstellungen, Routinen, Name und Raum werden aus 0.2 übernommen, solange siku2/hass-vzug beim Hinzufügen des Geräts noch eingerichtet ist.
+- Einstellungen, Routinen, Name und Raum werden aus 0.2 übernommen, solange die andere V-ZUG-Integration beim Hinzufügen des Geräts noch eingerichtet ist.
 - Neues Icon und Logo: das V-ZUG-Schild im türkisen Verlauf des Panels, auf transparentem Grund für hell und dunkel. Das README zeigt es zuoberst.
 
 ### Behoben
@@ -41,7 +41,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 ### Hinzugefügt
 
-- Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG (siku2/hass-vzug).
+- Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
 [0.3.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.0

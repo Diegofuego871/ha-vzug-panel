@@ -1,8 +1,8 @@
 """
 Fragt ein Gerät regelmässig ab.
 
-Der Rhythmus stammt aus siku2/hass-vzug: "getDeviceStatus" weckt das Gerät, die Meldungen nicht. Im Ruhezustand werden darum nur die Meldungen
-jede Minute gelesen und der Status alle 5 Minuten. Portions Copyright (c) 2023 Simon Berger, MIT License, see LICENSE-hass-vzug.txt.
+"getDeviceStatus" weckt das Gerät, die Meldungen nicht. Im Ruhezustand werden darum nur die Meldungen
+jede Minute gelesen und der Status alle 5 Minuten.
 """
 
 from __future__ import annotations

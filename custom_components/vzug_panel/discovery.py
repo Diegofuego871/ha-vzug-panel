@@ -1,8 +1,4 @@
-"""
-Sucht V-ZUG-Geräte mit einem Rundruf im Heimnetz.
-
-Portions Copyright (c) 2023 Simon Berger, MIT License, see LICENSE-hass-vzug.txt.
-"""
+"""Sucht V-ZUG-Geräte mit einem Rundruf im Heimnetz."""
 
 from __future__ import annotations
 
@@ -33,7 +29,7 @@ async def _ask(interface: IPv4Interface) -> set[str]:
     try:
         transport, answers = await asyncio.get_running_loop().create_datagram_endpoint(_Answers, local_addr=(str(interface.ip), PORT), allow_broadcast=True)
     except OSError:
-        return set()  # Anschluss belegt, etwa von hass-vzug: dann bleibt die Eingabe von Hand
+        return set()  # Anschluss belegt, etwa von einer anderen V-ZUG-Integration: dann bleibt die Eingabe von Hand
     try:
         transport.sendto(PING, (str(interface.network.broadcast_address), PORT))
         await asyncio.sleep(SECONDS)

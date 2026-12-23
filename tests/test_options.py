@@ -140,7 +140,7 @@ async def test_options_are_read_again_when_a_program_ends(hass: HomeAssistant, d
 
 
 async def test_errors_only_when_displayed(hass: HomeAssistant, dryer: Appliance) -> None:
-    """hass-vzug Issue 203: interne Fehler, die das Gerät nicht anzeigt, zählen nicht."""
+    """Interne Fehler, die das Gerät nicht anzeigt, zählen nicht."""
     assert value(hass, "binary_sensor.tumbler_error") == "off"
     dryer.errors = ["F12"]
     await dryer.poll()

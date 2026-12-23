@@ -1,8 +1,4 @@
-"""
-Geräte hinzufügen: im Heimnetz suchen, Adresse von Hand, Anmeldung; später neu anmelden oder die Adresse ändern.
-
-Portions Copyright (c) 2023 Simon Berger, MIT License, see LICENSE-hass-vzug.txt.
-"""
+"""Geräte hinzufügen: im Heimnetz suchen, Adresse von Hand, Anmeldung; später neu anmelden oder die Adresse ändern."""
 
 from __future__ import annotations
 
