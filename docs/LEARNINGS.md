@@ -90,3 +90,4 @@ Alarmageddon 1 fragt nach weiteren Sprachen: Texte von Anfang an in einer Datei 
 | Sensor "Errors" meldet interne Fehler, obwohl das Gerät keine anzeigt. Offen | Keine Fehler-Pushmeldung ab Werk, bis das behoben ist |
 | Programmwahl und Start werden vom Gerät abgelehnt. Offen | Kein Startknopf |
 - `backdrop-filter` über das ganze Fenster lässt in Chromium bei doppelter Auflösung den rechten und unteren Rand scharf. Stattdessen den Inhalt mit `filter: blur()` mattieren (`panel/egg.js`).
+- Textfeld mit Bausteinen (`contenteditable` im Shadow DOM, `panel/content.js`): `execCommand("insertHTML")` meldet dort `false`, obwohl es einfügt. Den Cursor liefert `getComposedRanges()`, gesetzt wird er mit `setBaseAndExtent()`. Chromium macht aus Enter neue `<div>` und löscht mit der Rücktaste an einer Zeilengrenze den Baustein daneben mit. Darum beides selbst behandeln.

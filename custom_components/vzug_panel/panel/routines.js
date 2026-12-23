@@ -1,6 +1,6 @@
 // Routinen: Liste und Editor als Ablauf von oben nach unten (Entscheid "Routinen A").
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, iconButton, badge, toggle, chips, picker, stepper, minuteStepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitChoice, visitPicker }, { lookOf }, { STEPS, CONDITIONS, openFlow, silenced }] = await Promise.all(["ui", "tiles", "flow"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, iconButton, badge, toggle, chips, picker, stepper, minuteStepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitChoice, visitPicker }, { lookOf }, { STEPS, CONDITIONS, openFlow, silenced }, { contentPart, contentText }] = await Promise.all(["ui", "tiles", "flow", "content"].map((name) => import(`./${name}.js${V}`)));
 
 const EVENTS = { done: "check", soon: "timer", crease: "hanger", start: "play" };
 // Filter in der Auswahl einer Entität, mit Symbol
@@ -15,11 +15,11 @@ const filterOf = (id, attributes) => {
 const NOT_IN_GROUP = ["remind", "group"];
 
 const newStep = (type, choices) => ({
-  push: { type, targets: [], message: "" },
+  push: { type, targets: [], content: [] },
   sound: { type, players: [], sound: choices.sounds[0], volume: 35, repeat: 1 },
   action: { type, entity_id: "", service: "" },
   wait: { type, minutes: 30 },
-  remind: { type, targets: [], message: "", minutes: 30, times: 3, unless: [] },
+  remind: { type, targets: [], content: [], minutes: 30, times: 3, unless: [] },
   group: { type, minutes: 30, times: 3, conditions: [], steps: [] },
 })[type];
 const newCondition = (type) => ({ time: { type, from: "07:00", to: "22:00" }, home: { type }, after: { type, minutes: 30 }, quiet: { type, entities: [], minutes: 0 }, state: { type, entity_id: "", state: "", minutes: 0, since: false } })[type];
@@ -157,7 +157,7 @@ async function openEditor(ctx, routine, deviceId) {
   // Vor dem Ende gibt es noch kein Programmende: dann zählt der Start
   const sinceWhat = () => (["done", "crease"].includes(draft.event) ? "end" : "start");
   const describe = {
-    push: (s) => s.targets.length && `${phoneNames(s.targets)}${s.message ? `: "${s.message}"` : ""}`,
+    push: (s) => s.targets.length && `${phoneNames(s.targets)}${s.content.length ? `: ${contentText(t, s.content, draft.event)}` : ""}`,
     sound: (s) => s.players.length && `${s.players.map(nameOf).join(", ")} · ${t(`sound_${s.sound}`)} · ${s.volume} %${s.repeat > 1 ? ` · ${s.repeat}×` : ""}`,
     action: (s) => s.entity_id && s.service && `${nameOf(s.entity_id)}: ${t(`service_${s.service}`)}`,
     wait: (s) => t("inMinutes", { count: s.minutes }),
@@ -173,7 +173,13 @@ async function openEditor(ctx, routine, deviceId) {
   const summary = (item) => { const text = describe[item.type](item); return text && item.hours ? `${text} · ${describe.time(item.hours)}` : text; };
   const summarise = (item, node) => { node.textContent = summary(item) || t("incomplete"); node.classList.toggle("vz-todo", !describe[item.type](item)); };
 
-  const message = (s, changed) => field(t("message"), h("input", { class: "vz-input", maxlength: 300, value: s.message, placeholder: t(s.type === "remind" ? "messageRemind" : "messageAuto"), oninput: (e) => { s.message = e.target.value; changed(); } }));
+  // Vorschau im offenen Schritt; folgt dem Ereignis und dem Gerät
+  let paintSaid = () => {};
+  const said = (s, changed) => {
+    const part = contentPart(ctx, s, () => ({ type: s.type, event: draft.event, minutes: draft.minutes, device: devices.find((d) => d.id === draft.device_id) }), changed);
+    paintSaid = part.paint;
+    return part.el;
+  };
   const targets = (s, changed) => section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: s.targets, onChange: (v) => { s.targets = v; changed(); } }));
   const lasting = (s, label, changed) => section(t(label), minuteStepper(t, { label: t(label), value: s.minutes, onChange: (v) => { s.minutes = v; changed(); } }));
   const count = (s, key, label, min, max, step, unit, changed) => section(t(label), stepper(t, { label: t(label), value: s[key], min, max, step, unit, onChange: (v) => { s[key] = v; changed(); } }));
@@ -197,7 +203,7 @@ async function openEditor(ctx, routine, deviceId) {
     return section(t("volume"), h("div", { class: "vz-volume" }, slider, number, h("span", { class: "vz-sub" }, "%")));
   };
   const forms = {
-    push: (s, changed) => [targets(s, changed), message(s, changed)],
+    push: (s, changed) => [targets(s, changed), said(s, changed)],
     sound: (s, changed) => (tone.prepare(s.sound), [
       section(t("players"), picker(t, { label: t("players"), multi: true, items: choices.players.map((p) => ({ ...p, iconName: "speaker" })), value: s.players, onChange: (v) => { s.players = v; changed(); } })),
       section(t("sound"), h("div", { class: "vz-tone" }, chips({ label: t("sound"), value: s.sound, items: choices.sounds.map((id) => ({ id, label: t(`sound_${id}`) })), onChange: (v) => { s.sound = v; tone.prepare(v); changed(); } }), tone.button(() => s.sound))),
@@ -218,7 +224,7 @@ async function openEditor(ctx, routine, deviceId) {
       return [section(t("target"), picker(t, { label: t("target"), items, groups, value: s.entity_id, onChange: (v) => { s.entity_id = v; drawServices(); changed(); } })), services];
     },
     wait: (s, changed) => [lasting(s, "duration", changed)],
-    remind: (s, changed) => [targets(s, changed), message(s, changed), lasting(s, "every", changed), count(s, "times", "atMost", 1, 100, 1, "×", changed), visitPicker(t, choices.visits, s.unless, (v) => { s.unless = v; changed(); })],
+    remind: (s, changed) => [targets(s, changed), said(s, changed), lasting(s, "every", changed), count(s, "times", "atMost", 1, 100, 1, "×", changed), visitPicker(t, choices.visits, s.unless, (v) => { s.unless = v; changed(); })],
     time: (c, changed) => [times(c, changed)],
     home: () => [h("p", { class: "vz-sub" }, t("homeText"))],
     after: (c, changed) => [lasting(c, `after_${sinceWhat()}`, changed), h("p", { class: "vz-sub" }, t("afterText"))],
@@ -331,7 +337,7 @@ async function openEditor(ctx, routine, deviceId) {
     const test = iconButton("play", t("testOf", { name: title }), () => {
       if (!describe[s.type](s)) return toast(root, t("incomplete"), true);
       if (!draft.device_id) return toast(root, t("needDevice"), true);
-      return ctx.busy(test, async () => { await ctx.call("test_step", { device_id: draft.device_id, step: s }); toast(root, t("testDone")); });
+      return ctx.busy(test, async () => { await ctx.call("test_step", { device_id: draft.device_id, step: s, event: draft.event }); toast(root, t("testDone")); });
     });
     return h("div", { class: `vz-step${isOpen("step", path) ? " vz-openstep" : ""}`, "data-step": path, style: `--z:${color}` },
       gripOf(path, title), badge(iconName, color), h("div", { class: "vz-tx" }, h("b", {}, title), sub),
@@ -394,17 +400,19 @@ async function openEditor(ctx, routine, deviceId) {
   const head = h("div", {}, field(t("name"), h("input", { class: "vz-input", maxlength: 60, value: draft.name, placeholder: t("namePlaceholder"), oninput: (e) => { draft.name = e.target.value; } })),
     h("div", { class: "vz-lab" }, t("when")),
     h("div", { class: "vz-step vz-openstep" }, h("div", { class: "vz-form" },
-      !deviceId && picker(t, { label: t("machine"), items: devices.map((d) => ({ id: d.id, name: d.name, iconName: d.kind })), value: draft.device_id, onChange: (v) => { draft.device_id = v; dialog.paintLook(look()); } }),
+      !deviceId && picker(t, { label: t("machine"), items: devices.map((d) => ({ id: d.id, name: d.name, iconName: d.kind })), value: draft.device_id, onChange: (v) => { draft.device_id = v; dialog.paintLook(look()); paintSaid(); } }),
       chips({ label: t("when"), value: draft.event, items: Object.entries(EVENTS).map(([id, iconName]) => ({ id, iconName, label: t(`event_${id}`) })), onChange: (v) => {
         const before = sinceWhat();
         draft.event = v;
         minutes.hidden = v !== "soon";
         if (sinceWhat() !== before || draft.conditions.length) draw();
+        else paintSaid();
       } }), minutes)));
   minutes.hidden = draft.event !== "soon";
 
   function draw(focus) {
     tone.stop();
+    paintSaid = () => {};
     flow.replaceChildren(head, h("div", { class: "vz-lab" }, t(draft.conditions.length > 1 ? "onlyIfAll" : "onlyIf")), ...conditionPart(""), h("div", { class: "vz-lab" }, t("then")), plus("", 0), ...draft.steps.flatMap((s, i) => [stepCard(s, `${i}`), plus("", i + 1)]), h("p", { class: "vz-sub vz-end" }, t("end")));
     if (focus) flow.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
     flow.querySelector(".vz-pick, [data-step] .vz-step .vz-form, [data-step] .vz-form")?.scrollIntoView({ block: "nearest", behavior: "smooth" });

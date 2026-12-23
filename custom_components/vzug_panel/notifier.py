@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util, slugify
 
 from .calls import async_bounded_call
 from .const import DOMAIN, LIVE_INTERVAL, LIVE_TEST, LIVE_TEST_KEEP, LIVE_TEST_STEP, PANEL_URL_PATH
+from .content import ALL, Piece, compose
 from .devices import Machine
 from .live_tokens import live_tokens
 from .settings import Settings
@@ -130,38 +131,57 @@ class Notifier:
         chosen = (options or self.settings.device(machine.id))["kind"]
         return machine.kind if chosen == "auto" else chosen
 
-    def done_message(self, machine: Machine, cycle: dict[str, Any], options: dict[str, Any] | None = None) -> str:
-        options = options or self.settings.device(machine.id)
+    def found(self, cycle: dict[str, Any]) -> dict[str, str | None]:
+        """Was über einen Lauf bekannt ist, fertig zum Anzeigen. Läuft er noch, ist die Uhrzeit das gemeldete Ende."""
         start, end = parse(cycle["start"]) if cycle["start_known"] else None, parse(cycle["finished"])
-        found = {"program": cycle["program"], "time": text(self.hass, "clock", time=dt_util.as_local(end).strftime("%H:%M")) if end else None}
+        clock = end or parse(cycle["end"])
+        found = {"program": cycle["program"], "time": text(self.hass, "clock", time=dt_util.as_local(clock).strftime("%H:%M")) if clock else None}
         if start and end and end > start:
             hours, minutes = divmod(max(1, round((end - start).total_seconds() / 60)), 60)
             found["duration"] = text(self.hass, "hours", h=hours, m=minutes)
         if cycle["noted"]:  # sonst gehörte der Verbrauch noch zum vorigen Programm
             found |= {key: f"{decimal(self.hass, cycle[key])} {unit}" for key, unit in (("energy", "kWh"), ("water", "l")) if cycle[key]}
+        return found
+
+    def _span(self, minutes: int) -> str:
+        hours, rest = divmod(minutes, 60)
+        return text(self.hass, "hours" if hours else "minutes", h=hours, m=rest)
+
+    def done_message(self, machine: Machine, cycle: dict[str, Any], options: dict[str, Any] | None = None) -> str:
+        options, found = options or self.settings.device(machine.id), self.found(cycle)
         details = ", ".join(found[key] for key in options["push_details"] if found.get(key))
         first = text(self.hass, f"done_{self.kind(machine, options)}")
         return f"{first} {details.removesuffix('.')}." if details else first
 
     def test_message(self, machine: Machine, options: dict[str, Any]) -> str:
-        """Fertig-Meldung mit den gewählten Details: letzter Verbrauch, sonst erfundene Werte."""
+        """Fertig-Meldung mit den gewählten Details."""
+        return f"{text(self.hass, 'test_program')}: {self.done_message(machine, self.sample(machine, 'done', options), options)}"
+
+    def sample(self, machine: Machine, event: str, options: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Ein Lauf zum Testen: letzter Verbrauch, sonst erfundene Werte."""
         cycle, now = self.tracker.cycles[machine.id], dt_util.utcnow()
+        sample = {**new_cycle(), "program": cycle["last_program"] or text(self.hass, "test_program"), "start": (now - timedelta(minutes=112)).isoformat(), "start_known": True}
+        if event in ("start", "soon"):
+            return {**sample, "phase": RUNNING, "end": (now + timedelta(minutes=112 if event == "start" else 10)).isoformat()}
         water = cycle["water"] or (None if self.kind(machine, options) == "dry" else "46")
-        sample = {**new_cycle(), "program": cycle["last_program"] or text(self.hass, "test_program"), "start": (now - timedelta(minutes=112)).isoformat(), "start_known": True, "finished": now.isoformat(), "noted": True, "energy": cycle["energy"] or "0.5", "water": water}
-        return f"{text(self.hass, 'test_program')}: {self.done_message(machine, sample, options)}"
+        return {**sample, "phase": DONE, "finished": now.isoformat(), "noted": True, "energy": cycle["energy"] or "0.5", "water": water}
 
     def symbol(self, machine: Machine, options: dict[str, Any]) -> str:
         return ICONS[self.kind(machine, options)] if options["symbol"] == "auto" else f"mdi:{options['symbol']}"
 
     def with_others(self, machine: Machine, message: str, options: dict[str, Any] | None = None) -> str:
-        """Hängt an, wie lange andere Geräte noch laufen, das nächste Ende zuerst. Gerechnet wird beim Senden, nicht beim Ende des Programms."""
+        """Hängt an, wie lange andere Geräte noch laufen, sofern beim Gerät eingeschaltet."""
         options = options or self.settings.device(machine.id)
         if not options["others"]:
             return message
+        return "\n".join([message, *self.others_left(machine, [ALL] if options["others_all"] else options["others_devices"])])
+
+    def others_left(self, machine: Machine, devices: list[str]) -> list[str]:
+        """Je Gerät, das noch läuft, eine Zeile, das nächste Ende zuerst. Gerechnet wird beim Senden, nicht beim Ende des Programms."""
         now, found = dt_util.utcnow(), []
         for key, other in self.tracker.machines.items():
             cycle = self.tracker.cycles.get(key)
-            if key == machine.id or cycle is None or cycle["phase"] != RUNNING or not (options["others_all"] or key in options["others_devices"]):
+            if key == machine.id or cycle is None or cycle["phase"] != RUNNING or not (ALL in devices or key in devices):
                 continue
             end = parse(cycle["end"])
             if end is None or end <= now:  # kein Ende gemeldet oder darüber hinaus
@@ -169,17 +189,30 @@ class Notifier:
                     continue  # ob es noch läuft, weiss niemand
                 found.append((dt_util.utc_from_timestamp(2**33), text(self.hass, "left_plain", name=self.name(other))))
                 continue
-            hours, minutes = divmod(max(1, round((end - now).total_seconds() / 60)), 60)
-            duration = text(self.hass, "hours" if hours else "minutes", h=hours, m=minutes)
+            duration = self._span(max(1, round((end - now).total_seconds() / 60)))
             found.append((end, text(self.hass, "left", name=self.name(other), duration=duration, time=dt_util.as_local(end).strftime("%H:%M"))))
-        return "\n".join([message, *(line for _, line in sorted(found))])
+        return [line for _, line in sorted(found)]
 
     def event_message(self, event: str, machine: Machine, cycle: dict[str, Any]) -> str:
-        if event == "done":
-            return self.done_message(machine, cycle)
+        return self.done_message(machine, cycle) if event == "done" else self.sentence(event, machine, cycle)
+
+    def sentence(self, event: str, machine: Machine, cycle: dict[str, Any]) -> str:
         if event == "soon" and (end := parse(cycle["end"])):
             return text(self.hass, "soon", minutes=max(1, round((end - dt_util.utcnow()).total_seconds() / 60)))
-        return text(self.hass, event if event in ("crease", "start") else f"done_{self.kind(machine)}")
+        return text(self.hass, event if event in ("crease", "start", "remind") else f"done_{self.kind(machine)}")
+
+    def content_message(self, machine: Machine, content: list[Piece], event: str, cycle: dict[str, Any], *, test: bool = False) -> str:
+        """Eigener Inhalt aus Text und Bausteinen, mit den Werten in diesem Augenblick."""
+        now, found = dt_util.utcnow(), self.found(cycle)
+        finished, end = parse(cycle["finished"]), parse(cycle["end"])
+        if finished and (minutes := 15 if test else int((now - finished).total_seconds() // 60)) > 0:
+            found["since"] = self._span(minutes)
+        if cycle["phase"] == RUNNING and end and end > now:
+            found["left"] = self._span(max(1, round((end - now).total_seconds() / 60)))
+        found |= {"sentence": self.sentence(event, machine, cycle), "name": self.name(machine)}
+        said = compose(content, lambda piece: "\n".join(self.others_left(machine, piece["devices"])) if piece["key"] == "others" else found.get(piece["key"]))
+        # Fehlt alles, soll trotzdem etwas ankommen
+        return said or found["sentence"]
 
     def _push(self, machine: Machine, options: dict[str, Any], message: str, step_type: str = "push") -> None:
         decided = self.decided_by_routine(machine.id, step_type)

@@ -1,7 +1,7 @@
 // Ablauf einer Routine zum Lesen: ein Zeitstrahl für ein angenommenes Programmende (Entscheid "Ablauf A").
 // plan() rechnet dieselben Regeln wie routines.py nach; ändert sich dort etwas, muss es auch hier gelten.
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, badge, openDialog, phoneItems }, { lookOf }] = await Promise.all(["ui", "tiles"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, badge, openDialog, phoneItems }, { lookOf }, { contentText }] = await Promise.all(["ui", "tiles", "content"].map((name) => import(`./${name}.js${V}`)));
 
 export const STEPS = { push: ["bell", "#2563eb"], sound: ["speaker", "#9333ea"], action: ["bulb", "#0d9488"], wait: ["timer", "#64748b"], remind: ["repeat", "#d97706"], group: ["repeat", "#d97706"] };
 export const CONDITIONS = { time: "clock", home: "home", after: "timer", quiet: "motion", state: "state" };
@@ -170,7 +170,7 @@ export function words(ctx, kind, details) {
     const { step, skip } = item;
     const type = step.type === "remind" ? "push" : step.type;
     const [title, text] = {
-      push: () => [t("flowPush", { names: phones(step.targets) }), step.message ? `"${step.message}"` : automatic(event, item, left)],
+      push: () => [t("flowPush", { names: phones(step.targets) }), step.content.length ? contentText(t, step.content, event) : automatic(event, item, left)],
       sound: () => [t("step_sound"), `${t(`sound_${step.sound}`)} · ${names(step.players)} · ${step.volume}\u00a0%${step.repeat > 1 ? ` · ${step.repeat}×` : ""}`],
       action: () => [nameOf(step.entity_id), t(`service_${step.service}`)],
     }[type]();

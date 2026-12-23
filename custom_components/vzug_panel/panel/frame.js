@@ -21,7 +21,7 @@ export const THEME_VARS = [
 
 // Alle Module gleichzeitig anfordern: sie importieren einander der Reihe nach, sonst holte der Browser eine Datei nach der anderen.
 // Neue Datei unter panel/: hier eintragen (tests/test_panel.py prüft die Liste).
-export const MODULES = ["vzug-panel", "strings", "styles", "icons", "ui", "drum", "tiles", "settings-dialog", "routines", "flow", "flow-all", "device-dialog", "log", "stats", "order", "egg"];
+export const MODULES = ["vzug-panel", "strings", "styles", "icons", "ui", "drum", "tiles", "settings-dialog", "routines", "content", "flow", "flow-all", "device-dialog", "log", "stats", "order", "egg"];
 
 // Gleicher Cache-Buster wie am Einstieg (?v=...), damit nach einem Update nie eine alte Datei zum neuen Einstieg geladen wird
 export function preload(doc, base, search) {

@@ -32,7 +32,7 @@
     { ...base, id: "d3", name: "Geschirrspüler", model: "AdoraDish V6000", kind: "dish", guess: "dish", area: "Küche", area_id: "kueche", status: "Bitte Glanzmittel nachfüllen", energy: "0.8", water: "14", last_program: "Automatik", last_finished: at(-800), options: { ...OPTIONS } },
   ];
   const EXAMPLE = { id: "a".repeat(32), name: "Wäsche fertig", enabled: true, device_id: "d1", event: "done", minutes: 10, conditions: [{ type: "time", from: "07:00", to: "22:00" }, { type: "home" }],
-    steps: [{ type: "push", targets: ["notify.mobile_app_ben"], message: "" }, { type: "sound", players: ["media_player.kueche"], sound: "bell", volume: 35, repeat: 1 }, { type: "wait", minutes: 30 }, { type: "remind", targets: ["notify.mobile_app_ben"], message: "", minutes: 30, times: 3, unless: [] }] };
+    steps: [{ type: "push", targets: ["notify.mobile_app_ben"], content: [] }, { type: "sound", players: ["media_player.kueche"], sound: "bell", volume: 35, repeat: 1 }, { type: "wait", minutes: 30 }, { type: "remind", targets: ["notify.mobile_app_ben"], message: "", minutes: 30, times: 3, unless: [] }] };
   // Entitäten des Tumblers wie in Home Assistant: [Kennung, Name, Zustand, Attribute, translation_key]
   const ENTITIES = [
     ["switch.kindersicherung", "Kindersicherung", "off", { icon: "mdi:lock-outline" }], ["switch.tastenton", "Tastenton", "on", { icon: "mdi:volume-high" }], ["switch.trommelbeleuchtung", "Trommelbeleuchtung", "on", { icon: "mdi:lightbulb-outline" }],

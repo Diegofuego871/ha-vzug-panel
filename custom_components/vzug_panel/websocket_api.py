@@ -18,7 +18,7 @@ from homeassistant.core import HomeAssistant, callback
 from .const import DATA_MANAGER, DOMAIN
 from .manager import Manager
 from .notifier import async_send, notify_targets
-from .settings import ACTIONS, DEVICE, ROUTINE, STEP, VISIT_DOMAINS, Conflict
+from .settings import ACTIONS, DEVICE, EVENTS, ROUTINE, STEP, VISIT_DOMAINS, Conflict
 from .sounds import SOUNDS
 from .texts import text
 from .visits import is_motion
@@ -157,16 +157,18 @@ def ws_test_routine(hass: HomeAssistant, connection: Connection, msg: Msg) -> No
         connection.send_result(msg["id"])
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/test_step", vol.Required("device_id"): str, vol.Required("step"): STEP})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/test_step", vol.Required("device_id"): str, vol.Required("step"): STEP, vol.Optional("event", default="done"): vol.In(EVENTS)})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_test_step(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
     if (manager := _manager(hass, connection, msg)) is None:
         return
-    step = msg["step"]
-    if step["type"] == "remind":
-        step = {"type": "push", "targets": step["targets"], "message": step["message"] or text(hass, "remind")}
-    ok = step["type"] == "wait" or await manager.routines.async_step(step, manager.tracker.machines[msg["device_id"]], text(hass, "test"))
+    step, machine, message, again = msg["step"], manager.tracker.machines[msg["device_id"]], text(hass, "test"), msg["step"]["type"] == "remind"
+    if again:
+        step, message = {**step, "type": "push"}, text(hass, "remind")
+    # again: ohne eigenen Inhalt nur der Satz, ohne die Restlaufzeit anderer Geräte
+    sample = manager.notifier.sample(machine, "done" if again else msg["event"])
+    ok = step["type"] == "wait" or await manager.routines.async_step(step, machine, message, event=msg["event"], cycle=sample, again=again, test=True)
     if ok:
         connection.send_result(msg["id"])
     else:

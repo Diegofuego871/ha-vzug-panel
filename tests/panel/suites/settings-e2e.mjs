@@ -105,7 +105,7 @@ for (const mobile of devices) {
   const rules = () => dlg.locator(".vz-rules").innerText().then((x) => x.replace(/\n+/g, "|"));
   const given = await p.page.evaluate(() => window.__server.routines);
   const make = (n, name, values) => ({ id: String(n).repeat(32), name, enabled: true, device_id: "d3", event: "done", minutes: 10, conditions: [], steps: [], ...values });
-  const tell = { type: "push", targets: ["notify.mobile_app_ben"], message: "" };
+  const tell = { type: "push", targets: ["notify.mobile_app_ben"], content: [] };
   const lamp = { type: "action", entity_id: "light.kueche", service: "turn_on" };
   const use = (list) => p.page.evaluate((r) => { const s = window.__server; s.routines = r; s.rev += 1; window.__publish(); }, list);
   await use([make(1, "Licht", { steps: [lamp] }), make(2, "Bald <b>", { event: "soon", steps: [tell] }), make(3, "Aus", { enabled: false, steps: [tell] }), make(4, "Fremd", { device_id: "d1", steps: [tell] })]);

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Iterator
+from copy import deepcopy
 import logging
 import re
 from typing import Any
@@ -16,6 +17,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 
 from .const import STORE_SETTINGS
+from .content import ALL, CONTENT, from_message
 from .sounds import SOUNDS
 
 _LOGGER = logging.getLogger(__name__)
@@ -109,11 +111,12 @@ def _action(step: dict[str, Any]) -> dict[str, Any]:
     return step
 
 
-TEXT = vol.All(str, vol.Length(max=300))
+# message stammt aus Versionen bis 0.10.1 und wird zu content; leer heisst automatisch
+SAID = {vol.Optional("content", default=list): CONTENT, vol.Optional("message", default=""): vol.All(str, vol.Length(max=300))}
 # Nur in dieser Zeit läuft der Schritt, sonst wird er übersprungen; None heisst immer. Gilt über Mitternacht, etwa 22:00 bis 07:00
 HOURS = {vol.Optional("hours", default=None): vol.Any(None, vol.Schema({vol.Required("from"): CLOCK, vol.Required("to"): CLOCK}))}
 STEPS = {
-    "push": vol.Schema({vol.Required("type"): "push", vol.Required("targets"): vol.All(NOTIFIES, vol.Length(min=1)), vol.Optional("message", default=""): TEXT, **HOURS}),
+    "push": vol.All(vol.Schema({vol.Required("type"): "push", vol.Required("targets"): vol.All(NOTIFIES, vol.Length(min=1)), **SAID, **HOURS}), from_message),
     "sound": vol.Schema(
         {
             vol.Required("type"): "sound",
@@ -126,16 +129,19 @@ STEPS = {
     ),
     "action": vol.All(vol.Schema({vol.Required("type"): "action", vol.Required("entity_id"): ENTITY, vol.Required("service"): str, **HOURS}), _action),
     "wait": vol.Schema({vol.Required("type"): "wait", vol.Required("minutes"): MINUTES}),
-    "remind": vol.Schema(
-        {
-            vol.Required("type"): "remind",
-            vol.Required("targets"): vol.All(NOTIFIES, vol.Length(min=1)),
-            vol.Optional("message", default=""): TEXT,
-            vol.Optional("minutes", default=30): MINUTES,
-            vol.Optional("times", default=3): TIMES,
-            vol.Optional("unless", default=list): VISITS,
-            **HOURS,
-        }
+    "remind": vol.All(
+        vol.Schema(
+            {
+                vol.Required("type"): "remind",
+                vol.Required("targets"): vol.All(NOTIFIES, vol.Length(min=1)),
+                **SAID,
+                vol.Optional("minutes", default=30): MINUTES,
+                vol.Optional("times", default=3): TIMES,
+                vol.Optional("unless", default=list): VISITS,
+                **HOURS,
+            }
+        ),
+        from_message,
     ),
 }
 CONDITIONS = {
@@ -200,6 +206,27 @@ def flat_steps(routine: dict[str, Any]) -> Iterator[dict[str, Any]]:
         yield from step.get("steps", ())
 
 
+def _keep_others(old: dict[str, Any], routine: dict[str, Any], options: dict[str, Any]) -> None:
+    """Bis 0.10.1 hing die Restlaufzeit anderer Geräte auch an einem festen Text, sofern sie beim Gerät eingeschaltet war."""
+    if routine["event"] != "done" or not options["others"]:
+        return
+    for before, step in zip(flat_steps(old), flat_steps(routine), strict=True):
+        if step["type"] == "push" and before.get("message") and not before.get("content") and (devices := [ALL] if options["others_all"] else options["others_devices"]):
+            step["content"] += ["\n", {"key": "others", "devices": list(devices)}]
+
+
+def _renamed(routine: dict[str, Any], old: str, new: str) -> dict[str, Any]:
+    """Dieselbe Routine mit neuer Kennung eines Geräts, auch in den Bausteinen der Meldungen."""
+    routine = deepcopy(routine)
+    if routine["device_id"] == old:
+        routine["device_id"] = new
+    for step in flat_steps(routine):
+        for piece in step.get("content", ()):
+            if isinstance(piece, dict) and "devices" in piece:
+                piece["devices"] = [new if item == old else item for item in piece["devices"]]
+    return routine
+
+
 class Conflict(Exception):
     """Die Routinen wurden inzwischen anderswo geändert."""
 
@@ -226,7 +253,9 @@ class Settings:
                 _LOGGER.warning("Damaged settings of one appliance were dropped; the defaults apply")
         for value in data.get("routines") or []:
             try:
-                self.routines.append(ROUTINE(value))
+                routine = ROUTINE(value)
+                _keep_others(value, routine, self.device(routine["device_id"]))
+                self.routines.append(routine)
             except vol.Invalid:
                 _LOGGER.warning("One damaged routine was dropped")
 
@@ -252,7 +281,7 @@ class Settings:
     async def async_take_over(self, old: str, new: str) -> None:
         """Einstellungen und Routinen eines Geräts unter neuer Kennung weiterführen, falls es dort noch keine gibt."""
         async with self._lock:
-            routines = [{**item, "device_id": new} if item["device_id"] == old else item for item in self.routines]
+            routines = [_renamed(item, old, new) for item in self.routines]
             if new in self.devices or (old not in self.devices and routines == self.routines):
                 return
             devices = {

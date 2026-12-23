@@ -2,6 +2,17 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.11.0] - 2026-12-23
+
+### Added
+
+- Routines: the content of every push message and reminder can now be built from blocks, mixed with your own text and with a live preview: finished sentence, name, programme, duration, time of the end, finished for, time left, electricity, water and the time left of other appliances (all or chosen ones). The values are taken at the moment of sending, also when a message repeats. What an appliance does not report is left out.
+
+### Changed
+
+- Routines: a fixed text from earlier versions becomes such a content by itself. If the time left of other appliances was switched on for the appliance, it stays in the message.
+- Routines: "Test" of a single message shows example values and, if switched on, the time left of other appliances.
+
 ## [0.10.1] - 2026-12-23
 
 ### Changed

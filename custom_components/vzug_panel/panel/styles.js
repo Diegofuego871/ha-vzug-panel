@@ -141,6 +141,26 @@ b { font-weight: 600; }
 
 .vz-rules > :last-child { margin-bottom: 14px; }
 
+/* Inhalt einer Meldung: Vorschau, Textfeld mit Bausteinen, Auswahl. --k ist die Farbe des Bausteins */
+.vz-note .vz-tx { min-width: 0; line-height: 1.4; }
+.vz-note .vz-tx > span { white-space: pre-line; }
+.vz-form .vz-note { margin-top: 0; }
+.vz-top { flex: none; padding: 0 22px 10px; }
+.vz-top .vz-note { max-width: none; margin: 0; max-height: 30vh; overflow-y: auto; }
+.vz-said { min-height: 112px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 14px; background: var(--vz-card); font-size: 16px; line-height: 2.1; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.vz-said:focus { outline: 2px solid var(--vz-accent); outline-offset: -1px; }
+.vz-tok { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 30px; margin: 0 1px; padding: 0 10px 0 8px; vertical-align: middle; border-radius: 10px; background: color-mix(in srgb, var(--k) 20%, var(--vz-card)); color: color-mix(in srgb, var(--k) 55%, var(--vz-text)); font-size: 14.5px; font-weight: 600; line-height: 30px; white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.vz-tok.vz-on { box-shadow: 0 0 0 2px var(--k); }
+.vz-tok.vz-gone { opacity: .6; text-decoration: line-through; }
+.vz-opt { margin-top: 10px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--k) 10%, var(--vz-card)); }
+.vz-opt .vz-chips { margin-top: 10px; }
+.vz-optrow { display: flex; align-items: center; gap: 10px; }
+.vz-optrow .vz-tx { flex: 1; min-width: 0; }
+.vz-pal { display: grid; gap: 12px; }
+.vz-pal .vz-chips { margin-top: 6px; }
+.vz-pal .vz-chip { border-color: color-mix(in srgb, var(--k) 40%, var(--vz-line)); }
+.vz-pal .vz-chip svg { color: color-mix(in srgb, var(--k) 70%, var(--vz-text)); }
+
 /* Eine Routine ersetzt die Standardmeldung: ausgegraut in der Liste */
 .vz-instead { display: flex; align-items: flex-start; gap: 6px; margin-top: 4px; color: var(--vz-muted); font-size: 13px; line-height: 1.35; }
 .vz-instead svg { flex: none; margin-top: 1px; opacity: .7; }
@@ -397,6 +417,7 @@ section + .vz-frame { margin-top: 18px; }
   .vz-dh:has(.vz-eyes) .vz-name .vz-ib { margin: 0 -8px 0 -4px; }
   .vz-tabs { padding: 4px 16px 8px; }
   .vz-db { --vz-dt: 4px; padding: var(--vz-dt) 16px 16px; }
+  .vz-top { padding: 0 16px 10px; }
   .vz-df { flex-wrap: wrap; padding: 12px 16px; }
   .vz-df .vz-btn { flex: 1; }
   .vz-df .vz-left { flex: 1 0 100%; }

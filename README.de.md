@@ -55,6 +55,8 @@ Was ein Gerät kann, hängt von seiner Art ab:
 
 Eine Routine beginnt, wenn eine Maschine fertig ist, bald fertig ist, startet oder der Knitterschutz endet. Danach laufen ihre Schritte von oben nach unten. Das Auge neben einer Routine zeigt, zu welcher Uhrzeit jeder Schritt geschieht, was davor geprüft wird und was entfällt. Das doppelte Auge oben in den Einstellungen zeigt dasselbe für alle Routinen und Meldungen des Geräts zusammen.
 
+Der Inhalt einer Pushmeldung oder Erinnerung entsteht aus eigenem Text und Bausteinen wie Programm, Dauer, Strom oder Restlaufzeit anderer Geräte, mit Vorschau. Ohne eigenen Inhalt steht darin, was im Reiter "Meldungen" eingestellt ist.
+
 ![Routine als Ablauf von oben nach unten](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
 
 - **Schritte:** Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Jeder auf Wunsch nur zu bestimmten Zeiten

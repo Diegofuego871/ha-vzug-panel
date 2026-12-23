@@ -1,6 +1,6 @@
 // Einstellungen einer Maschine: vier Reiter, die Vorschau nur unter "Anzeige" und dort zuunterst (Wunsch des Nutzers).
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf, timeText }, { routineList }, { openFlowAll }, { silenced }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "flow", "order"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf, timeText }, { routineList }, { openFlowAll }, { silenced }, { samples }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "flow", "content", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 // Dieselben wie SYMBOLS in settings.py (Test)
@@ -81,9 +81,7 @@ export async function openSettings(ctx, deviceId) {
   // Was in der Fertig-Meldung steht und in welcher Reihenfolge, mit Vorschau. Gilt auch für Routinen, darum neben dem Schalter der Pushmeldung statt darin
   const detailsPart = () => {
     const now = device();
-    const ended = timeText(ctx, new Date().toISOString());
-    const water = now.water || (kind() === "dry" ? null : "46");
-    const sample = { program: now.last_program || now.program || t("demoProgram"), duration: `1:52 ${t("hours")}`, time: t("clockTime", { time: ended }), energy: `${ctx.number(now.energy || "0.5")} kWh`, water: water && `${ctx.number(water)} l` };
+    const sample = samples(ctx, now, kind());
     const said = h("span");
     const look = h("span", { class: "vz-noteicon", style: `--c:${draft.color}` }, icon(symbolOf(draft, kind()), 22));
     const show = () => {

@@ -2,7 +2,7 @@
 import { check, devices, done, launch, open, outDir, overflow, tooSmall } from "../lib.mjs";
 
 const [BEN, ANNA] = ["notify.mobile_app_ben", "notify.mobile_app_anna"];
-const push = (targets = [BEN]) => ({ type: "push", targets, message: "" });
+const push = (targets = [BEN]) => ({ type: "push", targets, content: [] });
 const LAMP = { type: "action", entity_id: "light.kueche", service: "turn_on" };
 const QUIET = { type: "quiet", entities: ["binary_sensor.waschkueche"], minutes: 0 };
 const routine = (n, name, values) => ({ id: String(n).repeat(32), name, enabled: true, device_id: "d1", event: "done", minutes: 10, conditions: [], steps: [], ...values });

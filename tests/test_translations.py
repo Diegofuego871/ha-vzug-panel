@@ -119,6 +119,7 @@ def test_panel_strings_complete() -> None:
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js fehlt")
 def test_panel_uses_only_known_strings() -> None:
     """Jeder im Panel benutzte Schlüssel hat einen Text, auch die aus Werten des Servers zusammengesetzten; keiner bleibt übrig."""
+    from custom_components.vzug_panel.content import PIECES
     from custom_components.vzug_panel.settings import ACTIONS, CONDITIONS, DETAILS, EVENTS, STEPS, SYMBOLS
     from custom_components.vzug_panel.sounds import SOUNDS
 
@@ -126,7 +127,7 @@ def test_panel_uses_only_known_strings() -> None:
     known = set(json.loads(subprocess.run(["node", "-e", script, (INTEGRATION / "panel" / "strings.js").as_uri()], capture_output=True, text=True, check=True).stdout))
     built = {f"sound_{name}" for name in SOUNDS} | {f"event_{name}" for name in EVENTS} | {f"domain_{name}" for name in ACTIONS}
     built |= {f"service_{name}" for services in ACTIONS.values() for name in services}
-    built |= {f"symbol_{name}" for name in SYMBOLS} | {f"detail_{name}" for name in DETAILS} | {f"done_{name}" for name in ("wash", "dry", "dish", "other")}
+    built |= {f"symbol_{name}" for name in SYMBOLS} | {f"detail_{name}" for name in (*DETAILS, *PIECES, "standard")} | {f"done_{name}" for name in ("wash", "dry", "dish", "other")}
     built |= {f"{prefix}_{name}" for prefix in ("quiet", "quietSummary", "stateSummary") for name in ("end", "start", "for")} | {"step_group", "step_group_text"} | {f"filter_{name}" for name in ("motion", "door", "person", "light", "switch", "cover", "sensor", "media", "other")} | {f"{prefix}_{name}" for prefix in ("after", "afterSummary") for name in ("end", "start")}
     for prefix, names in (("step", STEPS), ("cond", CONDITIONS)):
         built |= {f"{prefix}_{name}" for name in names} | {f"{prefix}_{name}_text" for name in names if name != "after"}

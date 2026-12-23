@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.11.0] - 2026-12-23
+
+### Hinzugefügt
+
+- Routinen: Der Inhalt jeder Pushmeldung und Erinnerung lässt sich jetzt aus Bausteinen zusammensetzen, gemischt mit eigenem Text und mit Vorschau: Fertig-Satz, Name, Programm, Dauer, Uhrzeit des Endes, Fertig seit, Restlaufzeit, Strom, Wasser und die Restlaufzeit anderer Geräte (alle oder gewählte). Die Werte gelten im Augenblick des Sendens, auch bei Wiederholungen. Was ein Gerät nicht liefert, fällt weg.
+
+### Geändert
+
+- Routinen: Ein fester Text aus früheren Versionen wird von selbst zu einem solchen Inhalt. War beim Gerät die Restlaufzeit anderer Geräte eingeschaltet, bleibt sie in der Meldung.
+- Routinen: "Testen" einer einzelnen Meldung zeigt Beispielwerte und, falls eingeschaltet, die Restlaufzeit anderer Geräte.
+
 ## [0.10.1] - 2026-12-23
 
 ### Geändert

@@ -55,6 +55,8 @@ What an appliance can do depends on its type:
 
 A routine begins when a machine is finished, is almost finished, starts or crease protection ends. Then its steps run from top to bottom. The eye next to a routine shows at which clock time each step happens, what is checked before it and what is skipped. The double eye at the top of the settings shows this for all routines and messages of the appliance together.
 
+The content of a push message or reminder is built from your own text and blocks such as programme, duration, electricity or the time left of other appliances, with a preview. Without own content it says what is set in the tab "Messages".
+
 ![Routine as a flow from top to bottom](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
 
 - **Steps:** push message, tone on media players, action, wait, remind. Each one only at certain times if you like

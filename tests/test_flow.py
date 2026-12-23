@@ -37,7 +37,7 @@ def _group(steps: list[dict[str, Any]], **values: Any) -> dict[str, Any]:
 
 
 def _remind(**values: Any) -> dict[str, Any]:
-    return {"type": "remind", "targets": ["notify.ben"], "message": "", "minutes": 30, "times": 3, "unless": [], "hours": None, **values}
+    return {"type": "remind", "targets": ["notify.ben"], "content": [], "minutes": 30, "times": 3, "unless": [], "hours": None, **values}
 
 
 CASES: dict[str, tuple[str, list[dict[str, Any]], list[dict[str, Any]]]] = {

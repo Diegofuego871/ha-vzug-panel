@@ -20,4 +20,6 @@ Wunsch des Nutzers: In allen Schritten einer Routine, die eine Pushmeldung sende
 
 Heute: Die Restlaufzeit steht in Routinen nur, wenn sie im Reiter "Meldungen" eingeschaltet ist, und nur in der ersten Meldung nach "ist fertig", nicht in Wiederholungen und Erinnerungen.
 
+**Entscheid des Nutzers (2026-12-23): A.** Gebaut in `panel/content.js`, Version 0.11.0.
+
 Neu zeichnen: `node docs/mockups/baukasten-v1/src/build.mjs`

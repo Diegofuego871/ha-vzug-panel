@@ -1,7 +1,7 @@
 // Ablauf einer Routine: Auge in der Liste, Zeitstrahl mit Uhrzeiten, Entfallenes, Wiederholungen, andere Annahme. Die Zeiten selbst prüft tests/test_flow.py.
 import { calls, check, devices, done, launch, open, outDir, overflow, tooSmall } from "../lib.mjs";
 
-const PUSH = { type: "push", targets: ["notify.mobile_app_ben"], message: "" };
+const PUSH = { type: "push", targets: ["notify.mobile_app_ben"], content: [] };
 const SOUND = { type: "sound", players: ["media_player.kueche"], sound: "bell", volume: 35, repeat: 2, hours: { from: "08:00", to: "20:00" } };
 const QUIET = { type: "quiet", entities: ["binary_sensor.waschkueche"], minutes: 0 };
 const LAUNDRY = { name: "Waschküche <b>leer</b>", event: "done", conditions: [{ type: "after", minutes: 15 }, QUIET], steps: [{ type: "group", minutes: 15, times: 2, conditions: [QUIET], steps: [SOUND, PUSH] }] };
