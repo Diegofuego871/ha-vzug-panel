@@ -36,9 +36,12 @@ export async function open(browser, { mobile = false, lang = "de", theme = "ligh
 export const overflow = (frame) => frame.locator("vzug-panel").evaluate((panel) =>
   [...panel.shadowRoot.querySelectorAll(".vz-content, .vz-db")].filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.className).join());
 // Bedienelemente unter 44 px Höhe oder Breite (Schalter haben eine grössere Trefferfläche)
-export const tooSmall = (frame) => frame.locator("vzug-panel").evaluate((panel) =>
-  [...panel.shadowRoot.querySelectorAll("button, input")].filter((el) => {
+export const tooSmall = (frame) => frame.locator("vzug-panel").evaluate(async (panel) => {
+  // Ein Dialog öffnet sich mit 98 % Grösse: erst danach messen
+  await Promise.all([...panel.shadowRoot.querySelectorAll(".vz-dlg")].flatMap((el) => el.getAnimations()).map((a) => a.finished));
+  return [...panel.shadowRoot.querySelectorAll("button, input")].filter((el) => {
     const box = el.getBoundingClientRect();
     return box.width && !el.matches(".vz-tg, .vz-search input, .vz-grip, .vz-cond button") && (box.height < 43.5 || box.width < 43.5);
-  }).map((el) => `${el.className || el.textContent}`).join());
+  }).map((el) => `${el.className || el.textContent}`).join();
+});
 export const calls = (page, type) => page.evaluate((name) => window.__server.calls.filter((c) => c.type === `vzug_panel/${name}`), type);
