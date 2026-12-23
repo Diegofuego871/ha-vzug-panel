@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{--primary-background-color:#f4f6f9;--card-background-color:#fff;--primary-text-color:#1f2328;--secondary-text-color:#6b7280;--divider-color:rgba(15,23,42,.09);color-scheme:light}
+:root.dark{--primary-background-color:#111;--card-background-color:#1c1c1c;--primary-text-color:#e6e6e6;--secondary-text-color:#9ba1a8;--divider-color:rgba(255,255,255,.08);color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--primary-background-color)}vz-mock{display:block;height:100%}</style></head><body><script type="module">
+// Nur gezeichnet, mit den echten Bausteinen des Panels: ?v=auswahl-a|reihenfolge-b|text-c, &dark
+const P = "/custom_components/vzug_panel/panel/";
+const q = new URLSearchParams(location.search), v = q.get("v");
+if (q.has("dark")) document.documentElement.classList.add("dark");
+const [{ STYLES }, { translate }, ui] = await Promise.all(["styles", "strings", "ui"].map((n) => import(`${P}${n}.js`)));
+const { h, icon, button, toggleRow, toggle, picker, section, openDialog } = ui;
+const t = (k, x) => translate("de-CH", k, x), no = () => {};
+customElements.define("vz-mock", class extends HTMLElement {});
+const root = document.body.appendChild(document.createElement("vz-mock")).attachShadow({ mode: "open" });
+const css = document.createElement("style");
+css.textContent = `${STYLES}
+.m-note { display: flex; gap: 12px; align-items: flex-start; max-width: 460px; padding: 14px; border-radius: 20px; background: color-mix(in srgb, var(--vz-text) 7%, var(--vz-card)); font-size: 14px; line-height: 1.4; }
+.m-note > span:first-child { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #0d9488; color: #fff; }
+.m-note b { display: block; } .m-note small { margin-left: auto; color: var(--vz-muted); font-size: 12px; white-space: nowrap; }
+.m-line { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border: 1px solid var(--vz-line); border-radius: 14px; background: var(--vz-card); margin-bottom: 8px; }
+.m-line .vz-tx { flex: 1; } .m-off { opacity: .55; }
+.m-text { width: 100%; min-height: 84px; box-sizing: border-box; padding: 12px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; line-height: 1.9; }
+.m-text span { padding: 3px 9px; border-radius: 9px; background: color-mix(in srgb, var(--vz-accent) 16%, var(--vz-card)); color: var(--vz-accent); font-weight: 600; white-space: nowrap; }
+@media (min-width: 601px) { .vz-dlg { max-height: 1000px !important; height: auto !important; } }`;
+root.append(css);
+
+const note = (text) => section("So sieht sie aus", h("div", { class: "m-note" }, h("span", {}, icon("wash", 22)), h("div", {}, h("b", {}, "Waschmaschine"), text), h("small", {}, "jetzt")));
+const PARTS = [["program", "Programm", "40°C Buntwäsche", 1], ["duration", "Dauer", "1 Std. 52 Min.", 1], ["time", "Uhrzeit des Endes", "13:31", 0], ["energy", "Strom", "0,5 kWh", 0], ["water", "Wasser", "46 l", 1]];
+const why = (text) => h("p", { class: "vz-sub vz-why" }, text);
+const chip = (name, on) => h("button", { type: "button", class: "vz-chip", role: "checkbox", "aria-checked": String(!!on) }, on ? icon("check", 18) : null, h("span", {}, name));
+const pages = {
+  "auswahl-a": () => [section("Das steht in der Meldung", why("Gilt auch für Routinen ohne eigenen Text. Was das Gerät nicht liefert, fällt weg."), h("div", { class: "vz-chips" }, PARTS.map(([, name, , on]) => chip(name, on)))),
+    note("Die Wäsche ist fertig. 40°C Buntwäsche, 1 Std. 52 Min., 46 l.")],
+  "reihenfolge-b": () => [section("Das steht in der Meldung", why("Ziehen ändert die Reihenfolge. Gilt auch für Routinen ohne eigenen Text."), [PARTS[0], PARTS[4], PARTS[1], PARTS[3], PARTS[2]].map(([, name, example, on]) => h("div", { class: `m-line${on ? "" : " m-off"}` }, icon("drag", 22), h("div", { class: "vz-tx" }, h("b", {}, name), h("span", { class: "vz-sub" }, example)), toggle(name, !!on, no)))),
+    note("Die Wäsche ist fertig. 40°C Buntwäsche, 46 l, 1 Std. 52 Min.")],
+  "text-c": () => [section("Text der Meldung", why("Antippen setzt einen Platzhalter an die Stelle des Cursors."), h("div", { class: "m-text" }, "Fertig! ", h("span", {}, "Programm"), " lief ", h("span", {}, "Dauer"), " und brauchte ", h("span", {}, "Wasser"), " Wasser."),
+      h("div", { class: "vz-chips", style: "margin-top:10px" }, PARTS.map(([, name]) => h("button", { type: "button", class: "vz-chip" }, icon("plus", 18), h("span", {}, name))))),
+    note("Fertig! 40°C Buntwäsche lief 1 Std. 52 Min. und brauchte 46 l Wasser.")],
+};
+const phones = picker(t, { label: "Telefone", multi: true, items: [["a", "Anna"], ["b", "Ben"]].map(([id, name]) => ({ id, name, iconName: "phone" })), value: ["b"], onChange: no });
+openDialog(root, t, { title: "Waschmaschine", body: h("div", {}, toggleRow({ iconName: "bell", color: "#2563eb", title: t("pushTitle"), text: t("pushText"), value: true, onChange: no, extra: h("div", {}, section(t("recipients"), phones), ...pages[v](), h("div", { class: "vz-actions" }, button(t("testPush"), { iconName: "play" }))) }),
+  toggleRow({ iconName: "clock", color: "#0d9488", title: t("othersTitle"), text: t("othersText"), value: false, onChange: no })), footer: [button("Abbrechen", { iconName: "close" }), button("Speichern", { iconName: "check", primary: true })] });
+document.activeElement?.blur();
+root.activeElement?.blur();
+document.body.dataset.ready = "1";
+</script></body></html>
