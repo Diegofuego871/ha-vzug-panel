@@ -139,6 +139,10 @@ b { font-weight: 600; }
 .vz-stops svg { flex: none; }
 .vz-stops > p { margin: 8px 0 0; }
 
+/* Eine Routine ersetzt die Standardmeldung: ausgegraut in der Liste */
+.vz-instead { display: flex; align-items: flex-start; gap: 6px; margin-top: 4px; color: var(--vz-muted); font-size: 13px; line-height: 1.35; }
+.vz-instead svg { flex: none; margin-top: 1px; opacity: .7; }
+
 /* Ablauf aller Routinen und Meldungen: jede Zeile nennt ihre Herkunft */
 .vz-dh .vz-eyes { margin-right: 6px; }
 .vz-dh .vz-eyes svg { width: 24px; height: 24px; }

@@ -1,20 +1,13 @@
 // Ablauf aller Routinen und Meldungen eines Geräts auf einem Zeitstrahl, jede Zeile mit ihrer Herkunft (Wunsch des Nutzers 2026-12-23).
 // messages() rechnet die Regeln aus notifier.py nach, die Routinen kommen aus plan() in flow.js.
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, openDialog }, { lookOf }, { plan, words, minutesOf, inWindow, nextStart, DAY, UNLOADED_AFTER, SHOWN, STEPS }] = await Promise.all(["ui", "tiles", "flow"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, openDialog }, { lookOf }, { plan, words, replaced, minutesOf, inWindow, nextStart, DAY, UNLOADED_AFTER, SHOWN, STEPS }] = await Promise.all(["ui", "tiles", "flow"].map((name) => import(`./${name}.js${V}`)));
 
 const MESSAGES = "messages";
 // Farbe je Herkunft; der Name steht immer dabei
 const COLORS = ["#9333ea", "#0d9488", "#d97706", "#db2777", "#64748b"];
 
-const flat = (routine) => routine.steps.flatMap((s) => (s.type === "group" ? s.steps : [s]));
-// Für welche Empfänger eine eingeschaltete Fertig-Routine entscheidet: für sie schweigt die allgemeine Meldung (decided() in routines.py)
-function decided(routines, type) {
-  const done = routines.filter((r) => r.enabled && r.event === "done");
-  const found = done.flatMap((r) => flat(r).filter((s) => s.type === type));
-  if (type === "remind") found.push(...done.flatMap((r) => r.steps.filter((s) => s.type === "group").flatMap((s) => s.steps.filter((x) => x.type === "push"))));
-  return new Set(found.flatMap((s) => s.targets));
-}
+const decided = (routines, type) => new Set(routines.flatMap((r) => replaced(r)[type]));
 
 // Die Meldungen aus den Einstellungen des Geräts: beim Ende, nach der Ruhezeit nachgeholt, danach die Erinnerungen
 export function messages(options, routines, end) {
@@ -136,12 +129,14 @@ export function openFlowAll(ctx, deviceId, { options, kind, name, dirty }) {
         return h("div", { class: "vz-part" }, head, e.early && h("div", { class: "vz-sub" }, t("flowEarly")), late, e.checks.map((c) => checkRow(r.event, c, e.anchor, e.at, e.closed)),
           e.acts.map((item) => actRow(r.event, item, e.anchor - (item.again ? e.at : e.began))));
       }
+      // Welche Routinen für diese Telefone entscheiden, beim Namen
+      const taken = (type, ids) => t("flowTaken", { names: active.filter((x) => replaced(x)[type].some((id) => ids.includes(id))).map((x) => `"${x.name}"`).join(", ") });
       const push = (ids, text, skip, title = "flowPush") => act(...STEPS.push, t(title, { names: phones(ids) }), text, skip);
       return h("div", { class: "vz-part" }, head, late, e.checks.map((c) => checkRow("done", c, times.end, e.at)),
         e.waits && h("div", { class: "vz-check" }, icon("moon", 18), h("span", {}, t("flowHeld", { window: window(e.window), time: clock(e.waits) }))),
         e.targets.length ? push(e.targets, e.reminder ? `"${t("flowSay_remind")}"` : doneText(true)) : null,
-        e.silent?.length ? push(e.silent, t("flowTaken"), true) : null,
-        e.unreminded?.length ? push(e.unreminded, t("flowTaken"), true, "flowRemindOf") : null);
+        e.silent?.length ? push(e.silent, taken("push", e.silent), true, "flowStandard") : null,
+        e.unreminded?.length ? push(e.unreminded, taken("remind", e.unreminded), true, "flowRemindOf") : null);
     };
     const moments = [...new Set([...events.keys(), ...entries.map((e) => e.at)])].sort((a, b) => a - b);
     const nothing = !entries.length;

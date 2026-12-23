@@ -1,6 +1,6 @@
 // Einstellungen einer Maschine: vier Reiter, die Vorschau nur unter "Anzeige" und dort zuunterst (Wunsch des Nutzers).
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf, timeText }, { routineList }, { openFlowAll }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "order"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf, timeText }, { routineList }, { openFlowAll }, { replaced }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "flow", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 // Dieselben wie SYMBOLS in settings.py (Test)
@@ -136,7 +136,7 @@ export async function openSettings(ctx, deviceId) {
     push: () => {
       const test = button(t("testPush"), { iconName: "play", onclick: () => (draft.recipients.length ? ctx.busy(test, async () => { await ctx.call("test_push", { device_id: deviceId, options: draft }); toast(root, t("testSent")); }) : toast(root, t("needRecipient"), true)) });
       // Für diese Telefone entscheidet eine Routine (gleiche Regel wie in routines.py)
-      const decided = [...new Set(ctx.data().routines.filter((r) => r.device_id === deviceId && r.enabled && r.event === "done").flatMap((r) => r.steps.flatMap((s) => (s.type === "group" ? s.steps : [s])).filter((s) => s.type === "push").flatMap((s) => s.targets)))];
+      const decided = [...new Set(ctx.data().routines.filter((r) => r.device_id === deviceId).flatMap((r) => replaced(r).push))];
       const targets = h("div", {}, section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: draft.recipients, onChange: set("recipients") })), decided.length ? h("p", { class: "vz-sub vz-lead" }, t("routineDecides", { names: decided.map((id) => phones.find((p) => p.id === id)?.name || id).join(", ") })) : null,
         h("div", { class: "vz-actions" }, test),
         row("remind", "repeat", h("div", {}, h("div", { class: "vz-pair" },

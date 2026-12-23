@@ -58,6 +58,17 @@ for (const mobile of devices) {
     check(`${where}: Name hat im Kopf Platz bei ${width} px`, room >= 7.9, String(room));
   }
   await p.page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1400, height: 950 });
+  // Jede Routine, die eine Standardmeldung ersetzt, sagt es: in der Liste und hinter ihrem Auge
+  await settings.locator('[data-tab="routines"]').click();
+  const hints = await settings.locator(".vz-step").evaluateAll((all) => all.map((el) => el.querySelector(".vz-instead")?.textContent || "").join("|"));
+  check(`${where}: Liste nennt die ersetzte Standardmeldung, ausgeschaltete Routinen nicht`, hints === "Ersetzt die Standardmeldung an Ben|Ersetzt die Standardmeldung an Ben|", hints);
+  await settings.locator('[title^="Ablauf ansehen"]').nth(1).click();
+  await dlg.waitFor();
+  const skipped = await dlg.locator(".vz-at").first().locator(".vz-skip b").allTextContents();
+  check(`${where}: Ablauf der Routine zeigt sie ausgegraut`, skipped.join() === "Standardmeldung an Ben,Standarderinnerung an Ben" && (await dlg.textContent()).includes("auch wenn ihre Bedingungen nicht zutreffen"), skipped.join());
+  await layout("einzeln");
+  await p.page.keyboard.press("Escape");
+  await dlg.waitFor({ state: "detached" });
   await eyes.click();
   await dlg.waitFor();
   check(`${where}: Titel und Gerät`, (await dlg.locator("h2").textContent()) === "Gesamter Ablauf" && (await dlg.locator(".vz-where").textContent()) === "Waschmaschine");
@@ -69,7 +80,7 @@ for (const mobile of devices) {
   check(`${where}: ein Zeitstrahl mit Herkunft`, (await line()) === want, await line());
   check(`${where}: Name der Routine nie als HTML`, (await dlg.locator(".vz-src b").count()) === 0);
   const text = await dlg.textContent();
-  check(`${where}: sagt, dass Ben die Meldung von der Routine bekommt`, /Pushmeldung an BenEntfällt: Dafür sorgt eine Routine/.test(text) && /Erinnerung an BenEntfällt/.test(text));
+  check(`${where}: sagt, dass Ben die Meldung von der Routine bekommt`, /Standardmeldung an BenEntfällt: Dafür sorgt "Programmende <b>Waschmaschine<\/b>", "Waschmaschine Reminder"/.test(text) && /Standarderinnerung an BenEntfällt: Dafür sorgt "Waschmaschine Reminder"/.test(text));
   check(`${where}: Ruhezeit verschiebt die Erinnerung`, text.includes("Statt um 22:00: Ruhezeit 22:00 bis 07:00"), text);
   check(`${where}: Ruhezeit gilt nicht für Routinen`, text.includes("gilt nur für die Meldungen. Routinen laufen auch dann."));
   check(`${where}: wer da war, beendet nur die eine Routine`, (await dlg.locator(".vz-stops > div", { hasText: "Jemand war da" }).locator(".vz-src").allTextContents()).join() === "Waschmaschine Reminder" && (await dlg.locator(".vz-stops > div", { hasText: "Ausgeräumt" }).locator(".vz-src").count()) === 2);

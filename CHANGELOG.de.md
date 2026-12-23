@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.10.1] - 2026-12-23
+
+### Geändert
+
+- Routinen: Ersetzt eine Routine die Standardmeldung des Geräts, steht das ausgegraut in der Liste. Auch das Auge der Routine zeigt die entfallende Meldung und Erinnerung ausgegraut.
+- Gesamter Ablauf: Eine entfallende Standardmeldung nennt jetzt die Routinen, die sie ersetzen.
+
 ## [0.10.0] - 2026-12-23
 
 ### Hinzugefügt

@@ -20,6 +20,22 @@ export const inWindow = (at, { from, to }) => {
 };
 export const nextStart = (at, clock) => at + (inDay(minutesOf(clock) - at) || DAY);
 
+// Für diese Empfänger entscheidet eine Routine: die Standardmeldung und ihre Erinnerungen schweigen dort, auch wenn ihre Bedingungen nicht zutreffen (decided() in routines.py)
+export function replaced(routine) {
+  if (!routine.enabled || routine.event !== "done") return { push: [], remind: [] };
+  const targets = (steps, type) => steps.filter((s) => s.type === type).flatMap((s) => s.targets);
+  const groups = routine.steps.filter((s) => s.type === "group").flatMap((s) => s.steps);
+  // Eine Meldung in einer Gruppe wiederholt sich und erinnert damit schon
+  return { push: [...targets(routine.steps, "push"), ...targets(groups, "push")], remind: [...targets(routine.steps, "remind"), ...targets(groups, "push")] };
+}
+
+// Was davon bei diesem Gerät eingeschaltet ist, also wirklich entfällt
+export function silenced(routine, options) {
+  const { push, remind } = replaced(routine);
+  const known = options?.push ? options.recipients : [];
+  return { push: known.filter((id) => push.includes(id)), remind: options?.remind ? known.filter((id) => remind.includes(id)) : [] };
+}
+
 // Alles in Minuten; anchor ist die angenommene Uhrzeit: das Programmende, bei "startet" der Start.
 // known: Start und Ende des Programms, wo die Ansicht beide kennt (flow-all.js). Ohne sie bleibt offen, was davon abhängt.
 // Ergibt Zeilen { at, checks, acts } und dazwischen { wait } oder { stop }, dazu was vorzeitig beendet.
@@ -171,7 +187,7 @@ export function openFlow(ctx, routineId, onEdit) {
   const { t, root } = ctx;
   const routine = () => ctx.data().routines.find((r) => r.id === routineId);
   const device = () => ctx.data().devices.find((d) => d.id === routine()?.device_id);
-  const { clock, span, names, window, hour, actRow, checkRow, node, why } = words(ctx, () => device()?.kind || "other", () => device()?.options.push_details || []);
+  const { clock, span, names, phones, window, hour, act, actRow, checkRow, node, why } = words(ctx, () => device()?.kind || "other", () => device()?.options.push_details || []);
 
   const known = () => {
     const d = device();
@@ -188,6 +204,7 @@ export function openFlow(ctx, routineId, onEdit) {
     if (!r) return;
     const anchor = minutesOf(input.value);
     const { rows, closed, stops } = plan(r, anchor);
+    const gone = silenced(r, device()?.options);
     ask.textContent = t(`flowAsk_${r.event}`);
     let told = false;
     const mark = (at) => (at === anchor ? { done: t("end"), start: t("flowStart") }[r.event] || "" : `${at > anchor ? "+" : "−"}${span(Math.abs(at - anchor))}`);
@@ -223,7 +240,8 @@ export function openFlow(ctx, routineId, onEdit) {
         nodes.push(node(row.event ? "vz-first" : "", clock(row.at), mark(row.at), h("b", {}, titleOf(row)),
           row.none && h("div", { class: "vz-sub" }, t("flowNone")), row.early && h("div", { class: "vz-sub" }, t("flowEarly")),
           row.checks.map((c) => checkRow(r.event, c, anchor, row.at, closed)),
-          row.acts.map((item) => actRow(r.event, item, item.again ? anchor - row.at : r.minutes))));
+          row.acts.map((item) => actRow(r.event, item, item.again ? anchor - row.at : r.minutes)),
+          row.event && [["push", "flowStandard"], ["remind", "flowRemindOf"]].map(([type, title]) => gone[type].length > 0 && act(...STEPS.push, t(title, { names: phones(gone[type]) }), t("flowInstead"), true))));
       }
     });
     for (const [id, group] of folded) nodes[group.index] = node("vz-pause", "", "", button(t("flowMore", { count: group.count, time: clock(group.at) }), { iconName: "plus", onclick: () => { unfolded.add(id); draw(); } }));

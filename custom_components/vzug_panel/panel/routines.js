@@ -1,6 +1,6 @@
 // Routinen: Liste und Editor als Ablauf von oben nach unten (Entscheid "Routinen A").
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, iconButton, badge, toggle, chips, picker, stepper, minuteStepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitChoice, visitPicker }, { lookOf }, { STEPS, CONDITIONS, openFlow }] = await Promise.all(["ui", "tiles", "flow"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, iconButton, badge, toggle, chips, picker, stepper, minuteStepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitChoice, visitPicker }, { lookOf }, { STEPS, CONDITIONS, openFlow, silenced }] = await Promise.all(["ui", "tiles", "flow"].map((name) => import(`./${name}.js${V}`)));
 
 const EVENTS = { done: "check", soon: "timer", crease: "hanger", start: "play" };
 // Filter in der Auswahl einer Entität, mit Symbol
@@ -96,10 +96,12 @@ export function routineList(ctx, deviceId) {
       // Mit dem Gerät darüber liest es sich als Satz: "Waschmaschine" "ist fertig"
       const what = !device ? t("deviceGone") : deviceId ? `${device.name} ${t(`event_${r.event}`)}` : t(`event_${r.event}`);
       const look = !deviceId && lookOf(device);
+      const gone = silenced(r, device?.options).push;
       const of = look && h("span", { class: "vz-of", style: `--c:${look.color}` }, h("span", {}, icon(look.symbol, 15)), h("span", {}, device.name));
       return h("div", { class: "vz-step", "data-id": r.id }, badge(device ? EVENTS[r.event] : "alert"),
         toggle(t("enabledOf", { name: r.name }), r.enabled, (enabled) => save(null, { ...r, enabled }, ctx.data().rev).then((ok) => ok || draw())),
-        h("div", { class: "vz-tx" }, h("b", {}, r.name), of, h("span", { class: "vz-sub" }, `${what}${device?.options.paused ? ` · ${t("paused")}` : ""}`)),
+        h("div", { class: "vz-tx" }, h("b", {}, r.name), of, h("span", { class: "vz-sub" }, `${what}${device?.options.paused ? ` · ${t("paused")}` : ""}`),
+          gone.length > 0 && h("span", { class: "vz-instead", title: t("flowInstead") }, icon("bell", 15), h("span", {}, t("instead", { names: phoneItems(gone).map((p) => p.name).join(", ") })))),
         h("div", { class: "vz-acts" }, iconButton("eye", t("flowOf", { name: r.name }), () => openFlow(ctx, r.id, edit)), iconButton("pen", t("editOf", { name: r.name }), () => edit(r)), iconButton("trash", t("deleteOf", { name: r.name }), async () => {
           const { rev } = ctx.data();
           if (await confirm(root, t, { title: t("deleteTitle"), text: t("deleteText", { name: r.name }), ok: t("delete") })) await ctx.busy(null, () => ctx.call("delete_routine", { routine_id: r.id, rev }));
