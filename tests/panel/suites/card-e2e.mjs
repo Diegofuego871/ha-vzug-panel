@@ -9,12 +9,16 @@ for (const mobile of devices) {
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    const files = [];
+    page.on("request", (r) => r.url().includes("/vzug_panel_files/") && files.push(new URL(r.url()).pathname.split("/").pop()));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     await page.goto(`http://127.0.0.1:${PORT}/card-sim.html?theme=${mobile ? "dark" : "light"}${query}`);
     await page.locator("body[data-ready]").waitFor();
-    return { page, errors };
+    return { page, errors, files };
   };
-  const { page, errors } = await start();
+  const { page, errors, files } = await start();
+  await page.waitForTimeout(100);
+  check(`${where}: ohne Karte auf der Seite lädt nur der Einstieg`, files.sort().join() === "card.js,strings.js", files.join());
   const listed = () => page.evaluate(() => window.customCards.map((c) => `${c.type.replace(/([abc])\1{31}/, "$1")}:${c.name}`).join("|"));
   check(`${where}: jede Maschine steht einzeln in der Auswahl`, (await listed()) === "andere-karte:Andere|vzug-panel-card-a:Waschmaschine <b>EG</b>|vzug-panel-card-b:Tumbler|vzug-panel-card-c:Geschirrspüler", await listed());
   check(`${where}: dieselbe Liste wie beim Laden`, await page.evaluate(() => window.customCards === window.__cards));

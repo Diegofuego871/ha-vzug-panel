@@ -18,6 +18,12 @@ for (const mobile of devices) {
   const hero = () => dlg.locator(".vz-hero b").textContent();
   const pick = async (id) => { await dlg.locator(`[data-tab="${id}"]`).click(); };
   const bars = () => dlg.locator(".vz-bars path").evaluateAll((all) => all.filter((el) => el.getAttribute("d")).length);
+  // Beschriftungen, die über den Rand ragen oder sich überdecken
+  const clashes = () => dlg.locator(".vz-plot").evaluate((el) => {
+    const texts = [...el.querySelectorAll("text")].map((x) => [x.textContent, x.getBoundingClientRect()]);
+    const box = el.getBoundingClientRect();
+    return [...texts.filter(([, r]) => r.left < box.left - 1 || r.right > box.right + 1), ...texts.filter(([, a], i) => texts.some(([, b], j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom - 2 && b.top < a.bottom - 2))].map(([x]) => x).join();
+  });
   const away = async () => { await dlg.getByRole("button", { name: "Zurück" }).click(); await dlg.waitFor({ state: "detached" }); };
 
   // Mit dem Protokoll des Nachbaus: gleiche Zahlen wie in den Kacheln, Unbekanntes und Obergrenzen
@@ -60,12 +66,8 @@ for (const mobile of devices) {
       await p.page.waitForTimeout(60);
       const text = await dlg.textContent();
       const bad = (await overflow(p.frame)) || (await tooSmall(p.frame)) || (text.match(/\{\w+\}|\[object|undefined|NaN|Infinity/) || [""])[0] || (await dlg.locator(".vz-seg button").evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent).join()));
-      const clash = await dlg.locator(".vz-plot").evaluate((el) => {
-        const texts = [...el.querySelectorAll("text")].map((x) => [x.textContent, x.getBoundingClientRect()]);
-        const box = el.getBoundingClientRect();
-        return [...texts.filter(([, r]) => r.left < box.left - 1 || r.right > box.right + 1), ...texts.filter(([, a], i) => texts.some(([, b], j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom - 2 && b.top < a.bottom - 2))].map(([x]) => x).join();
-      });
-      check(`${where}: ${metric}, ${period} Tage`, !bad && !clash && (await bars()) >= 0, `${bad} ${clash}`);
+      const clash = await clashes();
+      check(`${where}: ${metric}, ${period} Tage`, !bad && !clash && (await bars()) > 0 === (await truth(period)) > 0, `${bad} ${clash}`);
     }
     if ([7, 30].includes(period)) {
       await pick("runs");
@@ -74,6 +76,17 @@ for (const mobile of devices) {
     if ([1, 30, 90, 365].includes(period)) { await pick(period === 90 ? "duration" : "energy"); await shot(`tage${period}`); }
   }
 
+  // Je nach Uhrzeit steht "18 Uhr" ganz am Rand
+  const now = Date.now();
+  await pick("runs");
+  for (const time of ["05:30", "11:30", "17:30", "23:30"]) {
+    await p.page.clock.setFixedTime(`${new Date(now).toISOString().slice(0, 10)}T${time}:00Z`);
+    await pick(7);
+    await pick(1);
+    const clash = await clashes();
+    check(`${where}: Beschriftung um ${time} UTC ganz sichtbar`, !clash, clash);
+  }
+  await p.page.clock.setFixedTime(now);
   await pick(30);
   await pick("energy");
   check(`${where}: Vergleich mit dem Zeitraum davor`, /^\d+\u0020% weniger$/.test(await dlg.locator(".vz-delta strong").textContent()) && (await dlg.locator(".vz-delta span").textContent()) === "als davor", await dlg.locator(".vz-hero").textContent());

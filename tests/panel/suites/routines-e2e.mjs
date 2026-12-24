@@ -209,6 +209,35 @@ if (!devices.includes(false)) {
   await browser.close();
   done();
 }
+// Schalter in der Liste, schnell nacheinander: jede Änderung gilt. Eine wirklich fremde Änderung bleibt ein Konflikt
+{
+  const p = await open(browser, {});
+  const server = (action, value) => p.page.evaluate(action, value);
+  await server(() => { const s = window.__server; s.routines = [1, 2, 3].map((n) => ({ ...s.routines[0], id: String(n).repeat(32), name: `R${n}` })); s.rev += 1; window.__publish(); });
+  await p.frame.locator(".vz-routines").click();
+  const list = p.frame.locator(".vz-dlg").first();
+  const switches = list.locator('[role="switch"]');
+  const enabled = () => server(() => window.__server.routines.map((r) => Number(r.enabled)).join(""));
+  const tap = (which) => list.evaluate((el, all) => { const found = el.querySelectorAll('[role="switch"]'); for (const i of all) found[i].click(); }, which);
+  await switches.nth(2).waitFor();
+  await tap([0, 1, 2]);
+  await p.page.waitForTimeout(400);
+  check("drei Schalter schnell nacheinander", (await enabled()) === "000" && !(await p.frame.locator(".vz-toast").count()), `${await enabled()} ${await p.frame.locator(".vz-toast").allTextContents()}`);
+  check("alle drei stehen auf aus", (await switches.evaluateAll((all) => all.map((el) => el.getAttribute("aria-checked")).join())) === "false,false,false");
+  await server(() => { window.__server.rev += 1; });
+  await tap([0, 1]);
+  await p.frame.getByText("inzwischen anderswo geändert").first().waitFor();
+  await p.page.waitForTimeout(300);
+  check("fremde Änderung bleibt ein Konflikt", (await enabled()) === "000" && (await switches.first().getAttribute("aria-checked")) === "false");
+  await server(() => window.__publish());
+  await tap([1]);
+  await p.page.waitForTimeout(300);
+  check("danach wieder bedienbar", (await enabled()) === "010", await enabled());
+  await server(() => { const s = window.__server; s.routines[1] = { ...s.routines[1], enabled: false }; s.rev += 1; window.__publish(); });
+  check("eine Änderung von anderswo erscheint in der Liste", (await switches.nth(1).getAttribute("aria-checked")) === "false");
+  check("keine Fehler in der Konsole", !p.errors.length, p.errors.join("; "));
+  await p.ctx.close();
+}
 const p = await open(browser, { routines: 0, lang: "en" });
 await p.frame.locator(".vz-routines").click();
 check("ohne Routinen ein Hinweis", (await p.frame.locator(".vz-dlg .vz-empty h2").textContent()) === "No routines yet");

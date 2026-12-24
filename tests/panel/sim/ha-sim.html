@@ -84,7 +84,7 @@
       if (index < 0) server.routines.push(routine); else server.routines[index] = routine;
       server.rev += 1;
     },
-    delete_routine: (m) => { server.routines = server.routines.filter((r) => r.id !== m.routine_id); server.rev += 1; },
+    delete_routine: (m) => { if (m.rev !== server.rev) throw { code: "conflict", message: "conflict" }; server.routines = server.routines.filter((r) => r.id !== m.routine_id); server.rev += 1; },
     acknowledge: (m) => { Object.assign(server.devices.find((d) => d.id === m.device_id), { phase: "idle", last_program: "Normal trocken", last_finished: at(-12), status: null }); },
     test_step: () => {}, test_routine: () => {}, test_push: () => {}, test_live: () => {}, log: (m) => ({ entries: server.log[m.device_id] || [] }),
   };

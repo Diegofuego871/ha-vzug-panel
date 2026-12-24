@@ -126,11 +126,27 @@ function openCopy(ctx, routine) {
 export function routineList(ctx, deviceId) {
   const { t, root } = ctx;
   const list = h("div", { class: "vz-flow" });
-  const save = (el, routine, rev) => ctx.busy(el, () => ctx.call("save_routine", { routine, rev }));
+  // Schalter der Liste speichern nacheinander. Eine eigene Änderung davor erhöht den Stand um eins; jede andere Abweichung bleibt ein Konflikt
+  const own = new Map();
+  const wanted = new Map();
+  let queue = Promise.resolve();
+  const turn = (routine, enabled) => {
+    let { rev } = ctx.data();
+    wanted.set(routine.id, enabled);
+    queue = queue.then(async () => {
+      while (own.has(rev)) rev = own.get(rev);
+      if (await ctx.busy(null, () => ctx.call("save_routine", { routine: { ...routine, enabled }, rev }))) own.set(rev, rev + 1);
+      else {
+        wanted.clear();
+        draw();
+      }
+    });
+  };
   const edit = (routine) => openEditor(ctx, routine, deviceId);
   const draw = () => {
     const { devices } = ctx.data();
     const routines = ctx.data().routines.filter((r) => !deviceId || r.device_id === deviceId);
+    for (const r of routines) if (wanted.get(r.id) === r.enabled) wanted.delete(r.id); // angekommen
     list.replaceChildren(...(routines.length ? routines.map((r) => {
       const device = devices.find((d) => d.id === r.device_id);
       // Mit dem Gerät darüber liest es sich als Satz: "Waschmaschine" "ist fertig"
@@ -139,7 +155,7 @@ export function routineList(ctx, deviceId) {
       const gone = silenced(r, device?.options).push;
       const of = look && h("span", { class: "vz-of", style: `--c:${look.color}` }, h("span", {}, icon(look.symbol, 15)), h("span", {}, device.name));
       return h("div", { class: "vz-step", "data-id": r.id }, badge(device ? EVENTS[r.event] : "alert"),
-        toggle(t("enabledOf", { name: r.name }), r.enabled, (enabled) => save(null, { ...r, enabled }, ctx.data().rev).then((ok) => ok || draw())),
+        toggle(t("enabledOf", { name: r.name }), wanted.get(r.id) ?? r.enabled, (enabled) => turn(r, enabled)),
         h("div", { class: "vz-tx" }, h("b", {}, r.name), of, h("span", { class: "vz-sub" }, `${what}${device?.options.paused ? ` · ${t("paused")}` : ""}`),
           gone.length > 0 && h("span", { class: "vz-instead", title: t("flowInstead") }, icon("bell", 15), h("span", {}, t("instead", { names: phoneItems(gone).map((p) => p.name).join(", ") })))),
         h("div", { class: "vz-acts" }, iconButton("eye", t("flowOf", { name: r.name }), () => openFlow(ctx, r.id, edit)), iconButton("pen", t("editOf", { name: r.name }), () => edit(r)), devices.length > 0 && iconButton("copy", t("copyRoutineOf", { name: r.name }), () => openCopy(ctx, r)), iconButton("trash", t("deleteOf", { name: r.name }), async () => {

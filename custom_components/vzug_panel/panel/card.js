@@ -2,7 +2,12 @@
 // Sie liest nur den Sensor "Dashboard-Karte" der Maschine und drückt den Knopf "Ausgeräumt": sie ruft keinen Befehl des
 // Panels. Farbe, Symbol und Anzeige kommen aus den Einstellungen im Panel, die Karte selbst kennt nur die Maschine.
 const V = new URL(import.meta.url).search;
-const [{ STYLES }, { h }, { createTile, localContext }] = await Promise.all(["styles", "ui", "tiles"].map((name) => import(`./${name}.js${V}`)));
+const { translate } = await import(`./strings.js${V}`);
+
+// Home Assistant lädt dieses Modul auf jeder Seite: den Rest erst, wenn eine Karte zu sehen ist
+let parts;
+const load = () => (parts ||= Promise.all(["styles", "ui", "tiles"].map((name) => import(`./${name}.js${V}`))).then(([{ STYLES }, , { createTile, localContext }]) => ({ STYLES, createTile, localContext })).catch(() => { parts = null; }));
+const say = (hass, key) => translate(hass?.locale?.language || hass?.language || "en", key);
 
 const TYPE = "vzug-panel-card";
 const home = () => document.querySelector("home-assistant")?.hass;
@@ -22,16 +27,28 @@ class VZugCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._ctx = localContext(() => this._hass);
-    this._none = h("div", { class: "vz-none", hidden: true });
+    this._none = document.createElement("div");
+    this._none.className = "vz-none";
+    this._none.hidden = true;
+    this._load();
+  }
+
+  async _load() {
+    if (this._loading || this._ctx) return;
+    this._loading = true;
+    const found = await load();
+    this._loading = false;
+    if (!found) return; // ohne Verbindung: der nächste Stand von Home Assistant versucht es nochmals
+    this._ctx = found.localContext(() => this._hass);
+    this._create = found.createTile;
     const style = document.createElement("style");
-    style.textContent = STYLES + CARD;
+    style.textContent = found.STYLES + CARD;
     this.shadowRoot.append(style, this._none);
+    this._draw();
   }
 
   static getConfigForm() {
-    const { t } = localContext(home);
-    return { schema: [{ name: "device_id", required: true, selector: { device: { integration: "vzug_panel" } } }], computeLabel: () => t("cardDevice") };
+    return { schema: [{ name: "device_id", required: true, selector: { device: { integration: "vzug_panel" } } }], computeLabel: () => say(home(), "cardDevice") };
   }
 
   static getStubConfig(hass) {
@@ -59,6 +76,7 @@ class VZugCard extends HTMLElement {
   _draw(force = false) {
     const hass = this._hass;
     if (!hass || !this._config) return;
+    if (!this._ctx) return void this._load();
     // Das Verzeichnis bleibt dasselbe Objekt, bis sich darin etwas ändert: nur dann neu suchen
     if (hass.entities !== this._known) {
       this._known = hass.entities;
@@ -79,7 +97,7 @@ class VZugCard extends HTMLElement {
       return;
     }
     if (!this._tile) {
-      this._tile = createTile(this._ctx, { panel: false, onAcknowledge: (el) => this._unloaded(el) });
+      this._tile = this._create(this._ctx, { panel: false, onAcknowledge: (el) => this._unloaded(el) });
       this.shadowRoot.append(this._tile.el);
     }
     this._tile.update({ ...state.attributes, options: state.attributes.display });
@@ -128,18 +146,17 @@ function offer() {
   const cards = (window.customCards ||= []);
   const hass = home();
   const found = hass ? machines(hass) : [];
-  const { t } = localContext(() => hass || {});
   const entries = found.map(({ device_id, entity_id }) => {
     const type = `${TYPE}-${device_id}`;
     const config = { type: `custom:${TYPE}`, device_id };
     if (!customElements.get(type)) customElements.define(type, class extends VZugCard { static getStubConfig() { return config; } });
     const device = hass.devices?.[device_id];
     return {
-      type, name: hass.states[entity_id]?.attributes.name || device?.name_by_user || device?.name || "V-ZUG", description: t("cardText"), preview: true,
+      type, name: hass.states[entity_id]?.attributes.name || device?.name_by_user || device?.name || "V-ZUG", description: say(hass, "cardText"), preview: true,
       getEntitySuggestion: (now, id) => (now.entities?.[id]?.device_id === device_id ? { config } : null),
     };
   });
-  if (!entries.length) entries.push({ type: TYPE, name: "V-ZUG", description: t("cardText"), preview: false });
+  if (!entries.length) entries.push({ type: TYPE, name: "V-ZUG", description: say(hass, "cardText"), preview: false });
   // Dieselbe Liste behalten: Home Assistant merkt sich sie beim Laden
   for (let i = cards.length - 1; i >= 0; i -= 1) if (cards[i].type.startsWith(TYPE)) cards.splice(i, 1);
   cards.push(...entries);
