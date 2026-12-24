@@ -15,6 +15,7 @@ class VZugPanel extends HTMLElement {
     this._frames = new Map();
     this._listeners = new Set();
     this._watchers = new Set();
+    this._headed = null; // Sprache, in der der Kopf beschriftet ist
     this._menu = iconButton("menu", "", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })), { extra: "vz-menu", hidden: true });
     this._routines = iconButton("flow", "", () => openRoutines(this._ctx), { extra: "vz-routines", hidden: true });
     this._add = h("a", { class: "vz-ib vz-add", href: ADD_URL, target: "_top", hidden: true }, icon("plus"));
@@ -121,6 +122,11 @@ class VZugPanel extends HTMLElement {
   _drawHead() {
     const hass = this._hass;
     if (!hass) return;
+    // Wie der Menüknopf von Home Assistant: nur wenn die Seitenleiste nicht ohnehin sichtbar ist
+    this._menu.hidden = !(!hass.kioskMode && hass.auth?.external?.config?.hasSidebar !== true && (this._narrow || hass.dockedSidebar === "always_hidden"));
+    // Home Assistant setzt hass bei jeder Änderung im ganzen Haus: Texte nur in anderer Sprache neu setzen
+    if (this._headed === this._language) return;
+    this._headed = this._language;
     const { t } = this._ctx;
     this._name.textContent = t("title");
     for (const [el, key] of [[this._menu, "menu"], [this._order, "order"], [this._add, "connect"], [this._routines, "routines"]]) {
@@ -128,8 +134,6 @@ class VZugPanel extends HTMLElement {
       el.title = t(key);
     }
     this._ready.lastChild.textContent = t("orderDone");
-    // Wie der Menüknopf von Home Assistant: nur wenn die Seitenleiste nicht ohnehin sichtbar ist
-    this._menu.hidden = !(!hass.kioskMode && hass.auth?.external?.config?.hasSidebar !== true && (this._narrow || hass.dockedSidebar === "always_hidden"));
   }
 
   // Einmal abonnieren; nach einem Verbindungsabbruch erneuert Home Assistant das Abonnement selbst

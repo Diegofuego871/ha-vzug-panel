@@ -28,6 +28,27 @@ for (const mobile of devices) {
   check(`${where}: Gerät hinzufügen`, (await add.isVisible()) && (await add.getAttribute("href")).endsWith("?domain=vzug_panel") && (await add.getAttribute("aria-label")) === "Gerät hinzufügen");
   check(`${where}: nichts ragt hinaus`, !(await overflow(p.frame)), await overflow(p.frame));
   check(`${where}: Knöpfe gross genug`, !(await tooSmall(p.frame)), await tooSmall(p.frame));
+  // Home Assistant setzt hass bei jeder Änderung im ganzen Haus: die Beschriftungen im Kopf ändern sich dabei nicht
+  const head = await p.page.evaluate(async () => {
+    const panel = window.__panel;
+    const el = panel.shadowRoot.querySelector(".vz-head");
+    const all = () => [el.querySelector(".vz-logo").textContent, el.querySelector(".vz-ready").textContent, ...[...el.querySelectorAll(".vz-ib")].map((x) => `${x.title}=${x.getAttribute("aria-label")}`), el.querySelector(".vz-menu").hidden].join();
+    const watcher = new el.ownerDocument.defaultView.MutationObserver(() => {});
+    watcher.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title", "aria-label"] });
+    for (let i = 0; i < 5; i += 1) panel.hass = window.__hass(window.__server.language);
+    const changes = watcher.takeRecords().length;
+    watcher.disconnect();
+    const out = [all()];
+    panel.hass = window.__hass("en"); out.push(all());
+    panel.hass = window.__hass("de"); out.push(all());
+    panel.hass = { ...window.__hass("de"), dockedSidebar: "always_hidden" }; out.push(el.querySelector(".vz-menu").hidden);
+    panel.hass = { ...window.__hass("de"), dockedSidebar: "always_hidden", kioskMode: true }; out.push(el.querySelector(".vz-menu").hidden);
+    panel.hass = window.__hass("de"); out.push(all());
+    return { changes, out };
+  });
+  const [de, en, back, always, kiosk, last] = head.out;
+  check(`${where}: Kopf wird nicht bei jeder Änderung neu beschriftet`, head.changes === 0, String(head.changes));
+  check(`${where}: Kopf folgt der Sprache und der Seitenleiste`, de.startsWith("V-ZUG,Fertig") && en.startsWith("V-ZUG,Done") && en.includes("Add an appliance=Add an appliance") && de === back && de === last && !always && kiosk, JSON.stringify(head.out));
   if (mobile) {
     await p.frame.locator(".vz-menu").tap();
     check("Handy: Menüknopf öffnet die Seitenleiste", (await p.page.evaluate("window.__menu")) === 1);
