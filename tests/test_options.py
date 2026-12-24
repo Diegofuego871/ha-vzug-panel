@@ -196,6 +196,33 @@ async def test_optidos(hass: HomeAssistant, api: str) -> None:
     assert device.writes == [("setdetergentAneutral", "No detergent")] and value(hass, "select.waschmaschine_optidos_a") == "No detergent"
 
 
+HUGE = "1" + "0" * 400
+
+
+@pytest.mark.parametrize("limit", [HUGE, f"-{HUGE}", "1e999", '"nan"', '"inf"'])
+async def test_impossible_limits_do_not_hide_the_others(hass: HomeAssistant, limit: str) -> None:
+    device = Appliance(hass, "Tumbler", "AdoraDry V4000")
+    device.options, real = options(), device.respond
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        if request.url.params["command"] == "getCommand" and request.url.params["value"] == "Brightness":
+            return httpx2.Response(200, text=f'{{"type":"range","description":"Helligkeit","value":"3","minMax":[1,{limit}]}}')
+        return real(request)
+
+    device.respond = respond  # type: ignore[method-assign]
+    await start(device)
+    assert value(hass, "switch.tumbler_kindersicherung") == "off" and value(hass, "number.tumbler_helligkeit") is None
+
+
+@pytest.mark.parametrize("limit", [HUGE, "1e999", '"nan"'])
+async def test_impossible_dosage_does_not_hide_the_others(hass: HomeAssistant, limit: str) -> None:
+    device = Appliance(hass)
+    device.api, device.options = "1.12.0", options()
+    device.answers["hh getUserSettings"] = httpx2.Response(200, text=f'{{"value":{{"set":60,"min":20,"max":{limit}}}}}')
+    await start(device)
+    assert value(hass, "switch.waschmaschine_kindersicherung") == "off" and value(hass, "number.waschmaschine_optidos_a_ml") is None
+
+
 # ----- Programme -----
 
 
@@ -257,11 +284,13 @@ async def test_impossible_start(hass: HomeAssistant, dish: Appliance, caplog: py
     assert "OverflowError" not in caplog.text
 
 
-async def test_impossible_delay(hass: HomeAssistant, dish: Appliance, caplog: pytest.LogCaptureFixture) -> None:
+@pytest.mark.parametrize(("most", "hours"), [("NaN", 24), ("1e999", 24), (HUGE, 24), (f"-{HUGE}", 24), ('"7200"', 24), ("null", 24), ("true", 1), ("0", 1), ("-5", 1), ("7200", 2), ("9000.0", 2.5)])
+async def test_impossible_delay(hass: HomeAssistant, dish: Appliance, caplog: pytest.LogCaptureFixture, most: str, hours: float) -> None:
     """"NaN" ist kein JSON, Python liest es trotzdem. Home Assistant schrieb den Zustand damit endlos neu."""
-    dish.answers["hh getProgram"] = httpx2.Response(200, text='[{"id":50,"status":"selected","starttime":{"act":NaN,"max":NaN}}]')
+    dish.answers["hh getProgram"] = httpx2.Response(200, text=f'[{{"id":50,"status":"selected","starttime":{{"act":NaN,"max":{most}}}}}]')
     await dish.poll()
-    assert hass.states.get("number.spuler_start_delay").attributes["max"] == 24 and "endless loop" not in caplog.text
+    assert hass.states.get("number.spuler_start_delay").attributes["max"] == hours
+    assert "endless loop" not in caplog.text and "OverflowError" not in caplog.text
 
 
 @pytest.mark.parametrize("running", ["scheduled", "by hand"])
@@ -351,7 +380,7 @@ async def test_new_software_without_a_device(hass: HomeAssistant, dryer: Applian
     assert dryer.appliance.updates.last_update_success and dryer.appliance.updates.data.installed == "2.0.0"
 
 
-@pytest.mark.parametrize(("download", "percentage"), [('"50%"', None), ("[1]", None), ("1e999", None), ('"55"', 27), ("55.5", 27), ("null", 0)])
+@pytest.mark.parametrize(("download", "percentage"), [('"50%"', None), ("[1]", None), ("1e999", None), ('"55"', 27), ("55.5", 27), ("null", 0), ("200", 100), ("202", None), ("-10", None), ("1e30", None), (HUGE, None), (f'"{HUGE}"', None)])
 async def test_unusable_progress(hass: HomeAssistant, download: str, percentage: int | None) -> None:
     device = Appliance(hass, "Tumbler", "AdoraDry V4000")
     device.api = "1.8.0"

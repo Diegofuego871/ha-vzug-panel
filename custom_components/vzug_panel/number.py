@@ -7,6 +7,7 @@ from homeassistant.const import UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .api import finite
 from .coordinator import Appliance, VZugConfigEntry
 from .entity import OptionEntity, VZugEntity, async_add_options, async_add_when
 
@@ -59,7 +60,7 @@ class StartDelay(VZugEntity[Appliance], NumberEntity):
     def native_max_value(self) -> float:
         limits = (self.appliance.data.selected or {}).get("starttime")
         most = limits.get("max") if isinstance(limits, dict) else None
-        return max(most / 3600, 1) if isinstance(most, int | float) else 24
+        return max(most / 3600, 1) if finite(most) else 24
 
     @property
     def native_value(self) -> float:

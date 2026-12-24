@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 import json
+import math
 import re
 import time
 from typing import Any
@@ -101,6 +102,22 @@ def readable(command: str) -> str:
     """"ecomXstatXtotal" ergibt "Ecom stat total": für Befehle ohne Beschreibung."""
     name = " ".join(word for word in re.split(r"(?<=[a-z0-9])X(?=[A-Za-z0-9])|_+", command) if word) or command
     return name.capitalize() if name.isupper() else name[0].upper() + name[1:]
+
+
+def finite(value: Any) -> bool:
+    try:
+        return isinstance(value, int | float) and math.isfinite(value)
+    except OverflowError:  # eine ganze Zahl, die keine Kommazahl mehr fasst
+        return False
+
+
+def _limits(raw: Any) -> tuple[float, float] | None:
+    """Kleinster und grösster Wert eines Reglers; None, wenn einer fehlt oder keine brauchbare Zahl ist."""
+    try:
+        low, high = sorted(float(item) for item in raw)
+    except TypeError, ValueError, OverflowError:
+        return None
+    return (low, high) if finite(low) and finite(high) else None
 
 
 def compact(value: Any) -> str:
@@ -289,7 +306,7 @@ class Client:
         """Zählerstände. Nur Nullen heissen "gerade keine Daten" und ergeben ein leeres Ergebnis."""
         # Ohne diese Anfrage davor kommen von manchen Geräten Nullen
         mode = (await self.optional("hh", "getZHMode", attempts=1)).get("value")
-        self.zh_mode = mode if mode in (0, 1, 2) else self.zh_mode
+        self.zh_mode = mode if isinstance(mode, int) and mode in (0, 1, 2) else self.zh_mode
         data = {key: part for key, part in (await self.optional("hh", "getEcoInfo")).items() if isinstance(part, dict)}
         return data if any(data.get(key, {}).get("total") for key in ("water", "energy")) else {}
 
@@ -376,10 +393,9 @@ class Client:
             except TypeError:
                 return None
         elif kind == "range":
-            try:
-                option.low, option.high = sorted(float(item) for item in raw["minMax"])
-            except KeyError, TypeError, ValueError:
+            if (limits := _limits(raw.get("minMax"))) is None:
                 return None
+            option.low, option.high = limits
         return option
 
     async def _setting(self, name: str) -> dict[str, Any]:
@@ -400,12 +416,8 @@ class Client:
                 amount, limits = raw.get("value"), raw.get("minMax")
             if product is not None:
                 found[f"optidos-{detergent}"] = Option(f"optidos-{detergent}", detergent, "selection", f"OptiDos {tray}", str(product), options=list(OPTIDOS.values()))
-            try:
-                low, high = sorted(float(item) for item in limits or [])
-            except TypeError, ValueError:
-                continue
-            if amount is not None:
-                found[f"optidos-{dosage}"] = Option(f"optidos-{dosage}", dosage, "range", f"OptiDos {tray} ml", str(amount), low=low, high=high)
+            if amount is not None and (span := _limits(limits)):
+                found[f"optidos-{dosage}"] = Option(f"optidos-{dosage}", dosage, "range", f"OptiDos {tray} ml", str(amount), low=span[0], high=span[1])
         return found
 
     async def write(self, option: Option, value: str) -> str | None:

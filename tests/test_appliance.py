@@ -298,3 +298,12 @@ async def test_short_wait_only_for_the_first_contact(hass: HomeAssistant) -> Non
     hass.set_state(CoreState.not_running)
     await device.setup()
     assert device.entry.state is ConfigEntryState.LOADED and waits[0] == 3 and set(waits[1:]) == {10}
+
+
+@pytest.mark.parametrize(("mode", "state"), [("0", "off"), ("1", "display"), ("2", "operate"), ("false", "off"), ("true", "display"), ("1.0", "unknown"), ("3", "unknown"), ('"1"', "unknown")])
+async def test_mode_of_vzug_home(hass: HomeAssistant, mode: str, state: str) -> None:
+    device = Appliance(hass)
+    device.answers["hh getZHMode"] = httpx2.Response(200, text=f'{{"value":{mode}}}')
+    await device.setup()
+    found = hass.states.get("sensor.waschmaschine_v_zug_home")
+    assert found and found.state == state
