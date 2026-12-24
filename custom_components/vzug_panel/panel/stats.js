@@ -21,7 +21,18 @@ const svg = (tag, props = {}, ...children) => {
 const clock = (minutes) => `${Math.floor(Math.round(minutes) / 60)}:${String(Math.round(minutes) % 60).padStart(2, "0")}`;
 
 // Die Uhr an der Wand als UTC: so bleibt ein Tag auch bei der Zeitumstellung ein Tag, und die Zeitzone des Profils gilt überall
-const wallOf = (timeZone) => (time) => Date.parse(`${new Date(time).toLocaleString("sv", { timeZone }).replace(" ", "T")}Z`);
+const wallOf = (timeZone) => {
+  let format = null;
+  return (time) => {
+    if (Number.isNaN(time)) return NaN;
+    // Nur für einen Durchgang behalten: die Zeitzone des Geräts kann wechseln
+    if (!format) {
+      format = new Intl.DateTimeFormat("sv", { timeZone, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+      queueMicrotask(() => { format = null; });
+    }
+    return Date.parse(`${format.format(time).replace(" ", "T")}Z`);
+  };
+};
 
 // Abschnitte eines Zeitraums, der letzte enthält jetzt
 export function binsOf(period, now, tag, hour12) {

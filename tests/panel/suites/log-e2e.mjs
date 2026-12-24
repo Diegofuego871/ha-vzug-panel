@@ -67,6 +67,67 @@ for (const mobile of devices) {
   const errors = p.errors.filter(Boolean);
   check(`${where}: keine Fehler in der Konsole`, !errors.length, errors.join("; "));
   await p.ctx.close();
+
+  // Langes Protokoll: ein Lauf je Stunde. Uhrzeiten und Zeitraum folgen der Zeitzone des Geräts und dem Profil, auch bei offenem Fenster
+  const q = await open(browser, { mobile });
+  const cdp = await q.ctx.newCDPSession(q.page);
+  const zone = (timezoneId) => cdp.send("Emulation.setTimezoneOverride", { timezoneId });
+  await zone("Europe/Zurich");
+  await q.page.evaluate(() => {
+    const s = window.__server;
+    s.log.d1 = Array.from({ length: 800 }, (_, i) => ({ id: String(i), start: null, finished: new Date(Date.now() - (800 - i) * 36e5).toISOString(), emptied: null, program: "Sprint 20", energy: null, water: null, result: "done" }));
+    // Wie oft ein Formatierer entsteht: jeder kostet rund 0.1 ms
+    const win = document.getElementById("panel-frame").contentWindow;
+    window.__formats = 0;
+    win.Intl.DateTimeFormat = new Proxy(win.Intl.DateTimeFormat, { construct: (...call) => { window.__formats += 1; return Reflect.construct(...call); } });
+    for (const name of ["toLocaleString", "toLocaleDateString", "toLocaleTimeString"]) {
+      const real = win.Date.prototype[name];
+      win.Date.prototype[name] = function (...values) { window.__formats += 1; return real.apply(this, values); };
+    }
+  });
+  const list = q.frame.locator(".vz-dlg").first();
+  const chart = q.frame.locator(".vz-dlg").nth(1);
+  // Erwartet, ohne den Code des Panels gerechnet: jüngster Lauf und Zahl der Läufe in 30 Tagen
+  const wanted = (timeZone, hour12) => q.page.evaluate(([timeZone, hour12]) => {
+    const DAY = 864e5;
+    const wall = (time) => Date.parse(`${new Date(time).toLocaleString("sv", { timeZone }).replace(" ", "T")}Z`);
+    const all = window.__server.log.d1;
+    const from = (Math.floor(wall(Date.now()) / DAY) - 29) * DAY;
+    const last = new Date(all.at(-1).finished);
+    return [`${last.toLocaleDateString("de", { day: "numeric", month: "short", timeZone })}, ${last.toLocaleTimeString("de", { hour: "2-digit", minute: "2-digit", hour12, timeZone })}`, all.filter((e) => wall(Date.parse(e.finished)) >= from).length].join("|");
+  }, [timeZone, hour12]);
+  const got = async () => [await list.locator("tbody .vz-c-finished").first().textContent(), await list.locator('[data-metric="runs"] b').textContent()].join("|");
+  // Ein weiterer Lauf: das offene Protokoll liest neu
+  const again = async () => {
+    await q.page.evaluate(() => { const s = window.__server; const now = new Date().toISOString(); s.log.d1.push({ ...s.log.d1[0], id: now, finished: now }); s.devices[0].finished = now; window.__publish(); });
+    await q.page.waitForTimeout(150);
+  };
+  const same = async (name, timeZone, hour12) => { const [a, b] = [await got(), await wanted(timeZone, hour12)]; check(`${where}: ${name}`, a === b, `${a} statt ${b}`); };
+  await q.frame.locator(".vz-tile").first().locator('[title="Protokoll"]').click();
+  await list.locator("tbody tr").first().waitFor();
+  const formats = await q.page.evaluate(() => window.__formats);
+  check(`${where}: Formatierer entstehen nicht je Lauf`, formats < 300, String(formats));
+  await same("Protokoll in der Zeitzone des Geräts", "Europe/Zurich");
+  await zone("America/New_York");
+  await again();
+  await same("andere Zeitzone bei offenem Protokoll", "America/New_York");
+  await q.page.evaluate(() => { window.__panel.hass = { ...window.__hass("de"), locale: { language: "de", time_format: "12", time_zone: "server" } }; });
+  await again();
+  await same("anderes Profil bei offenem Protokoll", "Europe/Zurich", true);
+  await q.page.evaluate(() => { window.__panel.hass = window.__hass("de"); });
+  await again();
+  await list.locator('[data-metric="runs"]').click();
+  await chart.locator(".vz-hero").waitFor();
+  await zone("Asia/Tokyo");
+  await chart.locator('[data-tab="7"]').click();
+  await chart.locator('[data-tab="30"]').click();
+  const [counted, right] = [await chart.locator(".vz-hero b").textContent(), (await wanted("Asia/Tokyo")).split("|")[1]];
+  check(`${where}: andere Zeitzone bei offener Statistik`, counted === `${right} Läufe`, `${counted} statt ${right}`);
+  // Von Hand geänderte Datei: ein unlesbarer Zeitpunkt zählt nicht und stört nicht
+  await q.page.evaluate(() => { window.__server.log.d1.unshift({ ...window.__server.log.d1[0], id: "kaputt", finished: "gestern" }); });
+  await again();
+  check(`${where}: unlesbarer Zeitpunkt stört nicht`, (await chart.locator(".vz-hero b").textContent()) === `${(await wanted("Asia/Tokyo")).split("|")[1]} Läufe` && !q.errors.length, q.errors.join("; "));
+  await q.ctx.close();
 }
 await browser.close();
 done();

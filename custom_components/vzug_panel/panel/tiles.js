@@ -18,14 +18,24 @@ export function localContext(hass) {
   };
 }
 
+// Ein Formatierer kostet rund 0.1 ms, beim Protokoll wären es hunderte. Nur für einen Durchgang behalten: die Zeitzone des Geräts kann wechseln
+const FORMATS = new Map();
+const formatted = (date, tag, options) => {
+  if (Number.isNaN(date.getTime())) return String(date);
+  if (!FORMATS.size) queueMicrotask(() => FORMATS.clear());
+  const key = `${tag}${JSON.stringify(options)}`;
+  if (!FORMATS.has(key)) FORMATS.set(key, new Intl.DateTimeFormat(tag, options));
+  return FORMATS.get(key).format(date);
+};
+
 // Mit always steht das Datum auch bei heute
 export function timeText(ctx, value, always = false) {
   const { locale, timeZone } = ctx.format();
   const date = new Date(value);
-  const clock = date.toLocaleTimeString(locale.tag, { hour: "2-digit", minute: "2-digit", hour12: locale.hour12, timeZone });
-  const day = (d) => d.toLocaleDateString("sv", { timeZone });
+  const clock = formatted(date, locale.tag, { hour: "2-digit", minute: "2-digit", hour12: locale.hour12, timeZone });
+  const day = (d) => formatted(d, "sv", { year: "numeric", month: "numeric", day: "numeric", timeZone });
   if (!always && day(date) === day(new Date())) return clock;
-  return `${date.toLocaleDateString(locale.tag, { day: "numeric", month: "short", timeZone })}, ${clock}`;
+  return `${formatted(date, locale.tag, { day: "numeric", month: "short", timeZone })}, ${clock}`;
 }
 
 // Gewähltes Symbol, sonst das der Art; gleich wie in den Meldungen (notifier.py)
