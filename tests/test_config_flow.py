@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx2
 import pytest
-from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER
+from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER, ConfigFlow
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
@@ -111,6 +111,12 @@ async def test_found_by_home_assistant(hass: HomeAssistant) -> None:
     gone.reachable = False
     assert (await dhcp(hass, gone))["reason"] == "cannot_connect"
     assert (await dhcp(hass, device))["reason"] == "already_configured"
+
+
+async def test_confirm_without_the_retired_call(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Home Assistant kennt `_set_confirm_only` nur noch als veralteten Leerlauf und kann es jederzeit entfernen."""
+    monkeypatch.delattr(ConfigFlow, "_set_confirm_only", raising=False)
+    assert (await dhcp(hass, Appliance(hass, add=False)))["step_id"] == "confirm"
 
 
 async def test_password_changed_later(hass: HomeAssistant) -> None:

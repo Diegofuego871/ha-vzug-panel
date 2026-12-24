@@ -142,7 +142,6 @@ class VZugPanelConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return await self._finish()
-        self._set_confirm_only()
         return self.async_show_form(step_id="confirm", description_placeholders=self.context["title_placeholders"])
 
     # ----- Ändern -----
