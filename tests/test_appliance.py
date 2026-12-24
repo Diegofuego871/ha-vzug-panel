@@ -11,6 +11,7 @@ from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+from homeassistant.helpers.json import json_bytes
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
@@ -52,6 +53,20 @@ async def test_cut_off_messages(hass: HomeAssistant) -> None:
     device = Appliance(hass, add=False)
     device.answers["ai getLastPUSHNotifications"] = httpx2.Response(200, text='[{"date":"2026-01-01T10:00:00Z","message":"A"}\n,{"date":"2025-05-21T10:24:55Z","message"]')
     assert [item["message"] for item in await Client(f"http://{device.host}").notifications()] == ["A"]
+
+
+@pytest.mark.parametrize(
+    ("sent", "name"),
+    [("W\\ud800x", "W?x"), ("W\\uD800x", "W?x"), ("W\\udfff", "W?"), ("\\ud83d\\ud83d\\ude00", "?😀"), ("\\ud83d\\ude00", "😀"), ("😀", "😀"), ("W\\\\ud800", "W\\ud800")],
+)
+async def test_half_characters_can_be_stored(hass: HomeAssistant, sent: str, name: str) -> None:
+    """Ein halbes Zeichenpaar im Namen hinderte Home Assistant daran, das ganze Geräteverzeichnis zu speichern. Ganze bleiben, wie sie sind."""
+    device = Appliance(hass)
+    device.answers["hh getDeviceInfo"] = httpx2.Response(200, text=f'{{"name":"{sent}","description":"M","type":"WA"}}')
+    device.answers["ai getLastPUSHNotifications"] = httpx2.Response(200, text=f'[{{"date":"2026-01-01T10:00:00Z","message":"{sent}"}},{{"date":"2025')
+    await device.setup()
+    found = dr.async_get(hass).async_get(device.id).name, device.appliance.data.note
+    assert found == (name, name) and json_bytes(found)
 
 
 async def test_older_appliance_without_device_info(hass: HomeAssistant) -> None:

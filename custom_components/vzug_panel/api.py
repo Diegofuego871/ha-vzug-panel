@@ -52,6 +52,7 @@ class NotSupported(Refused):
 
 
 type Version = tuple[int, ...]
+SURROGATE = re.compile(r"\\ud[89a-f]", re.IGNORECASE)
 
 
 @dataclass(slots=True)
@@ -117,15 +118,23 @@ def parse_url(host: str) -> URL | None:
     return url.origin()
 
 
+def _parse(text: str) -> Any:
+    data = json.loads(text)
+    if SURROGATE.search(text):
+        # Ein halbes Zeichenpaar kann Home Assistant nicht speichern; ganze bleiben, wie sie sind
+        return json.loads(json.dumps(data, ensure_ascii=False).encode("utf-8", "replace"))
+    return data
+
+
 def _loads(text: str) -> Any:
     try:
-        return json.loads(text)
+        return _parse(text)
     except ValueError:
         # Manche Geräte schneiden eine lange Meldungsliste mitten im letzten Eintrag ab: die vollständigen behalten
         end = text.rfind("}")
         if not text.lstrip().startswith("[") or end < 0:
             raise
-        return json.loads(f"{text[: end + 1]}]")
+        return _parse(f"{text[: end + 1]}]")
 
 
 class Client:
