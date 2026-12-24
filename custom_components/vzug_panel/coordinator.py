@@ -37,7 +37,8 @@ UPDATE_IDLE, UPDATE_RUNNING, UPDATE_SETTLE = timedelta(hours=6), timedelta(secon
 UPDATE_WINDOW = timedelta(minutes=30)
 # Die Restzeit kommt in ganzen Minuten: kleinere Sprünge des Endes sind Rundung
 END_TOLERANCE = timedelta(minutes=2)
-DURATION = re.compile(r"(\d+)h(\d+)", re.IGNORECASE)
+# Mehr als drei Stellen sprengen jede Zeitrechnung
+DURATION = re.compile(r"(\d{1,3})h(\d{1,3})(?!\d)", re.IGNORECASE)
 
 
 def _version(value: Any) -> tuple[int, ...] | None:

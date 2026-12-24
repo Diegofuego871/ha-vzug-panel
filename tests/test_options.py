@@ -246,6 +246,14 @@ async def test_unusable_program_ids_do_not_hide_the_others(hass: HomeAssistant, 
     assert device.appliance.options.last_update_success and device.appliance.programs == names
 
 
+@pytest.mark.parametrize("seconds", ["1e300", "1e999", "1" + "0" * 400])
+async def test_impossible_start(hass: HomeAssistant, dish: Appliance, caplog: pytest.LogCaptureFixture, seconds: str) -> None:
+    dish.answers["hh getProgram"] = httpx2.Response(200, text=f'[{{"id":50,"status":"timed","starttime":{{"act":{seconds}}}}}]')
+    await dish.poll()
+    assert value(hass, "sensor.spuler_programme_state") == "timed" and value(hass, "sensor.spuler_programme_start") == "unknown"
+    assert "OverflowError" not in caplog.text
+
+
 async def test_impossible_delay(hass: HomeAssistant, dish: Appliance, caplog: pytest.LogCaptureFixture) -> None:
     """"NaN" ist kein JSON, Python liest es trotzdem. Home Assistant schrieb den Zustand damit endlos neu."""
     dish.answers["hh getProgram"] = httpx2.Response(200, text='[{"id":50,"status":"selected","starttime":{"act":NaN,"max":NaN}}]')
@@ -279,6 +287,16 @@ async def test_update(hass: HomeAssistant, dryer: Appliance) -> None:
     await dryer.appliance.updates.async_refresh()
     await hass.async_block_till_done()
     assert value(hass, "update.tumbler_software") == "off" and dr.async_get(hass).async_get(dryer.id).sw_version == "1.3.0"
+
+
+@pytest.mark.parametrize(("download", "percentage"), [('"50%"', None), ("[1]", None), ("1e999", None), ('"55"', 27), ("55.5", 27), ("null", 0)])
+async def test_unusable_progress(hass: HomeAssistant, download: str, percentage: int | None) -> None:
+    device = Appliance(hass, "Tumbler", "AdoraDry V4000")
+    device.api = "1.8.0"
+    device.answers["ai getUpdateStatus"] = httpx2.Response(200, text=f'{{"status":"updating","components":[{{"name":"HHG","running":true,"progress":{{"download":{download}}}}}]}}')
+    await start(device)
+    state = hass.states.get("update.tumbler_software")
+    assert state.attributes["in_progress"] and state.attributes["update_percentage"] == percentage
 
 
 async def test_old_appliance_has_no_update(hass: HomeAssistant) -> None:

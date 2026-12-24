@@ -55,7 +55,10 @@ class FirmwareUpdate(VZugEntity[Updates], UpdateEntity):
         progress = (self._running() or {}).get("progress")
         if not isinstance(progress, dict):
             return None
-        return int(progress.get("download") or 0) // 2 + int(progress.get("installation") or 0) // 2
+        try:
+            return int(progress.get("download") or 0) // 2 + int(progress.get("installation") or 0) // 2
+        except TypeError, ValueError, OverflowError:
+            return None
 
     @action
     async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:

@@ -94,7 +94,7 @@ async def test_older_appliance_without_device_info(hass: HomeAssistant) -> None:
 
 
 def test_remaining() -> None:
-    times = {"1h23": timedelta(minutes=83), "0h05": timedelta(minutes=5), "0h00": None, "": None, "12:30": None}
+    times = {"1h23": timedelta(minutes=83), "0h05": timedelta(minutes=5), "100h00": timedelta(hours=100), "0h00": None, "": None, "12:30": None, "99999999h00": None, f"{'9' * 5000}h00": None, "1h9999": None}
     assert {end: remaining({"ProgramEnd": {"End": end}}) for end in times} == times
     assert remaining({}) is None and remaining({"ProgramEnd": None}) is None
 
@@ -179,6 +179,15 @@ async def test_sensors(hass: HomeAssistant, freezer) -> None:
     device.reachable = False
     await device.poll(3)
     assert hass.states.get("sensor.waschmaschine_status").state == "unavailable"
+
+
+@pytest.mark.parametrize("total", ["1e999", "1" + "0" * 400, "Infinity", "NaN"])
+async def test_impossible_counter(hass: HomeAssistant, total: str) -> None:
+    device = Appliance(hass)
+    device.answers["hh getEcoInfo"] = httpx2.Response(200, text=f'{{"energy":{{"total":{total},"program":0.4}},"water":{{"total":5}}}}')
+    await device.setup()
+    states = [hass.states.get(f"sensor.waschmaschine_{key}").state for key in ("energy", "energy_last_programme", "water")]
+    assert states == ["unknown", "0.4", "5"]
 
 
 async def test_panel_without_reachable_appliance(hass: HomeAssistant) -> None:

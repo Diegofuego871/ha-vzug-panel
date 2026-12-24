@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+import math
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
@@ -35,10 +36,17 @@ class Description(SensorEntityDescription):
     """Stimmt auch noch, wenn das Gerät ausgeschaltet ist"""
 
 
+def _finite(value: Any) -> bool:
+    try:
+        return isinstance(value, int | float) and math.isfinite(value)
+    except OverflowError:  # eine ganze Zahl, die keine Kommazahl mehr fasst
+        return False
+
+
 def _usage(key: str, part: str, item: str) -> Description:
     def read(cycle: dict[str, Any], readings: Readings) -> float | None:
         value = (readings.eco.get(part) or {}).get(item)
-        return value if isinstance(value, int | float) else None
+        return value if _finite(value) else None
 
     energy = part == "energy"
     return Description(
@@ -56,7 +64,10 @@ def _start(cycle: dict[str, Any], readings: Readings) -> datetime | None:
     """Beginn eines vorgewählten Programms; das Gerät meldet Sekunden ab der Abfrage."""
     delay = (readings.selected or {}).get("starttime")
     seconds = (delay.get("act") or delay.get("set")) if isinstance(delay, dict) else None
-    return (readings.read_at + timedelta(seconds=seconds)).replace(second=0, microsecond=0) if readings.read_at and isinstance(seconds, int | float) and seconds > 0 else None
+    try:
+        return (readings.read_at + timedelta(seconds=seconds)).replace(second=0, microsecond=0) if readings.read_at and _finite(seconds) and seconds > 0 else None
+    except OverflowError:
+        return None
 
 
 def _level(key: str, item: str) -> Description:
