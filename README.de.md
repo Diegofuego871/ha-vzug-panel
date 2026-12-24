@@ -50,7 +50,7 @@ Zuerst eine Meldung. Nach 15 Minuten eine Glocke in der Küche. Dann nochmals, b
 
 ## Passt in die Hosentasche
 
-Was läuft, was wann passiert und was das alles an Strom braucht. Schauen dürfen alle zuhause, ändern nur Administratoren.
+Was läuft, was wann passiert und was das alles an Strom braucht. Schauen dürfen alle zuhause, im Panel ändern nur Administratoren.
 
 <p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/phones-de.png" alt="Drei Telefone: Kacheln der Geräte, Ablauf einer Routine mit Uhrzeiten und der Strom eines Jahres" width="100%" loading="lazy"></p>
 
@@ -66,8 +66,9 @@ Was läuft, was wann passiert und was das alles an Strom braucht. Schauen dürfe
 
 | Gerät | Geprüft |
 |---|---|
-| Waschmaschine: AdoraWash, ältere Adora | ✅ am echten Gerät |
-| Tumbler: AdoraDry, ältere Adora | ✅ am echten Gerät |
+| Waschmaschine: AdoraWash | ✅ am echten Gerät |
+| Tumbler: AdoraDry | ✅ am echten Gerät |
+| Ältere Adora: SLQ, TSLQ | 🧪 mit Aufzeichnung |
 | Geschirrspüler: AdoraDish | 🧪 mit Aufzeichnung |
 | Backofen und Steamer: Combair, CombairSteamer, CombiSteamer | 🧪 mit Aufzeichnung |
 | Kochfeld, Kühlschrank, Weinkühler | 🤞 noch nicht, nur Status und Einstellungen |

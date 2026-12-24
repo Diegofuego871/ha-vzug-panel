@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       # Das Image direkt mit festem Digest (Review 2026-12-14, DOCS-14): die Action hacs/action startet sonst immer `ghcr.io/hacs/action:main`,
       # ihr fester Commit friert nichts ein. Die Eingaben einer Docker-Action kommen als INPUT_* (wie in ihrer action.yml mit den Standardwerten).
@@ -43,6 +45,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       # Wie home-assistant/actions/hassfest (Commit cd6f363), aber mit festem Digest statt `ghcr.io/home-assistant/hassfest` ohne Tag
       # (Review 2026-12-14, DOCS-14). Der Problem-Matcher ist dieselbe Datei wie in der Action (Fehler als Anmerkung am Lauf).

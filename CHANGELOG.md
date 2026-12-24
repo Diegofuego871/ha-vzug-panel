@@ -2,6 +2,34 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.13.1] - 2026-12-24
+
+### Changed
+
+- If an appliance does not accept a start delay or the start command, "Send to appliance" and "Start programme" say so. Until now both got lost without a word.
+- "Test the flow" says that it also leaves out reminders.
+- Less load: absent appliances are not asked for their settings, open panels only receive what is new, and pages without a dashboard card load two files instead of seven.
+
+### Fixed
+
+- "Remind me later" in a message sent by a routine had no effect. Now it reminds the phone it was pressed on.
+- An appliance switched off during crease protection stayed on "Crease protection" for days. Now it counts as unloaded after 12 hours, like any other.
+- The message "finished" of a routine stayed on the phone when the next programme started.
+- Switching several routines on or off in quick succession failed with "changed elsewhere".
+- A setting changed while the settings were being read jumped back for a while.
+- When the address of an appliance changed, "https" and an own port were lost.
+- "Send to appliance" could fail with "No programme is selected", although one was.
+- After an outage the list of devices kept showing the old software version.
+- The start of a preselected programme no longer jumps between two minutes.
+- A media player that was only switched on to read its volume stays on no longer if the tone is cancelled.
+- If the last two appliances were disabled at the same time, the empty panel stayed in the sidebar.
+- Statistics: the first time under "1 day" was cut off on phones at some hours.
+
+### Security
+
+- Unusable, huge or endless answers of a defective or foreign appliance no longer disturb the setup, the storage or the other appliances. An invalid address is reported in the dialog.
+- IPv6 addresses in error texts are blacked out in the log.
+
 ## [0.13.0] - 2026-12-24
 
 ### Added
@@ -251,6 +279,19 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
+[0.13.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.13.1
+[0.13.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.13.0
+[0.12.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.3
+[0.12.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.2
+[0.12.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.1
+[0.12.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.0
+[0.11.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.11.0
+[0.10.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.10.1
+[0.10.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.10.0
+[0.9.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.9.0
+[0.8.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.8.0
+[0.7.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.7.0
+[0.6.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.6.0
+[0.4.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.0
-[0.1.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.1.0

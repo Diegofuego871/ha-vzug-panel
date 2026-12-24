@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](MANUAL.de.md) · [Back to the README](../README.md)
 
-Everything the README keeps short. As of version 0.13.0.
+Everything the README keeps short. As of version 0.13.1.
 
 ## Supported appliances
 
@@ -133,8 +133,10 @@ The button "Start programme" is disabled by default, because it starts the appli
 
 - Every user sees the panel. Without administrator rights it only shows the tiles, the log and the statistics, read-only. Only administrators may change, test or trigger anything; the server checks this and does not even send recipients and routines to others.
 - The dashboard card only reads the sensor "Dashboard card". Like any state, every signed-in user can read it. It holds what the tile shows, no recipients and no address.
+- The entities of an appliance follow the rights of Home Assistant. By default every user may operate them, also child lock, stopping a programme and software updates.
 - You enter user name and password of an appliance in the dialog of Home Assistant. They are only in its configuration, never in the panel or the log.
 - Only the source code of the panel is reachable without login, because browsers load modules without a token. It contains no user data.
 - The media player fetches tones through a signed address that expires shortly after the tone ends. If the player refuses it, or a tone is started from the media browser, Home Assistant signs the address itself, usually for a day.
 - A button in a push message only works if it comes from the phone of a recipient.
 - V-ZUG Panel addresses discovered appliances over unencrypted HTTP. Do not expose them to the internet and set a password on the appliance if it offers one.
+- With "https://" in the address the connection is encrypted, but the certificate is not checked, because the appliances issue it themselves. This does not protect against someone in your home network who pretends to be the appliance.

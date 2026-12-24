@@ -58,7 +58,7 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 | Knöpfe in Pushmeldungen | nur vom Telefon eines Empfängers (`event.context.user_id`) |
 | Aktionen in Routinen | feste Liste `ACTIONS` in `settings.py`, ohne Schlösser, Alarm und freie Dienste |
 | Zugangsdaten der Geräte | nur im Konfigurationseintrag von Home Assistant (dort im Klartext, wie bei jeder Integration), nur für die Verbindung zum Gerät. Nie im Panel, in Zuständen, Fehlern oder im Log |
-| Gerät ↔ Home Assistant | HTTP mit Digest-Anmeldung, falls gesetzt; unverschlüsselt, Schutz bietet nur das Heimnetz. Weiterleitungen werden nicht befolgt |
+| Gerät ↔ Home Assistant | HTTP mit Digest-Anmeldung, falls gesetzt; unverschlüsselt, Schutz bietet nur das Heimnetz; bei https ohne Prüfung des Zertifikats. Weiterleitungen werden nicht befolgt, eine Antwort hat höchstens 1 MB und dauert höchstens 30 s |
 
 Regeln:
 

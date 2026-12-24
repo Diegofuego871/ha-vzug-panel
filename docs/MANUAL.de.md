@@ -2,7 +2,7 @@
 
 [English](MANUAL.md) · **Deutsch** · [Zurück zum README](../README.de.md)
 
-Alles, was das README kurz hält. Stand Version 0.13.0.
+Alles, was das README kurz hält. Stand Version 0.13.1.
 
 ## Unterstützte Geräte
 
@@ -133,8 +133,10 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 
 - Das Panel sieht jeder Benutzer. Ohne Administratorrechte zeigt es nur die Kacheln, das Protokoll und die Statistik, rein lesend. Ändern, testen und auslösen dürfen nur Administratoren; das prüft der Server, und Empfänger und Routinen schickt er anderen gar nicht.
 - Die Dashboard-Karte liest nur den Sensor "Dashboard-Karte". Wie jeden Zustand kann ihn jeder angemeldete Benutzer lesen. Er enthält, was die Kachel zeigt, keine Empfänger und keine Adresse.
+- Für die Entitäten eines Geräts gelten die Rechte von Home Assistant. In der Regel darf sie jeder Benutzer bedienen, auch Kindersicherung, Programmstopp und Software-Aktualisierung.
 - Benutzername und Passwort eines Geräts gibst du im Dialog von Home Assistant ein. Sie stehen nur in dessen Konfiguration, nie im Panel oder im Log.
 - Ohne Anmeldung erreichbar ist nur der Quelltext des Panels, weil Browser Module ohne Token laden. Er enthält keine Daten des Nutzers.
 - Töne holt der Medienplayer über eine signierte Adresse, die kurz nach dem Ende des Tons abläuft. Lehnt er sie ab oder startest du einen Ton aus der Mediathek, signiert Home Assistant die Adresse selbst, in der Regel für einen Tag.
 - Ein Knopf in einer Pushmeldung wirkt nur, wenn er vom Telefon eines Empfängers kommt.
 - V-ZUG Panel spricht gefundene Geräte unverschlüsselt über HTTP an. Sie gehören nicht ins Internet. Bietet das Gerät ein Passwort an, sollte es gesetzt sein.
+- Mit "https://" in der Adresse ist die Verbindung verschlüsselt, das Zertifikat wird aber nicht geprüft, weil die Geräte es selbst ausstellen. Gegen jemanden im Heimnetz, der sich als das Gerät ausgibt, schützt das nicht.

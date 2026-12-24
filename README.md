@@ -50,7 +50,7 @@ First a message. After 15 minutes a bell in the kitchen. Then again, up to three
 
 ## Fits in your pocket
 
-What is running, what happens when, and what it all costs in electricity. Everyone at home may look, only administrators may change things.
+What is running, what happens when, and what it all costs in electricity. Everyone at home may look, but in the panel only administrators may change things.
 
 <p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/phones-en.png" alt="Three phones: tiles of the appliances, the sequence of a routine with times and the electricity of a year" width="100%" loading="lazy"></p>
 
@@ -66,8 +66,9 @@ What is running, what happens when, and what it all costs in electricity. Everyo
 
 | Appliance | Tested |
 |---|---|
-| Washing machine: AdoraWash, older Adora | ✅ on a real appliance |
-| Dryer: AdoraDry, older Adora | ✅ on a real appliance |
+| Washing machine: AdoraWash | ✅ on a real appliance |
+| Dryer: AdoraDry | ✅ on a real appliance |
+| Older Adora: SLQ, TSLQ | 🧪 with a recording |
 | Dishwasher: AdoraDish | 🧪 with a recording |
 | Oven and steamer: Combair, CombairSteamer, CombiSteamer | 🧪 with a recording |
 | Hob, refrigerator, wine cabinet | 🤞 not yet, status and settings only |

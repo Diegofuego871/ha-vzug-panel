@@ -2,6 +2,34 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.13.1] - 2026-12-24
+
+### Geändert
+
+- Nimmt ein Gerät keinen Startaufschub oder Startbefehl an, sagen das "An Gerät senden" und "Programm starten". Bisher ging beides wortlos verloren.
+- "Ablauf testen" sagt, dass auch "Erinnern" ausgelassen wird.
+- Weniger Last: Abwesende Geräte werden nicht nach ihren Einstellungen gefragt, offene Panels bekommen nur noch Neues, und Seiten ohne Dashboard-Karte laden zwei statt sieben Dateien.
+
+### Behoben
+
+- "Später erinnern" in der Meldung einer Routine blieb ohne Wirkung. Jetzt erinnert es das Telefon, auf dem es gedrückt wurde.
+- Ein im Knitterschutz ausgeschaltetes Gerät blieb tagelang auf "Knitterschutz". Jetzt gilt es wie jedes andere nach 12 Stunden als ausgeräumt.
+- Die Meldung "Fertig" einer Routine blieb auf dem Telefon stehen, wenn das nächste Programm begann.
+- Mehrere Routinen kurz nacheinander ein- oder auszuschalten scheiterte mit "anderswo geändert".
+- Eine Einstellung, die während des Lesens der Einstellungen geändert wurde, sprang vorübergehend zurück.
+- Wechselte die Adresse eines Geräts, gingen "https" und ein eigener Anschluss verloren.
+- "An Gerät senden" konnte mit "kein Programm gewählt" scheitern, obwohl eines gewählt war.
+- Nach einem Ausfall zeigte die Geräteliste weiter die alte Software-Version.
+- Der Beginn eines vorgewählten Programms springt nicht mehr zwischen zwei Minuten.
+- Ein Medienplayer, der nur zum Lesen der Lautstärke eingeschaltet wurde, bleibt nicht mehr an, wenn der Ton abgebrochen wird.
+- Wurden die letzten zwei Geräte gleichzeitig deaktiviert, blieb das leere Panel in der Seitenleiste.
+- Statistik: Die erste Uhrzeit unter "1 Tag" war am Telefon zu gewissen Stunden abgeschnitten.
+
+### Sicherheit
+
+- Unbrauchbare, riesige oder endlose Antworten eines defekten oder fremden Geräts stören weder die Einrichtung noch das Speichern noch die anderen Geräte. Eine ungültige Adresse meldet der Dialog.
+- IPv6-Adressen in Fehlertexten sind im Log geschwärzt.
+
 ## [0.13.0] - 2026-12-24
 
 ### Neu
@@ -251,6 +279,19 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[0.13.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.13.1
+[0.13.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.13.0
+[0.12.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.3
+[0.12.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.2
+[0.12.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.1
+[0.12.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.0
+[0.11.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.11.0
+[0.10.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.10.1
+[0.10.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.10.0
+[0.9.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.9.0
+[0.8.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.8.0
+[0.7.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.7.0
+[0.6.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.6.0
+[0.4.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.2.0
-[0.1.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.1.0
