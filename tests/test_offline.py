@@ -90,6 +90,22 @@ async def test_restart_without_the_appliance(hass: HomeAssistant, washer: Applia
     assert after["contact"].startswith("2026-12-23T08:0") and {k: after[k] for k in ("id", "name", "model", "kind", "last_program")} == {k: before[k] for k in ("id", "name", "model", "kind", "last_program")}
 
 
+@pytest.mark.parametrize("by_hand", [False, True])
+async def test_back_asleep_reads_the_options_once(hass: HomeAssistant, washer: Appliance, freezer, by_hand: bool) -> None:
+    """Lief beim Ausschalten, schläft bei der Rückkehr: beides war ein Grund, die Einstellungen zu lesen, rund 20 Anfragen je Mal."""
+    await washer.run(600)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    washer.off = True
+    await advance(hass, freezer, 600)
+    washer.program, washer.end, washer.off = "standby", None, False
+    washer.options = {"UserXsettings": {"ChildproofXlock": {**LOCK["UserXsettings"]["ChildproofXlock"], "value": "true"}}}
+    washer.calls.clear()
+    if by_hand:
+        await washer.appliance.async_probe()
+    await advance(hass, freezer, 180)
+    assert state(hass, washer, "switch", LOCKED).state == "on" and washer.calls.count("hh getCategories") == 1
+
+
 @pytest.mark.parametrize("answer", ["", "<html>busy</html>", "FC:1B", "12345678901234567"])
 async def test_restart_with_an_unusable_mac(hass: HomeAssistant, washer: Appliance, freezer, answer: str) -> None:
     """Eine einzige unbrauchbare Antwort legte ein zweites Gerät samt neuen Entitäten an, und das blieb."""

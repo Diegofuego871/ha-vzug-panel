@@ -218,8 +218,8 @@ class Appliance(DataUpdateCoordinator[Readings]):
         status = await self.client.status()
         left = remaining(status)
         slept, self._asleep = self._asleep, status.get("Inactive") == "true"
-        if old and slept != self._asleep:
-            # Am Gerät kann jemand etwas verstellt haben, und mit dem Programm ändern sich die Zähler
+        if old and slept != self._asleep and not self._was_away:
+            # Am Gerät kann jemand etwas verstellt haben, und mit dem Programm ändern sich die Zähler. Nach einem Ausfall liest `async_load_rest` ohnehin alles
             self.config_entry.async_create_background_task(self.hass, self.options.async_request_refresh(), f"{DOMAIN} options")
         if probes == self._probes:  # sonst hat inzwischen jemand neu gefragt: diese Antwort kann älter sein
             self._probed = now
