@@ -77,7 +77,7 @@ Was läuft, was wann passiert und was das alles an Strom braucht. Schauen dürfe
 
 ## Ehrliche Grenzen
 
-- **Noch jung.** Das Auslesen einer echten Waschmaschine und eines echten Tumblers funktioniert. Vieles andere ist bisher nur mit nachgestellten Geräten geprüft.
+- **Noch nicht alles an echten Geräten geprüft.** Das Auslesen einer echten Waschmaschine und eines echten Tumblers funktioniert. Vieles andere lief bisher nur mit nachgestellten Geräten.
 - **Nicht auf die Sekunde.** Die Geräte werden abgefragt, "Fertig" kommt rund 30 bis 60 Sekunden später an.
 - **Falten kann es nicht.** Wir sind genauso enttäuscht wie du.
 

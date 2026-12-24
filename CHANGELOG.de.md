@@ -2,9 +2,9 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
-## [0.14.0] - 2026-12-24
+## [1.0.0] - 2026-12-24
 
-### Neu
+### Hinzugefügt
 
 - Ein Tipp irgendwo auf eine Dashboard-Karte oder eine Kachel öffnet das Protokoll mit der Statistik. Auf einem Dashboard öffnet es sich gleich dort, für jeden Benutzer.
 - Das Fenster des Protokolls hat oben ein Zahnrad, das zu den Einstellungen des Geräts im Panel führt, für Administratoren.
@@ -290,7 +290,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
-[0.14.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.14.0
+[1.0.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.0
 [0.13.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.13.0
 [0.12.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.3
 [0.12.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.2

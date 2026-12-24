@@ -2,7 +2,7 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
-## [0.14.0] - 2026-12-24
+## [1.0.0] - 2026-12-24
 
 ### Added
 
@@ -290,7 +290,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
-[0.14.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.14.0
+[1.0.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.0
 [0.13.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.13.0
 [0.12.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.3
 [0.12.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.2

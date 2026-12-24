@@ -77,7 +77,7 @@ What is running, what happens when, and what it all costs in electricity. Everyo
 
 ## Honest limits
 
-- **Still young.** Reading a real washing machine and a real dryer works. Much of the rest has so far only been tested with simulated appliances.
+- **Not everything has met a real appliance yet.** Reading a real washing machine and a real dryer works. Much of the rest has so far only been tested with simulated appliances.
 - **Not to the second.** The appliances are polled, "finished" arrives about 30 to 60 seconds later.
 - **It does not fold.** We are as disappointed as you are.
 
