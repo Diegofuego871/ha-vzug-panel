@@ -116,7 +116,7 @@
       const name = msg.type.replace("vzug_panel/", "");
       server.calls.push(structuredClone(msg));
       await new Promise((ok) => setTimeout(ok, 30));
-      if (server.fail[name]) throw { code: server.fail[name], message: "Interner Text" };
+      if (server.fail[name]) throw { message: "Interner Text", ...(typeof server.fail[name] === "string" ? { code: server.fail[name] } : server.fail[name]) };
       if (!server.admin && name !== "log") throw { code: "unauthorized", message: "Unauthorized" };
       if (!answers[name]) throw { code: "unknown_command", message: msg.type };
       const result = answers[name](msg);

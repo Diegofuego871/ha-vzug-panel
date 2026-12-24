@@ -39,7 +39,7 @@ class VZugPanel extends HTMLElement {
       // Eigene Fehler einer Entität kommen als "home_assistant_error" mit ihrem Schlüssel
       errorText: (err) => {
         const key = `err_${err?.translation_domain === "vzug_panel" ? err.translation_key : err?.code}`;
-        return t(key in STRINGS.en ? key : "err_unknown");
+        return t(key in STRINGS.en ? key : "err_unknown", err?.translation_placeholders || {});
       },
       onData: (listener) => { this._listeners.add(listener); return () => this._listeners.delete(listener); },
       onHass: (listener) => { this._watchers.add(listener); return () => this._watchers.delete(listener); },

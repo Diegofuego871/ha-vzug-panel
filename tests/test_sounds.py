@@ -7,7 +7,8 @@ from pathlib import Path
 import wave
 
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.vzug_panel.const import DATA_MANAGER
@@ -158,3 +159,30 @@ async def test_sonos(hass: HomeAssistant, speakers, monkeypatch, broken: bool) -
     assert await speakers.async_play({**STEP, "players": both})
     # Beide zusammen: stehen sie in einer Gruppe, gilt die Aufnahme nur für einen Aufruf
     assert calls == {"snapshot": [both], "restore": [both]} and speaker.volume == 0.2
+
+
+async def test_one_broken_player_does_not_silence_the_others(hass: HomeAssistant, entry, monkeypatch, caplog: pytest.LogCaptureFixture) -> None:
+    """Der Ton läuft auf den übrigen zu Ende; das Protokoll nennt Medienplayer und Grund, aber keine Adresse."""
+    slept: list[float] = []
+    await hass.config.async_update(internal_url="http://192.0.2.1:8123")
+    for name in ("kueche", "bad"):
+        hass.states.async_set(f"media_player.{name}", "idle", {"volume_level": 0.2})
+    for name in ("volume_set", "media_stop", "volume_mute"):
+        record(hass, "media_player", name)
+    played: list[str] = []
+
+    async def play(call: ServiceCall) -> None:
+        players = [call.data["entity_id"]] if isinstance(call.data["entity_id"], str) else call.data["entity_id"]
+        played.extend(set(players) - {"media_player.bad"})
+        if "media_player.bad" in players:
+            raise HomeAssistantError(f"No playable items found for {call.data['media_content_id']} at 192.0.2.77")
+
+    async def sleep(seconds: float) -> None:
+        slept.append(seconds)
+
+    hass.services.async_register("media_player", "play_media", play)
+    monkeypatch.setattr("custom_components.vzug_panel.sounds._sleep", sleep)
+    assert await hass.data[DATA_MANAGER].routines.speakers.async_play({**STEP, "players": ["media_player.bad", "media_player.kueche"]})
+    assert played == ["media_player.kueche"] and slept == [pytest.approx(5.3)]
+    assert "media_player.bad" in caplog.text and "No playable items found" in caplog.text
+    assert not any(secret in caplog.text for secret in ("authSig", "192.0.2.", "/api/vzug_panel"))

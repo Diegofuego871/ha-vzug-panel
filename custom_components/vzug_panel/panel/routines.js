@@ -82,6 +82,46 @@ function tonePlayer({ t, root, hass }) {
   };
 }
 
+// Die Routine für ein anderes Gerät. Steht dieses darin als "anderes Gerät", tritt das bisherige an seine Stelle
+export function copyOf(routine, name, from, to) {
+  const { id: _, ...copy } = structuredClone(routine);
+  const steps = copy.steps.flatMap((step) => (step.type === "group" ? step.steps : [step]));
+  for (const piece of steps.flatMap((step) => step.content || [])) if (piece.devices && from !== to) piece.devices = [...new Set(piece.devices.map((other) => (other === to ? from : other)))];
+  return { ...copy, name, device_id: to, enabled: false };
+}
+
+function openCopy(ctx, routine) {
+  const { t, root } = ctx;
+  const { devices, routines } = ctx.data();
+  const own = devices.find((d) => d.id === routine.device_id);
+  const others = devices.filter((d) => d !== own);
+  let target = own || others[0];
+  // Der Name des Geräts im Titel geht mit: "Waschmaschine Ende" heisst beim Tumbler "Tumbler Ende"
+  const proposal = () => {
+    if (target !== own) return (own?.name && routine.name.includes(own.name) ? routine.name.replace(own.name, () => target.name) : routine.name).slice(0, 60).trim();
+    const taken = routines.filter((r) => r.device_id === own.id).map((r) => r.name);
+    for (let count = 1; ; count += 1) {
+      const end = ` (${t("copyWord")}${count > 1 ? ` ${count}` : ""})`;
+      const name = routine.name.slice(0, 60 - end.length).trim() + end;
+      if (!taken.includes(name)) return name;
+    }
+  };
+  let typed = false;
+  const name = h("input", { class: "vz-input", maxlength: 60, value: proposal(), oninput: () => { typed = true; } });
+  const where = h("select", { class: "vz-select vz-wide", onchange: () => { target = devices.find((d) => d.id === where.value); if (!typed) name.value = proposal(); } },
+    own && h("option", { value: own.id }, t("copyHere", { name: own.name })), others.map((d) => h("option", { value: d.id }, [d.name, d.area].filter(Boolean).join(" · "))));
+  const ok = button(t("duplicate"), { iconName: "copy", primary: true, onclick: async () => {
+    if (!name.value.trim()) return toast(root, t("needName"), true);
+    if (!(await ctx.busy(ok, () => ctx.call("save_routine", { routine: copyOf(routine, name.value.trim(), routine.device_id, target.id), rev: ctx.data().rev })))) return;
+    dialog.close();
+    toast(root, t("copied", { name: target.name }));
+  } });
+  const dialog = openDialog(root, t, {
+    title: t("copyTitle"), small: true, body: [field(t("copyTo"), where), field(t("name"), name), h("p", { class: "vz-sub" }, t("copyText"))],
+    footer: [button(t("cancel"), { iconName: "close", onclick: () => dialog.close() }), ok],
+  });
+}
+
 // Liste der Routinen, mit deviceId nur die eines Geräts. Führt sich selbst nach, bis stop aufgerufen wird.
 export function routineList(ctx, deviceId) {
   const { t, root } = ctx;
@@ -102,7 +142,7 @@ export function routineList(ctx, deviceId) {
         toggle(t("enabledOf", { name: r.name }), r.enabled, (enabled) => save(null, { ...r, enabled }, ctx.data().rev).then((ok) => ok || draw())),
         h("div", { class: "vz-tx" }, h("b", {}, r.name), of, h("span", { class: "vz-sub" }, `${what}${device?.options.paused ? ` · ${t("paused")}` : ""}`),
           gone.length > 0 && h("span", { class: "vz-instead", title: t("flowInstead") }, icon("bell", 15), h("span", {}, t("instead", { names: phoneItems(gone).map((p) => p.name).join(", ") })))),
-        h("div", { class: "vz-acts" }, iconButton("eye", t("flowOf", { name: r.name }), () => openFlow(ctx, r.id, edit)), iconButton("pen", t("editOf", { name: r.name }), () => edit(r)), iconButton("trash", t("deleteOf", { name: r.name }), async () => {
+        h("div", { class: "vz-acts" }, iconButton("eye", t("flowOf", { name: r.name }), () => openFlow(ctx, r.id, edit)), iconButton("pen", t("editOf", { name: r.name }), () => edit(r)), devices.length > 0 && iconButton("copy", t("copyRoutineOf", { name: r.name }), () => openCopy(ctx, r)), iconButton("trash", t("deleteOf", { name: r.name }), async () => {
           const { rev } = ctx.data();
           if (await confirm(root, t, { title: t("deleteTitle"), text: t("deleteText", { name: r.name }), ok: t("delete") })) await ctx.busy(null, () => ctx.call("delete_routine", { routine_id: r.id, rev }));
         }, { danger: true })));
@@ -254,7 +294,7 @@ async function openEditor(ctx, routine, deviceId) {
       })), length, note];
     },
   };
-  const form = (item, changed, key, after = null) => h("div", { class: "vz-form" }, forms[item.type](item, changed), item.type in STEPS && item.type !== "wait" && hoursPart(item, changed), h("div", { class: "vz-actions" }, button(t("ready"), { iconName: "check", onclick: () => go(after, key) })));
+  const form = (item, changed, key, after = null) => h("div", { class: "vz-form" }, forms[item.type](item, changed), item.type in STEPS && item.type !== "wait" && hoursPart(item, changed), h("div", { class: "vz-actions vz-atend" }, button(t("ready"), { iconName: "check", onclick: () => go(after, key) })));
 
   const pick = (types, label, add, cancelKey, after = null) => h("div", { class: "vz-pick" }, types.map(([type, iconName, color]) => h("button", { type: "button", "data-type": type, onclick: () => add(type) }, badge(iconName, color),
     h("span", {}, h("b", {}, t(`${label}_${type}`)), h("span", { class: "vz-sub" }, t(type === "after" ? `after_${sinceWhat()}` : `${label}_${type}_text`))))), button(t("cancel"), { onclick: () => go(after, cancelKey) }));
@@ -368,7 +408,7 @@ async function openEditor(ctx, routine, deviceId) {
           iconButton("trash", t("deleteOf", { name: title }), remove, { danger: true })),
         opened && h("div", { class: "vz-form" }, h("div", { class: "vz-pair" }, lasting(s, "every", changed), count(s, "times", "atMost", 1, 100, 1, "×", changed)),
           section(t("onlyWhile"), h("p", { class: "vz-sub vz-why" }, t("onlyWhileText")), ...conditionPart(path, changed)),
-          h("div", { class: "vz-actions" }, button(t("ready"), { iconName: "check", onclick: () => go(null, `step${path}`) })))),
+          h("div", { class: "vz-actions vz-atend" }, button(t("ready"), { iconName: "check", onclick: () => go(null, `step${path}`) })))),
       h("div", { class: "vz-in" }, plus(path, 0), s.steps.flatMap((inner, i) => [stepCard(inner, pathOf(path, i)), plus(path, i + 1)])),
       h("div", { class: "vz-again" }, icon("repeat", 18), back));
   };

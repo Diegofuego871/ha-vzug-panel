@@ -15,7 +15,8 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DATA_MANAGER, DOMAIN
+from .calls import problems
+from .const import DATA_MANAGER, DOMAIN, SERVICE_TIMEOUT
 from .manager import Manager
 from .notifier import async_send, notify_targets
 from .settings import ACTIONS, DEVICE, EVENTS, ROUTINE, STEP, VISIT_DOMAINS, Conflict
@@ -157,6 +158,17 @@ def ws_test_routine(hass: HomeAssistant, connection: Connection, msg: Msg) -> No
         connection.send_result(msg["id"])
 
 
+def _test_result(connection: Connection, msg: Msg, ok: bool, found: list[tuple[str, str | None]]) -> None:
+    """Misslingt ein Test, nennt das Panel den Grund als Schlüssel, nie den Text der Ausnahme."""
+    # Beim Ton zählt jeder Medienplayer, nicht aber eine Lautstärke, die sich nicht stellen liess
+    silent = [name for key, name in found if key == "test_player" and name]
+    if ok and not silent:
+        connection.send_result(msg["id"])
+        return
+    key, action = ("test_player", ", ".join(silent)) if silent else found[0] if found else ("test_failed", None)
+    connection.send_error(msg["id"], "test_failed", "test_failed", translation_key=key, translation_domain=DOMAIN, translation_placeholders={"action": action, "count": str(SERVICE_TIMEOUT)} if action else None)
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/test_step", vol.Required("device_id"): str, vol.Required("step"): STEP, vol.Optional("event", default="done"): vol.In(EVENTS)})
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -168,11 +180,9 @@ async def ws_test_step(hass: HomeAssistant, connection: Connection, msg: Msg) ->
         step, message = {**step, "type": "push"}, text(hass, "remind")
     # again: ohne eigenen Inhalt nur der Satz, ohne die Restlaufzeit anderer Geräte
     sample = manager.notifier.sample(machine, "done" if again else msg["event"])
+    problems.set(found := [])
     ok = step["type"] == "wait" or await manager.routines.async_step(step, machine, message, event=msg["event"], cycle=sample, again=again, test=True)
-    if ok:
-        connection.send_result(msg["id"])
-    else:
-        connection.send_error(msg["id"], "test_failed", "test_failed")
+    _test_result(connection, msg, ok, found)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/test_push", vol.Required("device_id"): str, vol.Required("options"): DEVICE})
@@ -184,10 +194,9 @@ async def ws_test_push(hass: HomeAssistant, connection: Connection, msg: Msg) ->
     # Mit dem Entwurf statt dem gespeicherten Stand: Farbe, Art, Details und Restlaufzeiten so, wie sie gerade eingestellt sind
     notifier, machine, options = manager.notifier, manager.tracker.machines[msg["device_id"]], msg["options"]
     payload = notifier.push_payload(machine, notifier.with_others(machine, notifier.test_message(machine, options), options), buttons=False, options=options)
-    if await async_send(hass, msg["options"]["recipients"], payload):
-        connection.send_result(msg["id"])
-    else:
-        connection.send_error(msg["id"], "test_failed", "test_failed")
+    problems.set(found := [])
+    ok = bool(await async_send(hass, msg["options"]["recipients"], payload))
+    _test_result(connection, msg, ok, found)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/test_live", vol.Required("device_id"): str, vol.Required("options"): DEVICE})
@@ -197,10 +206,9 @@ async def ws_test_live(hass: HomeAssistant, connection: Connection, msg: Msg) ->
     """Antwortet, sobald der Probelauf auf einem Telefon begonnen hat; er läuft danach von selbst zu Ende."""
     if (manager := _manager(hass, connection, msg)) is None:
         return
-    if await manager.notifier.async_test_live(manager.tracker.machines[msg["device_id"]], msg["options"]):
-        connection.send_result(msg["id"])
-    else:
-        connection.send_error(msg["id"], "test_failed", "test_failed")
+    problems.set(found := [])
+    ok = bool(await manager.notifier.async_test_live(manager.tracker.machines[msg["device_id"]], msg["options"]))
+    _test_result(connection, msg, ok, found)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/log", vol.Required("device_id"): str})

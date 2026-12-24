@@ -2,10 +2,11 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
-## [0.11.1] - 2026-12-24
+## [0.12.0] - 2026-12-24
 
 ### Hinzugefügt
 
+- Routinen: Eine Routine lässt sich duplizieren, für dasselbe oder ein anderes Gerät. Die Kopie ist zuerst ausgeschaltet.
 - Inhalt der Meldung: Bausteine lassen sich im Text mit Maus oder Finger verschieben. Komma und Abstand gehen mit.
 
 ### Geändert
@@ -13,6 +14,12 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 - Inhalt der Meldung: Ist ein Baustein markiert, kommt ein neuer davor. Nochmals antippen hebt die Markierung auf.
 - Inhalt der Meldung: Der Knopf "Automatik" heisst jetzt "Auf Standard zurücksetzen". Das Fenster sagt, ob die Meldung dem Reiter "Meldungen" folgt oder einen eigenen Inhalt hat.
 - Einstellungen: Der Knopf "Maschine pausieren" heisst jetzt "Meldungen und Routinen pausieren". Das Programm hielt er nie an.
+- Testen: Kommt ein Test nicht an, sagt das Panel jetzt warum, zum Beispiel dass es eine Aktion nicht mehr gibt oder sie nicht rechtzeitig geantwortet hat.
+- Routinen: Der Knopf "Fertig" eines offenen Schritts steht rechts.
+
+### Behoben
+
+- Ton: Lehnte einer von mehreren Medienplayern den Ton ab, brach er auch auf den anderen ab. Jetzt spielen sie ihn zu Ende. Das Protokoll nennt den Medienplayer und den Grund, ohne Adressen.
 
 ## [0.11.0] - 2026-12-23
 

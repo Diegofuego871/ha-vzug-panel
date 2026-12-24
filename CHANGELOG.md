@@ -2,10 +2,11 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
-## [0.11.1] - 2026-12-24
+## [0.12.0] - 2026-12-24
 
 ### Added
 
+- Routines: a routine can be duplicated, for the same appliance or for another one. The copy is switched off at first.
 - Content of the message: blocks can be moved within the text by dragging, with mouse or finger. Comma and space move along.
 
 ### Changed
@@ -13,6 +14,12 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - Content of the message: if a block is marked, a new one is inserted before it. Tapping it again removes the mark.
 - Content of the message: the button "Automatic" is now called "Reset to default". The window says whether the message follows the tab "Messages" or has its own content.
 - Settings: the button "Pause this appliance" is now called "Pause messages and routines". It never stopped the programme.
+- Tests: if a test does not get through, the panel now says why, for example that an action no longer exists or did not answer in time.
+- Routines: the button "Done" of an open step is on the right.
+
+### Fixed
+
+- Tone: if one of several media players refused the tone, it was cut off on the others as well. Now they play it to the end. The log names the media player and the reason, without addresses.
 
 ## [0.11.0] - 2026-12-23
 

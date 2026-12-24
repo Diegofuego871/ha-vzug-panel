@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar, device_registry as dr
 
 from custom_components.vzug_panel.const import DATA_MANAGER
@@ -210,3 +212,40 @@ async def test_order_within_an_area(hass: HomeAssistant, setup, hass_ws_client, 
     assert shown() == [("Celsius", "Essküche"), ("Beta", "Waschküche"), ("Alpha", "Waschküche"), ("Ada", None)]
     assert await hass.config_entries.async_reload(a.entry.entry_id)
     assert hass.data[DATA_MANAGER].settings.order == [b.id, a.id]
+
+
+@pytest.mark.parametrize(("step", "key", "action"), [
+    ({"type": "push", "targets": ["notify.weg"]}, "test_missing", "notify.weg"),
+    ({"type": "push", "targets": ["notify.langsam"]}, "test_timeout", "notify.langsam"),
+    ({"type": "push", "targets": ["notify.kaputt"]}, "test_error", "notify.kaputt"),
+    ({"type": "action", "entity_id": "light.flur", "service": "turn_on"}, "test_missing", "light.turn_on"),
+    ({"type": "sound", "players": ["media_player.weg"], "sound": "bell"}, "test_no_player", None),
+    ({"type": "sound", "players": ["media_player.bad"], "sound": "bell"}, "test_player", "bad"),
+])
+async def test_reason_of_a_failed_test(hass: HomeAssistant, setup, hass_ws_client, monkeypatch, step: dict, key: str, action: str | None) -> None:
+    """Das Panel nennt den Grund. Der Text der Ausnahme bleibt draussen: er kann signierte Adressen enthalten."""
+    washer = Appliance(hass)
+    await setup()
+
+    async def slow(call: Any) -> None:
+        await asyncio.sleep(0.2)
+
+    async def broken(call: Any) -> None:
+        raise HomeAssistantError("geheim")
+
+    async def fine(call: Any) -> None:
+        pass
+
+    hass.services.async_register("notify", "langsam", slow)
+    hass.services.async_register("notify", "kaputt", broken)
+    for service in ("volume_set", "volume_mute", "media_stop"):
+        hass.services.async_register("media_player", service, broken if service == "volume_set" else fine)
+    hass.services.async_register("media_player", "play_media", broken)
+    hass.states.async_set("media_player.bad", "idle", {"volume_level": 0.2})
+    monkeypatch.setattr("custom_components.vzug_panel.calls.SERVICE_TIMEOUT", 0.05)
+    monkeypatch.setattr("custom_components.vzug_panel.sounds._base_url", lambda hass: "http://192.0.2.1:8123")
+    answer = await ask(await hass_ws_client(hass), "test_step", device_id=washer.id, step=step)
+    error = answer["error"]
+    assert (error["code"], error["translation_domain"], error["translation_key"]) == ("test_failed", "vzug_panel", key)
+    assert (error.get("translation_placeholders") or {}).get("action") == action and "geheim" not in str(answer)
+    await hass.async_block_till_done(wait_background_tasks=True)

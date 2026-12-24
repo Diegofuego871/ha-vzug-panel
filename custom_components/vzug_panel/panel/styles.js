@@ -261,6 +261,7 @@ section + .vz-frame { margin-top: 18px; }
 .vz-num input[type="range"] { width: 130px; height: 44px; margin: 0; accent-color: var(--vz-accent); }
 .vz-num input[type="number"] { width: 72px; height: 44px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); text-align: center; font-size: 16px; }
 .vz-select { min-width: 0; max-width: 55%; min-height: 44px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); font-size: 16px; text-overflow: ellipsis; }
+.vz-select.vz-wide { width: 100%; max-width: none; font-size: 16px; }
 .vz-set :is(input, select, .vz-tg):disabled { opacity: .45; }
 .vz-more { margin-top: 12px; }
 .vz-db .vz-notice { margin-bottom: 12px; }
@@ -351,6 +352,7 @@ section + .vz-frame { margin-top: 18px; }
 .vz-times { display: flex; align-items: center; gap: 10px; }
 .vz-times .vz-input { flex: 0 1 152px; min-width: 0; }
 .vz-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
+.vz-atend { justify-content: flex-end; }
 .vz-stepper, .vz-tone, .vz-volume { display: flex; align-items: center; gap: 8px; }
 .vz-volume { gap: 12px; }
 .vz-volume input[type="range"] { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--vz-accent); }

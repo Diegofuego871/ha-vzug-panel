@@ -26,7 +26,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
-from .calls import async_bounded_call
+from .calls import async_bounded_call, note_problem
 
 _LOGGER = logging.getLogger(__name__)
 # Eigener Name, damit Tests nur diese Pausen verkürzen
@@ -100,8 +100,8 @@ class Speakers:
         async with self._lock:
             return await self._play(step)
 
-    async def _call(self, domain: str, service: str, data: dict[str, Any]) -> bool:
-        return await async_bounded_call(self.hass, domain, service, data)
+    async def _call(self, domain: str, service: str, data: dict[str, Any], about: str = "") -> bool:
+        return await async_bounded_call(self.hass, domain, service, data, about=about)
 
     async def _before(self, player: str) -> Before:
         state = self.hass.states.get(player)
@@ -127,6 +127,7 @@ class Speakers:
         if not players or base is None:
             if not players:
                 _LOGGER.warning("The tone was skipped: none of its media players is available")
+            note_problem("test_no_url" if players else "test_no_player")
             return False
         length = SOUNDS[step["sound"]] * step["repeat"]
         path = async_sign_path(self.hass, f"{URL}/{step['repeat']}/{step['sound']}.wav", timedelta(seconds=length + SIGNED_MARGIN), use_content_user=True)
@@ -141,7 +142,12 @@ class Speakers:
             await self._call("media_player", "volume_set", {"entity_id": players, "volume_level": level})
             if muted := [p for p in players if before[p].muted]:
                 await self._call("media_player", "volume_mute", {"entity_id": muted, "is_volume_muted": False})
-            ok = await self._call("media_player", "play_media", {"entity_id": players, "media_content_id": base + path, "media_content_type": "music"})
+            # Jeder für sich: lehnt einer ab, spielen die anderen trotzdem zu Ende
+            played = await asyncio.gather(*(self._call("media_player", "play_media", {"entity_id": p, "media_content_id": base + path, "media_content_type": "music"}, about=p) for p in players))
+            for player, fine in zip(players, played, strict=True):
+                if not fine:
+                    note_problem("test_player", state.name if (state := self.hass.states.get(player)) else player)
+            ok = any(played)
             if ok:
                 await _sleep(length + 0.5)
             return ok

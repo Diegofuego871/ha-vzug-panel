@@ -152,6 +152,14 @@ for (const mobile of devices) {
   const tested = (await calls(p.page, "test_step")).at(-1);
   check(`${where}: Test schickt Inhalt und Ereignis`, tested.event === "done" && tested.step.content.at(-1).devices.join() === "d2", JSON.stringify(tested));
 
+  await p.page.evaluate(() => { window.__server.fail.test_step = { code: "test_failed", translation_domain: "vzug_panel", translation_key: "test_timeout", translation_placeholders: { action: "notify.<b>weg</b>", count: "10" } }; });
+  await editor.locator('[data-step="0"] [title="Testen: Pushmeldung"]').click();
+  await p.frame.locator(".vz-toast.vz-error").waitFor();
+  check(`${where}: ein misslungener Test nennt Aktion und Grund`, (await p.frame.locator(".vz-toast span").last().textContent()) === "notify.<b>weg</b> hat innert 10 Sekunden nicht geantwortet. Vielleicht kommt der Test noch an.", await p.frame.locator(".vz-toast").textContent());
+  await p.page.evaluate(() => { window.__server.fail = {}; });
+  const [ready, form] = [await editor.locator('[data-step="0"] .vz-atend button').boundingBox(), await editor.locator('[data-step="0"] .vz-form').boundingBox()];
+  check(`${where}: "Fertig" steht rechts`, Math.abs(ready.x + ready.width - form.x - form.width) < 24 && ready.x > form.x + form.width / 2, JSON.stringify([ready, form]));
+
   // Vor dem Ende: anderer Satz, andere Bausteine; was noch nicht bekannt ist, ist durchgestrichen
   await editor.locator('[data-key="content"]').click();
   await add("energy");
