@@ -92,7 +92,7 @@ class Log:
             self._finished(event, machine, cycle)
         elif event == "noted" and (entry := self._current(machine, cycle)) and parse(cycle["last_finished"]) - parse(entry["finished"]) < timedelta(minutes=MAX_AGE_MINUTES):
             # Der Status hat das Ende vor der Meldung verraten: jetzt ist der Verbrauch bekannt
-            entry.update(note=cycle["last_finished"], program=cycle["last_program"] or entry["program"], energy=cycle["energy"], water=cycle["water"])
+            entry.update(note=cycle["note"], program=cycle["last_program"] or entry["program"], energy=cycle["energy"], water=cycle["water"])
             self._save()
         elif event == "notes":
             self._fill(machine)
@@ -124,11 +124,11 @@ class Log:
             return
         # Verspätet bemerkt: es zählt die Zeit der Maschine, nicht die der Entdeckung
         finished = (cycle["last_finished"] if cycle["noted"] else cycle["end"] if event == "ended" else None) or cycle["finished"]
-        if start and (earlier := next(((at, values) for at, values in self._told(machine) if parse(start) < at < parse(finished)), None)):
+        if start and (earlier := next(((at, values) for at, values in self._told(machine) if parse(start) < at < parse(finished) and not (cycle["noted"] and values["note"] == cycle["note"])), None)):
             # Seit dem Beginn ging schon ein anderes Programm zu Ende: der Beginn gehört zu jenem
             self._add(machine.id, finished=earlier[0].isoformat(), start=start, **earlier[1])
             start = None
-        values = {"energy": cycle["energy"], "water": cycle["water"], "note": cycle["last_finished"]} if cycle["noted"] else {}
+        values = {"energy": cycle["energy"], "water": cycle["water"], "note": cycle["note"]} if cycle["noted"] else {}
         self._add(machine.id, id=cycle["finished"], start=start, finished=finished, program=cycle["program"], **values)
 
     def _fill(self, machine: Machine) -> None:

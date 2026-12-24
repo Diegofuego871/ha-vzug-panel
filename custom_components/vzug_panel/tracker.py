@@ -74,6 +74,8 @@ class Tracker:
         self._seen: set[str] = set()
         # Zuletzt nicht erreichbar: beginnt danach ein Lauf, ist sein Beginn nicht beobachtet
         self._away: set[str] = set()
+        # Zeitpunkte aller Meldungen seit dem Start: was dazukommt, ist gerade erschienen, egal was die Uhr des Geräts sagt
+        self._notes: dict[str, set[datetime]] = {}
         self._rebuilder = Debouncer(hass, _LOGGER, cooldown=2, immediate=False, function=self._refresh)
 
     def async_listen(self, listener: Listener) -> None:
@@ -115,6 +117,7 @@ class Tracker:
         # Entfernte und deaktivierte Geräte still aufräumen, sonst werden sie nach jedem Neustart weiter gemeldet
         for gone in set(self.cycles) - set(self.machines):
             del self.cycles[gone]
+            self._notes.pop(gone, None)
             if unsub := self._holds.pop(gone, None):
                 unsub()
         for key in self.machines:
@@ -166,6 +169,7 @@ class Tracker:
             self._away.add(key)
             return  # nicht erreichbar oder am Wandschalter aus: keine Aussage
         self._read_note(key, machine, cycle, readings, now)
+        self._notes.setdefault(key, set()).update(at for at, _ in readings.notes)
         program, end = readings.program, readings.end
         first = key not in self._seen
         self._seen.add(key)
@@ -219,11 +223,16 @@ class Tracker:
         text, stamp = readings.note, readings.note_at
         if not text or stamp is None:
             return
-        previous = parse(cycle["note"])
-        if previous is not None and stamp <= previous:
+        previous, known, found = parse(cycle["note"]), self._notes.get(key, set()), FINISHED.search(text)
+        if stamp == previous or stamp in known:
             return
-        cycle["note"] = stamp.isoformat()
-        found = FINISHED.search(text)
+        # Kennung der Meldung bleibt der Zeitpunkt des Geräts, auch wenn er nicht stimmt
+        told, live = stamp, key in self._seen and key not in self._away
+        if live and (real := self._corrected(cycle, stamp, now, bool(found))):
+            stamp = real
+        elif previous is not None and stamp <= previous and not (live and abs(now - stamp) <= timedelta(minutes=MAX_AGE_MINUTES)):
+            return
+        cycle["note"] = told.isoformat()
         if found:
             cycle.update(usage(text), last_program=found["program"], last_finished=stamp.isoformat())
         self.async_save()
@@ -246,6 +255,27 @@ class Tracker:
         if cycle["phase"] == RUNNING or fresh:
             cycle["program"] = found["program"]
             self._finish(key, machine, cycle, now, noted=True, tell=fresh)
+
+    @staticmethod
+    def _corrected(cycle: dict[str, Any], stamp: datetime, now: datetime, ended: bool) -> datetime | None:
+        """
+        Der wirkliche Zeitpunkt einer eben erschienenen Meldung, wenn die Uhr des Geräts über eine Stunde falsch geht. None, wenn sie stimmt
+        oder es sich nicht sagen lässt: eine verspätete Meldung liegt nahe beim angesagten Ende, eine falsche Uhr nicht. Lange vor dem angesagten
+        Ende gehört die Meldung wohl zum vorigen Programm.
+        """
+        wrong = timedelta(minutes=MAX_AGE_MINUTES)
+        if abs(now - stamp) <= wrong:
+            return None
+        if cycle["phase"] == RUNNING and ended:
+            start, end = parse(cycle["start"]), parse(cycle["end"])
+            due = end is None or end - now <= timedelta(minutes=ABORT_MINUTES)
+            if due and (stamp > now or (start and stamp < start) or (end and abs(now - end) < abs(stamp - end))):
+                return now
+        elif finished := parse(cycle["finished"]):
+            waiting = cycle["phase"] in (CREASING, DONE) or cycle["acked"]
+            if waiting and now - finished <= wrong and abs(stamp - finished) > wrong and not (ended and cycle["noted"]):
+                return min(now, finished) if ended else now
+        return None
 
     def _hold(self, key: str, machine: Machine, cycle: dict[str, Any], now: datetime) -> None:
         """Standby nach einem Lauf: abwarten, ob es dabei bleibt. Ein einzelner Fehlwert der Abfrage ist kein Ende."""

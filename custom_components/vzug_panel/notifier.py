@@ -79,6 +79,8 @@ class Notifier:
         # Zusätzliche Empfänger, die eine Routine gerade anschreibt: ihre Knöpfe gelten auch
         self.routine_targets: Callable[[str], set[str]] = lambda device_id: set()
         self.decided_by_routine: Callable[[str, str], set[str]] = lambda device_id, step_type: set()
+        # Kurz nach dem Start von Home Assistant fehlen die Telefone noch: Meldungen warten so lange
+        self.ready: Callable[[], bool] = lambda: True
         self.greeted_by_routine: Callable[[str], set[str]] = lambda device_id: set()
         # Reihenfolge der Meldungen je Kennung: ein Beenden darf den Start nie überholen
         self._locks: dict[str, asyncio.Lock] = {}
@@ -263,13 +265,15 @@ class Notifier:
             cycle["told"] = []
             self.tracker.async_save()
         now = dt_util.utcnow()
+        if event == "tick" and not self.ready():
+            return
         if event == "tick" and cycle["later"] and not options["paused"]:
             self._later(machine, cycle, options, now)
         if not options["push"] or not options["recipients"] or options["paused"]:
             return
         if event == "done":
-            if until := self._quiet_until(options):
-                cycle["push_at"] = until.isoformat()
+            if (until := self._quiet_until(options)) or not self.ready():
+                cycle["push_at"] = (until or now).isoformat()
             else:
                 self._push(machine, options, self.with_others(machine, self.done_message(machine, cycle), options))
             if options["remind"]:

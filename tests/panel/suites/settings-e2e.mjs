@@ -282,6 +282,19 @@ for (const mobile of devices) {
   await ask.getByText("Verwerfen", { exact: true }).click();
   await dlg.waitFor({ state: "detached" });
   check(`${where}: Verwerfen speichert nicht`, (await calls(p.page, "save_device")).length === 2);
+
+  // Inzwischen anderswo geändert: Hinweis, der Entwurf bleibt, nochmals Speichern gilt
+  await gear(1);
+  await dlg.getByText("Meldungen und Routinen pausieren").click();
+  await p.page.evaluate(() => { const d = window.__server.devices[1]; d.options = { ...d.options, name: "Von anderswo" }; window.__publish(); });
+  await dlg.getByText("Speichern", { exact: true }).click();
+  await p.frame.getByText("Diese Einstellungen wurden inzwischen anderswo geändert").waitFor();
+  const kept = await p.page.evaluate(() => { const o = window.__server.devices[1].options; return `${o.name}|${o.paused}`; });
+  check(`${where}: fremde Änderung nicht still überschrieben`, (await dlg.isVisible()) && kept === "Von anderswo|false", kept);
+  await dlg.getByText("Speichern", { exact: true }).click();
+  await dlg.waitFor({ state: "detached" });
+  const saved = await p.page.evaluate(() => { const o = window.__server.devices[1].options; return `${o.name}|${o.paused}`; });
+  check(`${where}: nochmals Speichern gilt`, saved === "|true", saved);
   const errors = p.errors.filter(Boolean);
   check(`${where}: keine Fehler in der Konsole`, !errors.length, errors.join("; "));
   await p.ctx.close();

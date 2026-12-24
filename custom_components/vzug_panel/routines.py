@@ -15,7 +15,8 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
-from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, CoreState, Event, HomeAssistant, callback
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -41,6 +42,8 @@ RUN = vol.Schema(
     {
         **{vol.Required(key): str for key in ("routine", "device", "message", "at")}, **{vol.Required(key): vol.Any(None, str) for key in ("finished", "until")},
         **{vol.Required(key): int for key in ("step", "round", "inner")}, vol.Required("shape"): list, vol.Required("cycle"): dict,
+        # Schon beim Ereignis geprüft; False, wenn Home Assistant da noch am Starten war
+        vol.Optional("checked", default=True): bool,
     }
 )
 
@@ -55,12 +58,16 @@ class Routines:
         self.hass, self.tracker, self.settings, self.notifier, self.visits = hass, tracker, settings, notifier, visits
         self.speakers = Speakers(hass)
         self._runs: dict[str, asyncio.Task[None]] = {}
+        """Nach Routine; ein Testlauf hat einen eigenen Schlüssel und läuft neben dem echten"""
         self._records: dict[str, dict[str, Any]] = {}
         """Stand der laufenden Abläufe, nach Routine"""
         self._waiting: dict[str, dict[str, Any]] = {}
         """Von vor dem Neustart, noch nicht fortgesetzt"""
         self._store: Store[dict[str, Any]] = Store(hass, 1, STORE_RUNS)
         self._unsubs: list[CALLBACK_TYPE] = []
+        self._ready = asyncio.Event()
+        """Personen, Melder und Telefone sind da: eine Minute nach dem Start von Home Assistant"""
+        notifier.ready = self._ready.is_set
         notifier.routine_targets = self.targets
         notifier.decided_by_routine = self.decided
         notifier.greeted_by_routine = self.greeted
@@ -90,12 +97,15 @@ class Routines:
             except vol.Invalid:
                 _LOGGER.warning("One damaged unfinished routine was dropped")
         self.visits.recall(visits)
+        if self.hass.state is CoreState.running:
+            self._ready.set()
         self.tracker.async_listen(self._on_event)
 
     @callback
     def async_resume(self) -> None:
         """Erst wenn die Laufverfolgung ihre Geräte kennt und Home Assistant gestartet ist."""
-        self._unsubs = [self.hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, self._stopping), async_at_started(self.hass, self._resume)]
+        self._unsubs = [self.hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, self._stopping), self.settings.async_listen(self._settings_changed)]
+        self._unsubs.append(async_at_started(self.hass, self._resume))
 
     async def async_stop(self) -> None:
         for unsub in self._unsubs:
@@ -108,6 +118,16 @@ class Routines:
             await asyncio.wait(tasks, timeout=15)
         # Sofort schreiben: ein verzögerter Termin legte die Datei nach dem Entfernen wieder an
         await self._store.async_save(self._data())
+
+    @callback
+    def _settings_changed(self) -> None:
+        """Pausiert, ausgeschaltet oder gelöscht: der laufende Ablauf endet sofort. Andere Änderungen lassen ihn weiterlaufen."""
+        for key, run in list(self._records.items()):
+            if self.settings.device(run["device"])["paused"] or not any(r["id"] == key and r["enabled"] for r in self.settings.routines):
+                del self._records[key]
+                if task := self._runs.get(key):
+                    task.cancel()
+                self._store.async_delay_save(self._data, 1)
 
     # ----- Stand merken und fortsetzen -----
 
@@ -141,12 +161,14 @@ class Routines:
 
     @callback
     def _resume(self, _hass: HomeAssistant) -> None:
+        if not self._ready.is_set():
+            self._unsubs.append(async_call_later(self.hass, SETTLE, self._settled))
         waiting, self._waiting = self._waiting, {}
         for key, run in waiting.items():
             routine = next((r for r in self.settings.routines if r["id"] == key and r["enabled"]), None)
             machine = self.tracker.machines.get(run["device"])
             # Inzwischen meldete die Maschine schon das nächste Mal, oder die Routine wurde geändert
-            if key in self._records or routine is None or machine is None or _shape(routine) != run["shape"] or run["step"] >= len(routine["steps"]):
+            if key in self._records or routine is None or machine is None or self.settings.device(machine.id)["paused"] or _shape(routine) != run["shape"] or run["step"] >= len(routine["steps"]):
                 continue
             place, since = "after" if run["step"] < 0 else routine["steps"][run["step"]]["type"], parse(run["until"]) or parse(run["at"])
             # Was für damals gedacht war, verfällt. Erinnern und Wiederholen prüfen selbst, ob die Wäsche noch wartet
@@ -157,6 +179,10 @@ class Routines:
         self._store.async_delay_save(self._data, 1)
 
     @callback
+    def _settled(self, _now: datetime) -> None:
+        self._ready.set()
+
+    @callback
     def _on_event(self, event: str, machine: Machine, cycle: dict[str, Any]) -> None:
         if self.settings.device(machine.id)["paused"]:
             return
@@ -165,6 +191,8 @@ class Routines:
                 continue
             if routine["event"] == "soon":
                 end = parse(cycle["end"])
+                if not self._ready.is_set():
+                    continue  # der Takt kommt gleich wieder
                 if event not in ("tick", "update", "start") or cycle["phase"] != RUNNING or end is None or routine["id"] in cycle["soon"]:
                     continue
                 left = end - dt_util.utcnow()
@@ -174,7 +202,10 @@ class Routines:
                 self.tracker.async_save()
             elif routine["event"] != event:
                 continue
-            if any(item["type"] == "after" for item in routine["conditions"]) or self.conditions_met(routine["conditions"], cycle):
+            if not self._ready.is_set():
+                # Endet ein Programm, während Home Assistant startet, fehlen Personen und Melder noch: erst danach prüfen
+                self.async_run(routine, machine, cycle, checked=False)
+            elif any(item["type"] == "after" for item in routine["conditions"]) or self.conditions_met(routine["conditions"], cycle):
                 self.async_run(routine, machine, cycle)
 
     @staticmethod
@@ -183,12 +214,13 @@ class Routines:
         return parse(cycle["start"] if cycle["phase"] == RUNNING else cycle["finished"]) or dt_util.utcnow()
 
     async def _after(self, routine: dict[str, Any], machine: Machine, run: dict[str, Any]) -> bool:
-        """Wartet bis "X Minuten danach" und prüft erst dann alle Bedingungen; False, wenn sich die Routine inzwischen erledigt hat."""
+        """Wartet bis "X Minuten danach" und prüft die Bedingungen, falls es nicht schon geschah; False, wenn sich die Routine inzwischen erledigt hat."""
         minutes = max((item["minutes"] for item in routine["conditions"] if item["type"] == "after"), default=0)
-        if not minutes:
-            return True  # schon beim Ereignis geprüft
-        await self._pause(run, max(0.0, (self._since(run["cycle"]) + timedelta(minutes=minutes) - dt_util.utcnow()).total_seconds()))
-        if self._over(machine, run["finished"]) or self.settings.device(machine.id)["paused"] or not any(r["id"] == routine["id"] and r["enabled"] for r in self.settings.routines):
+        if minutes:
+            await self._pause(run, max(0.0, (self._since(run["cycle"]) + timedelta(minutes=minutes) - dt_util.utcnow()).total_seconds()))
+        elif run["checked"]:
+            return True
+        if self._over(machine, run["finished"]) or self._records.get(run["routine"]) is not run:
             return False
         return self.conditions_met(routine["conditions"], self.tracker.cycles[machine.id])
 
@@ -196,6 +228,8 @@ class Routines:
         try:
             if resumed:
                 await _sleep(SETTLE)
+            elif not test:
+                await self._ready.wait()
             if run["step"] < 0:
                 if not test and not await self._after(routine, machine, run):
                     return
@@ -236,23 +270,22 @@ class Routines:
         return True
 
     @callback
-    def async_run(self, routine: dict[str, Any], machine: Machine, cycle: dict[str, Any], *, test: bool = False) -> None:
-        """Ein neuer Lauf derselben Routine löst den alten ab."""
+    def async_run(self, routine: dict[str, Any], machine: Machine, cycle: dict[str, Any], *, test: bool = False, checked: bool = True) -> None:
+        """Ein neuer Lauf derselben Routine löst den alten ab, ein Test nur einen Test."""
         message = text(self.hass, "test") if test else self.notifier.event_message(routine["event"], machine, cycle)
         # Eine Kopie: beginnt inzwischen der nächste Lauf, gelten für die Meldungen noch die Werte von diesem
         cycle = self.notifier.sample(machine, routine["event"]) if test else dict(cycle)
         run = {
             "routine": routine["id"], "device": machine.id, "shape": _shape(routine), "message": message, "cycle": cycle, "finished": cycle["finished"],
-            "step": -1, "round": 0, "inner": 0, "until": None, "at": dt_util.utcnow().isoformat(),
+            "step": -1, "round": 0, "inner": 0, "until": None, "at": dt_util.utcnow().isoformat(), "checked": checked,
         }
         self._begin(routine, machine, run, test=test)
 
     @callback
     def _begin(self, routine: dict[str, Any], machine: Machine, run: dict[str, Any], *, test: bool = False, resumed: bool = False) -> None:
-        key = run["routine"]
+        key = f"test {run['routine']}" if test else run["routine"]
         if old := self._runs.get(key):
             old.cancel()
-        self._records.pop(key, None)
         if not test:
             self._records[key] = run
             self._save(run)

@@ -6,12 +6,18 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 ### Geändert
 
+- Eine laufende Routine hält sofort an, wenn sie ausgeschaltet oder gelöscht oder das Gerät pausiert wird. Bisher lief sie bis zum Ende weiter, samt den restlichen Schritten.
+- Der Test einer Routine beendet den echten Lauf derselben Routine nicht mehr: beide laufen nebeneinander.
+- Endet ein Programm, während Home Assistant startet, warten Routinen und die allgemeine Meldung bis eine Minute nach dem Start. Erst dann sind Personen, Melder und Telefone bereit, und erst dann werden die Bedingungen geprüft.
+- Hat jemand anderswo die Einstellungen eines Geräts geändert, während sein Fenster offen war, weist das Speichern darauf hin. Nochmals speichern überschreibt die andere Änderung.
 - Ist für ein Gerät oder Programm kein Startaufschub möglich, sagt das "An Gerät senden"; ebenso "Programm starten", wenn das Gerät den Startbefehl nicht annimmt. Bisher ging das wortlos verloren.
 - "Ablauf testen" sagt, dass auch "Erinnern" ausgelassen wird.
 - Weniger Last: Abwesende Geräte werden nicht nach ihren Einstellungen gefragt, offene Panels bekommen nur noch Neues, und Seiten ohne Dashboard-Karte laden zwei statt sieben Dateien.
 
 ### Behoben
 
+- Antwortet unter der gespeicherten Adresse ein anderes V-ZUG-Gerät, etwa nach einem neuen Router, werden dessen Werte nicht mehr übernommen, und es wird nichts dorthin geschickt. Das Gerät gilt als nicht erreichbar, bis seine eigene Adresse bekannt ist. Nach dem Tausch seines Netzwerkmoduls muss es neu hinzugefügt werden.
+- Geht die Uhr des Geräts über eine Stunde falsch, kommt "Fertig" trotzdem an, und Protokoll und Dauer richten sich nach der Zeit von Home Assistant.
 - "Später erinnern" in der Meldung einer Routine blieb ohne Wirkung, wenn die allgemeine Meldung nicht an dieses Telefon geht. Jetzt erinnert es das Telefon, auf dem es gedrückt wurde.
 - Ein im Knitterschutz ausgeschaltetes Gerät blieb tagelang auf "Knitterschutz". Jetzt gilt es wie jedes andere nach 12 Stunden als ausgeräumt.
 - Die Meldung "Fertig" einer Routine blieb auf dem Telefon stehen, wenn das nächste Programm begann.

@@ -12,7 +12,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.vzug_panel.const import DATA_MANAGER, STORE_RUNS
-from custom_components.vzug_panel.settings import ROUTINE
+from custom_components.vzug_panel.settings import DEVICE, ROUTINE
 
 from .common import Appliance, record
 
@@ -244,3 +244,155 @@ async def test_a_trial_is_not_continued(hass: HomeAssistant, washer: Appliance, 
     manager = hass.data[DATA_MANAGER]
     manager.routines.async_run(ROUTINE({"name": "x", "device_id": washer.id, "event": "done", "steps": [LAMP]}), manager.tracker.machines[washer.id], washer.cycle, test=True)
     assert manager.routines._records == {}
+
+
+# ----- Anhalten: Pausieren, Ausschalten, Löschen; Testlauf neben dem echten Lauf -----
+
+LONG = {
+    "warten": [LAMP, WAIT, SCENE],
+    "erinnern": [LAMP, {"type": "remind", "targets": ["notify.ben"], "minutes": 10, "times": 3, "unless": []}, SCENE],
+    "wiederholen": [{"type": "group", "minutes": 10, "times": 5, "steps": [LAMP]}, SCENE],
+}
+
+
+async def stop(hass: HomeAssistant, machine: Appliance, how: str) -> None:
+    settings = hass.data[DATA_MANAGER].settings
+    (saved,) = settings.routines
+    if how == "pausiert":
+        await settings.async_save_device(machine.id, DEVICE({"paused": True}))
+    elif how == "gelöscht":
+        await settings.async_delete_routine(saved["id"], settings.rev)
+    else:
+        await settings.async_save_routine(ROUTINE({**saved, "enabled": False}), settings.rev)
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("how", ["pausiert", "ausgeschaltet", "gelöscht"])
+@pytest.mark.parametrize("steps", LONG)
+async def test_stops_at_once(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock, steps: str, how: str) -> None:
+    await begin(hass, washer, freezer, clock, LONG[steps])
+    await stop(hass, washer, how)
+    manager = hass.data[DATA_MANAGER]
+    await clock.go(hass, freezer, 0.5)
+    assert manager.routines._runs == {} == manager.routines._records
+    await clock.go(hass, freezer, 70)
+    assert (len(washer.lamp), len(washer.scene), len(washer.sent)) == (1, 0, 0)
+    # Auch nach dem Weiterführen und einem Neustart beginnt es nicht mitten im alten Ablauf
+    if how == "pausiert":
+        await manager.settings.async_save_device(washer.id, DEVICE({}))
+    await restart(hass, washer, freezer, clock)
+    await clock.go(hass, freezer, 30)
+    assert (len(washer.lamp), len(washer.scene), len(washer.sent)) == (1, 0, 0)
+
+
+async def test_other_changes_stop_nothing(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    """Farbe, Reihenfolge und eine andere Routine gehen den laufenden Ablauf nichts an."""
+    await begin(hass, washer, freezer, clock, [LAMP, WAIT, SCENE])
+    settings = hass.data[DATA_MANAGER].settings
+    await settings.async_save_device(washer.id, DEVICE({"color": "#2563eb"}))
+    await settings.async_save_order([washer.id])
+    await settings.async_save_routine(ROUTINE({"name": "Andere", "device_id": washer.id, "event": "start", "enabled": False, "steps": [LAMP]}), settings.rev)
+    await settings.async_save_routine(ROUTINE({**settings.routines[0], "name": "Neuer Name"}), settings.rev)
+    await clock.go(hass, freezer, 25)
+    assert len(washer.lamp) == len(washer.scene) == 1
+
+
+async def test_paused_while_home_assistant_was_off(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock, hass_storage) -> None:
+    await begin(hass, washer, freezer, clock, [LAMP, WAIT, SCENE])
+    assert await hass.config_entries.async_unload(washer.entry.entry_id)
+    hass_storage["vzug_panel.settings"]["data"]["devices"] = {washer.id: DEVICE({"paused": True})}
+    clock.waiting.clear()
+    assert await hass.config_entries.async_setup(washer.entry.entry_id)
+    await clock.go(hass, freezer, 30)
+    assert not washer.scene
+
+
+async def test_a_trial_runs_beside_the_real_run(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    await begin(hass, washer, freezer, clock, LONG["wiederholen"])
+    manager = hass.data[DATA_MANAGER]
+    manager.routines.async_run(manager.settings.routines[0], manager.tracker.machines[washer.id], washer.cycle, test=True)
+    await clock.go(hass, freezer, 1)
+    assert (len(washer.lamp), len(washer.scene)) == (2, 1)
+    await clock.go(hass, freezer, 70)
+    assert (len(washer.lamp), len(washer.scene)) == (7, 2)
+    assert manager.routines._runs == {}
+
+
+# ----- Ende, während Home Assistant startet -----
+
+
+async def finish_at_start(hass: HomeAssistant, machine: Appliance, freezer, clock: Clock) -> None:
+    """Läuft beim Herunterfahren noch und ist beim ersten Blick nach dem Start fertig."""
+    await machine.run(5)
+    assert await hass.config_entries.async_unload(machine.entry.entry_id)
+    clock.waiting.clear()
+    freezer.tick(300)
+    machine.notes.insert(0, {"date": dt_util.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "message": "Programm 60°C beendet"})
+    machine.program, machine.end = "standby", None
+    hass.set_state(CoreState.not_running)
+    assert await hass.config_entries.async_setup(machine.entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def started(hass: HomeAssistant) -> None:
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+
+
+async def ticks(hass: HomeAssistant, freezer, clock: Clock, seconds: int) -> None:
+    for _ in range(seconds // 30):
+        await clock.go(hass, freezer, 0.5)
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done(wait_background_tasks=False)
+
+
+@pytest.mark.parametrize("home", [True, False])
+@pytest.mark.parametrize("again", [False, True])
+async def test_end_while_starting(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock, home: bool, again: bool) -> None:
+    """Personen und Melder kommen erst mit dem Start: die Bedingung gilt erst danach, auch nach einem zweiten Neustart."""
+    settings = hass.data[DATA_MANAGER].settings
+    await settings.async_save_routine(ROUTINE({"name": "Test", "device_id": washer.id, "event": "done", "conditions": [{"type": "home"}], "steps": [LAMP]}), settings.rev)
+    await finish_at_start(hass, washer, freezer, clock)
+    if again:
+        await restart(hass, washer, freezer, clock, starting=True)
+    await ticks(hass, freezer, clock, 120)
+    assert not washer.lamp
+    await started(hass)
+    hass.states.async_set("person.ben", "home" if home else "not_home")
+    await ticks(hass, freezer, clock, 30)
+    assert not washer.lamp
+    await ticks(hass, freezer, clock, 60)
+    assert len(washer.lamp) == (1 if home else 0)
+    await ticks(hass, freezer, clock, 300)
+    assert len(washer.lamp) == (1 if home else 0) and hass.data[DATA_MANAGER].routines._runs == {}
+
+
+async def test_unloaded_before_the_start_is_over(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    settings = hass.data[DATA_MANAGER].settings
+    await settings.async_save_routine(ROUTINE({"name": "Test", "device_id": washer.id, "event": "done", "steps": [LAMP]}), settings.rev)
+    await finish_at_start(hass, washer, freezer, clock)
+    hass.data[DATA_MANAGER].tracker.async_acknowledge(washer.id)
+    await started(hass)
+    await ticks(hass, freezer, clock, 180)
+    assert not washer.lamp
+
+
+async def test_general_message_waits_for_the_start(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    """Die Telefone melden sich erst während des Starts an: eine sofortige Meldung ginge verloren."""
+    await hass.data[DATA_MANAGER].settings.async_save_device(washer.id, DEVICE({"push": True, "recipients": ["notify.ben"], "remind": True, "remind_minutes": 1, "remind_times": 1}))
+    await finish_at_start(hass, washer, freezer, clock)
+    washer.sent.clear()
+    await ticks(hass, freezer, clock, 180)
+    assert not washer.sent
+    await started(hass)
+    await ticks(hass, freezer, clock, 30)
+    assert not washer.sent
+    await ticks(hass, freezer, clock, 120)
+    assert [call["message"].partition(" ")[0] for call in washer.sent] == ["Die", "Wartet"]
+
+
+async def test_reload_waits_for_nothing(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    await restart(hass, washer, freezer, clock)
+    await begin(hass, washer, freezer, clock, [LAMP], conditions=[{"type": "time", "from": "00:00", "to": "23:59"}])
+    assert len(washer.lamp) == 1

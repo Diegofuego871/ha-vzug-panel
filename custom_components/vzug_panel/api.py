@@ -47,6 +47,13 @@ class Unreachable(ApiError):
     """Es kam keine Verbindung zustande, etwa weil das Gerät am Wandschalter aus ist."""
 
 
+class Stranger(ApiError):
+    """Unter der Adresse antwortet ein anderes Gerät."""
+
+    def __init__(self) -> None:
+        super().__init__("another appliance answers at this address")
+
+
 class AuthFailed(ApiError):
     """Benutzername oder Passwort fehlt oder stimmt nicht."""
 
@@ -102,6 +109,12 @@ def parse_version(raw: Any) -> Version | None:
         return tuple(int(part) for part in parts) if 2 <= len(parts) <= 9 and all(len(part) <= 9 for part in parts) else None
     except ValueError:
         return None
+
+
+def same_mac(one: str, other: str) -> bool:
+    """Gleiche Adresse, egal wie sie geschrieben ist."""
+    first, second = (re.sub(r"[^0-9a-f]", "", mac.casefold()) for mac in (one, other))
+    return first == second
 
 
 def _whole_number(digits: str) -> int | float:
@@ -335,10 +348,7 @@ class Client:
                 raise
         finally:
             self._client.timeout = httpx2.Timeout(TIMEOUT)
-        mac = (await self.command("ai", "getMacAddress", kind=None, attempts=attempts)).strip()
-        # Ohne MAC wäre das Gerät nach einem Wechsel der Adresse nicht wiederzuerkennen; dann ist es kein V-ZUG-Gerät
-        if not MAC.fullmatch(dr.format_mac(mac)):
-            raise ApiError("getMacAddress: unexpected answer")
+        mac = await self.mac(attempts=attempts)
         info = await self.optional("hh", "getDeviceInfo")
         if info:
             name, model = str(info.get("name") or "").strip()[:LONGEST], str(info.get("description") or info.get("model") or "").strip()[:LONGEST]
@@ -346,6 +356,13 @@ class Client:
         status = await self.command("ai", "getDeviceStatus", attempts=attempts)
         model = (await self.command("ai", "getModelDescription", kind=None, attempts=attempts)).strip()
         return Meta(mac, str(status.get("DeviceName") or "").strip()[:LONGEST], model[:LONGEST], "")
+
+    async def mac(self, *, attempts: int = 1) -> str:
+        mac = (await self.command("ai", "getMacAddress", kind=None, attempts=attempts)).strip()
+        # Ohne MAC wäre das Gerät nach einem Wechsel der Adresse nicht wiederzuerkennen; dann ist es kein V-ZUG-Gerät
+        if not MAC.fullmatch(dr.format_mac(mac)):
+            raise ApiError("getMacAddress: unexpected answer")
+        return mac
 
     async def versions(self, meta: Meta) -> None:
         """Stand der beiden Schnittstellen. Wer "getAPIVersion" und "getDeviceInfo" nicht kennt, ist ein altes Gerät."""

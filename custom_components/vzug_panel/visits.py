@@ -25,6 +25,7 @@ class Visits:
     def __init__(self, hass: HomeAssistant, tracker: Tracker, settings: Settings) -> None:
         self.hass, self.tracker, self.settings = hass, tracker, settings
         self._unsub: CALLBACK_TYPE | None = None
+        self._unlisten: CALLBACK_TYPE = lambda: None
         self._watched: dict[str, set[str]] = {}
         # Letzte beobachtete Regung je Entität. Nicht last_changed: das beginnt nach jedem Neustart und nach jedem Ausfall des Melders neu
         self._last: dict[str, datetime] = {}
@@ -45,12 +46,12 @@ class Visits:
 
     @callback
     def async_start(self) -> None:
-        self.settings.on_change = self._watch
+        self._unlisten = self.settings.async_listen(self._watch)
         self._watch()
 
     @callback
     def async_stop(self) -> None:
-        self.settings.on_change = lambda: None
+        self._unlisten()
         if self._unsub:
             self._unsub()
             self._unsub = None

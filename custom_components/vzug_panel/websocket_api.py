@@ -102,15 +102,13 @@ def ws_choices(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
     )
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/save_device", vol.Required("device_id"): str, vol.Required("options"): DEVICE})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/save_device", vol.Required("device_id"): str, vol.Required("options"): DEVICE, vol.Optional("base"): DEVICE})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_save_device(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
-    if (manager := _manager(hass, connection, msg)) is None:
-        return
-    await manager.settings.async_save_device(msg["device_id"], msg["options"])
-    manager.async_changed()
-    connection.send_result(msg["id"])
+    """`base`: die Einstellungen, von denen das Panel ausging; ohne sie wird nicht verglichen."""
+    if (manager := _manager(hass, connection, msg)) is not None:
+        await _change(manager, connection, msg, lambda: manager.settings.async_save_device(msg["device_id"], msg["options"], msg.get("base")))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/save_order", vol.Required("device_ids"): vol.All([str], vol.Length(min=1, max=100), vol.Unique())})

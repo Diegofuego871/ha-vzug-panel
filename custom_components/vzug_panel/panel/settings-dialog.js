@@ -23,6 +23,7 @@ export async function openSettings(ctx, deviceId) {
   }
   const draft = structuredClone(device().options);
   const original = JSON.stringify(draft);
+  let base = structuredClone(draft);
   const phones = phoneItems(choices.notify);
   const preview = createTile(ctx, { preview: true });
   const kind = () => (draft.kind === "auto" ? device().guess : draft.kind);
@@ -194,7 +195,14 @@ export async function openSettings(ctx, deviceId) {
         dialog.el.querySelector('[data-tab="push"]').click();
         return toast(root, t("needOther"), true);
       }
-      await ctx.call("save_device", { device_id: deviceId, options: draft });
+      try {
+        await ctx.call("save_device", { device_id: deviceId, options: draft, base });
+      } catch (err) {
+        if (err?.code !== "conflict") throw err;
+        // Der Entwurf bleibt offen; nochmals Speichern überschreibt dann bewusst
+        base = structuredClone(device().options);
+        return toast(root, t("err_device_conflict"), true);
+      }
       dialog.close();
       toast(root, t("saved"));
     }),

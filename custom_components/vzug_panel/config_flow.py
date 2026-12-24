@@ -15,7 +15,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, TextSelector, TextSelectorConfig, TextSelectorType
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
-from .api import ApiError, AuthFailed, Client, Meta, parse_url
+from .api import ApiError, AuthFailed, Client, Meta, parse_url, same_mac
 from .const import CONF_BASE_URL, DOMAIN
 from .devices import async_appliance_entries
 from .discovery import async_discover
@@ -131,8 +131,14 @@ class VZugPanelConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_dhcp(self, discovery_info: DhcpServiceInfo) -> ConfigFlowResult:
         entry = await self.async_set_unique_id(dr.format_mac(discovery_info.macaddress))
-        # Beim bekannten Gerät ist nur die Adresse neu: https und ein eigener Anschluss bleiben
-        self._url = URL(entry.data[CONF_BASE_URL]).with_host(discovery_info.ip) if entry and CONF_BASE_URL in entry.data else URL(f"http://{discovery_info.ip}")
+        self._url = URL(f"http://{discovery_info.ip}")
+        if entry and CONF_BASE_URL in entry.data:
+            # Beim bekannten Gerät ist nur die Adresse neu: https und ein eigener Anschluss bleiben
+            known = URL(entry.data[CONF_BASE_URL])
+            self._url = known.with_host(discovery_info.ip)
+            # Ohne Anmeldung nachsehen. Startet das Gerät erst oder verlangt es ein Passwort, gilt die Meldung aus dem Netz
+            if self._url != known and await self._read(attempts=1) is None and self._meta and not same_mac(self._meta.mac, discovery_info.macaddress):
+                return self.async_abort(reason="wrong_device")
         self._abort_if_unique_id_configured(updates={CONF_BASE_URL: str(self._url)})
         error = await self._read()
         if error == "cannot_connect":

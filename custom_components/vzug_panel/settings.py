@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import voluptuous as vol
 
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 
@@ -228,7 +228,7 @@ def _renamed(routine: dict[str, Any], old: str, new: str) -> dict[str, Any]:
 
 
 class Conflict(Exception):
-    """Die Routinen wurden inzwischen anderswo geändert."""
+    """Inzwischen anderswo geändert."""
 
 
 class Settings:
@@ -239,7 +239,7 @@ class Settings:
         self.routines: list[dict[str, Any]] = []
         self.order: list[str] = []
         self.rev = 0
-        self.on_change: CALLBACK_TYPE = lambda: None
+        self._listeners: list[CALLBACK_TYPE] = []
 
     async def async_load(self) -> None:
         """Jeden Eintrag einzeln prüfen: ein beschädigter fällt weg, der Rest bleibt."""
@@ -267,10 +267,20 @@ class Settings:
         # Erst schreiben, dann übernehmen: scheitert das Schreiben, gilt weiter der alte Stand
         await self._store.async_save({"rev": rev, "order": order, "devices": devices, "routines": routines})
         self.devices, self.routines, self.rev, self.order = devices, routines, rev, order
-        self.on_change()
+        for listener in list(self._listeners):
+            listener()
 
-    async def async_save_device(self, device_id: str, options: dict[str, Any]) -> None:
+    @callback
+    def async_listen(self, listener: CALLBACK_TYPE) -> CALLBACK_TYPE:
+        """Nach jedem Speichern."""
+        self._listeners.append(listener)
+        return lambda: self._listeners.remove(listener)
+
+    async def async_save_device(self, device_id: str, options: dict[str, Any], base: dict[str, Any] | None = None) -> None:
+        """`base`: der Stand, von dem die Änderung ausging. Gilt inzwischen ein anderer, hat ihn jemand anderswo geändert."""
         async with self._lock:
+            if base is not None and base != self.device(device_id):
+                raise Conflict
             await self._save({**self.devices, device_id: options}, self.routines, self.rev)
 
     async def async_save_order(self, device_ids: list[str]) -> None:

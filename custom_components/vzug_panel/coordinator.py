@@ -21,7 +21,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import READS, START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, finite, parse_version
+from .api import READS, START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, Stranger, finite, parse_version, same_mac
 from .const import DOMAIN
 from .memory import Memory
 
@@ -148,12 +148,28 @@ class Appliance(DataUpdateCoordinator[Readings]):
         self.present = False
         """Seit dem Start oder dem letzten Ausfall schon nach seinen Angaben gefragt"""
         self._was_away = False
+        self._strange = False
+        self._serial = ""
+        """Nummer aus dem Status, nur zum Vergleichen: wechselt sie, antwortet vielleicht ein anderes Gerät"""
+
+    def _check(self, mac: str) -> None:
+        """Geräte können ihre Adresse im Heimnetz tauschen. Fremde Werte wären falsch, und Befehle gingen ans falsche Gerät."""
+        known = self.config_entry.unique_id
+        if known is None or same_mac(mac, known):
+            self._strange = False
+            return
+        if not self._strange:
+            self._strange = True
+            _LOGGER.warning("Another appliance answers at the address of one V-ZUG appliance; it counts as unreachable until its own address is known")
+        raise Stranger
 
     async def _identify(self) -> None:
         """Beginnt jede Verbindung. Ist das Gerät aus, kostet das nur einen kurzen Versuch; beim Start wartet Home Assistant darauf."""
         brief = self.last_exception is not None or not self.hass.is_running
         try:
             meta = await self.client.meta(attempts=1, connect=START_CONNECT if brief else TIMEOUT)
+            self._check(meta.mac)
+            meta.mac, self._serial = self.config_entry.unique_id or meta.mac, ""
             await self.client.versions(meta)
             firmware = await self.client.firmware()
             self.version = str(firmware["SW"]) if firmware.get("SW") else self.version
@@ -205,7 +221,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
             raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="auth_failed") from err
         except ApiError as err:
             self._failures += 1
-            if self.data is None or not self.last_update_success or self._failures >= MAX_FAILURES:
+            if self.data is None or not self.last_update_success or self._failures >= MAX_FAILURES or isinstance(err, Stranger):
                 if self.last_update_success:
                     self.async_keep()
                 # Ab jetzt nur noch kurz nachsehen, dafür oft: so ist es nach dem Einschalten bald wieder da
@@ -233,6 +249,10 @@ class Appliance(DataUpdateCoordinator[Readings]):
 
         asked, probes = self._probed is None, self._probes
         status = await self.client.status()
+        if (serial := str(status.get("Serial") or "")) != self._serial:
+            if self._serial:
+                self._check(await self.client.mac())
+            self._serial = serial or self._serial
         left = remaining(status)
         slept, self._asleep = self._asleep, status.get("Inactive") == "true"
         if old and slept != self._asleep and not self._was_away:

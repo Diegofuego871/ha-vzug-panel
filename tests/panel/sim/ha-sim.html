@@ -76,7 +76,12 @@
     choices: () => ({ notify: ["notify.familie", "notify.mobile_app_anna", "notify.mobile_app_ben"], players: entity("media_player", ["Bad", "Kueche"]), visits: [{ id: "binary_sensor.flur", name: "Bewegung Flur", kind: "motion" }, { id: "binary_sensor.waschkueche", name: "Tür Waschküche", kind: "door" }, ...(server.visits || [])], sounds: ["bell", "chime", "marimba", "pip"],
       actions: { light: { services: TURN, entities: entity("light", ["Bad", "Esstisch", "Flur", "Garten", "Keller", "Kueche", "Lese", "Stube", "Treppe", "Waschkueche"]) }, scene: { services: ["turn_on"], entities: entity("scene", ["Abend"]) } } }),
     save_order: (m) => { const own = m.device_ids.map((id) => server.devices.find((d) => d.id === id)); server.devices = server.devices.map((d) => (m.device_ids.includes(d.id) ? own.shift() : d)); },
-    save_device: (m) => { server.devices.find((d) => d.id === m.device_id).options = m.options; },
+    save_device: (m) => {
+      const device = server.devices.find((d) => d.id === m.device_id);
+      const sorted = (o) => JSON.stringify(Object.entries(o).sort());
+      if (m.base && sorted(m.base) !== sorted(device.options)) throw { code: "conflict", message: "conflict" };
+      device.options = m.options;
+    },
     save_routine: (m) => {
       if (m.rev !== server.rev) throw { code: "conflict", message: "conflict" };
       const routine = { id: "b".repeat(31) + server.rev, ...m.routine };

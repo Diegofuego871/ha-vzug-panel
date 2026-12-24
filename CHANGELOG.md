@@ -6,12 +6,18 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- A running routine stops at once when it is switched off or deleted or the appliance is paused. Until now it ran on to the end, remaining steps included.
+- The test of a routine no longer ends the real run of the same routine: both run side by side.
+- If a programme ends while Home Assistant is starting, routines and the general message wait until one minute after the start. Only then persons, sensors and phones are ready, and only then the conditions are checked.
+- If someone else changed the settings of an appliance while its window was open, saving says so. Saving again overwrites the other change.
 - If an appliance or programme does not accept a start delay, "Send to appliance" says so; "Start programme" does the same for the start command. Until now this got lost without a word.
 - "Test the flow" says that it also leaves out reminders.
 - Less load: absent appliances are not asked for their settings, open panels only receive what is new, and pages without a dashboard card load two files instead of seven.
 
 ### Fixed
 
+- If a different V-ZUG appliance answers at the stored address, for example after a new router, its values are no longer taken over and nothing is sent to it. The appliance counts as unreachable until its own address is known. After its network module has been replaced it has to be added again.
+- If the clock of the appliance is more than an hour off, "finished" still arrives, and log and duration use the time of Home Assistant.
 - "Remind me later" in a message sent by a routine had no effect if the general message does not go to that phone. Now it reminds the phone it was pressed on.
 - An appliance switched off during crease protection stayed on "Crease protection" for days. Now it counts as unloaded after 12 hours, like any other.
 - The message "finished" of a routine stayed on the phone when the next programme started.
