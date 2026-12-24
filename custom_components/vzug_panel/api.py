@@ -54,7 +54,8 @@ class NotSupported(Refused):
 
 
 type Version = tuple[int, ...]
-MAC = re.compile(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}")
+# Sechs Hexpaare. Leerzeichen, Unterstrich und Gemischtes kennt `format_mac` nicht und lässt es, wie es ist
+MAC = re.compile(r"(?:[0-9a-f]{2}[:. _-]){5}[0-9a-f]{2}", re.IGNORECASE)
 SURROGATE = re.compile(r"\\ud[89a-f]", re.IGNORECASE)
 
 

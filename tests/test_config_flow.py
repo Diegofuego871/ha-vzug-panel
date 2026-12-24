@@ -64,7 +64,7 @@ async def test_nothing_found_asks_for_the_address(hass: HomeAssistant, found: li
     assert (await fill(hass, form, host=f" {device.host} "))["type"] is FlowResultType.CREATE_ENTRY
 
 
-@pytest.mark.parametrize("answer", ["", "<b>kein MAC</b>!!", "zz:zz:zz:zz:zz:zz", "12 Zeichen!!", "fc:1b:ff:00:00:0１", '"fc:1b:ff:00:00:01"'])
+@pytest.mark.parametrize("answer", ["", "<b>kein MAC</b>!!", "zz:zz:zz:zz:zz:zz", "12 Zeichen!!", "fc:1b:ff:00:00:0１", '"fc:1b:ff:00:00:01"', "fc 1b ff 00 00 0g", "fc 1b ff 00 0001x", "fc  1b ff 00 0001", "fc\\n1b\\nff\\n00\\n00\\n01"])
 async def test_without_a_mac_it_is_no_appliance(hass: HomeAssistant, found: list[str], answer: str) -> None:
     device = Appliance(hass, add=False)
     device.answers["ai getMacAddress"] = httpx2.Response(200, text=answer)
@@ -78,6 +78,16 @@ async def test_every_spelling_of_the_mac(hass: HomeAssistant, found: list[str], 
     done = await fill(hass, await start(hass), host=device.host)
     assert done["type"] is FlowResultType.CREATE_ENTRY and done["result"].unique_id == "fc:1b:ff:00:00:01"
     assert dr.async_get(hass).async_get_devices(identifiers={(DOMAIN, "fc:1b:ff:00:00:01")})
+
+
+@pytest.mark.parametrize("answer", ["FC 1B FF 00 00 01", "fc 1b ff 00 00 01", "FC_1B_FF_00_00_01", "fc_1b_ff_00_00_01", "FC.1B.FF.00.00.01", "FC:1B-FF:00:00:01"])
+async def test_spelling_home_assistant_does_not_know(hass: HomeAssistant, found: list[str], answer: str) -> None:
+    """Home Assistant lässt sie, wie sie ist: die Kennung bestehender Einträge bleibt damit dieselbe, auch nach einem Neustart."""
+    device = Appliance(hass, add=False)
+    device.answers["ai getMacAddress"] = httpx2.Response(200, text=f" {answer}\n")
+    entry = (await fill(hass, await start(hass), host=device.host))["result"]
+    assert entry.unique_id == answer and dr.async_get(hass).async_get_devices(identifiers={(DOMAIN, answer)})
+    assert await hass.config_entries.async_reload(entry.entry_id) and entry.runtime_data.last_update_success
 
 
 async def test_password(hass: HomeAssistant, found: list[str]) -> None:
