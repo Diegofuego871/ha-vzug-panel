@@ -11,6 +11,8 @@ export const STYLES = `
   /* Auf sehr breiten Bildschirmen höchstens 1680 px breit und mittig, wie Alarmageddon */
   --vz-px: max(20px, calc((100vw - 1680px) / 2));
   --vz-soft: color-mix(in srgb, var(--vz-text) 7%, var(--vz-card));
+  /* Runde Knöpfe: überall 44 px und dieser Abstand, Vorbild ist der Kopf des Protokolls (Wunsch des Nutzers) */
+  --vz-gap: 28px;
   display: flex; flex-direction: column; box-sizing: border-box; color: var(--vz-text); font-size: 14px; line-height: 1.4;
   font-family: var(--ha-font-family-body, Roboto, system-ui, sans-serif); -webkit-font-smoothing: antialiased;
   /* handle_safe_area: Home Assistant schreibt die Abstände in dieses Dokument, das Panel hält sie selbst frei */
@@ -43,7 +45,7 @@ b { font-weight: 600; }
 .vz-aboutname { font-size: 27px; font-weight: 700; line-height: 1.1; letter-spacing: -.022em; white-space: nowrap; }
 .vz-aboutversion { margin-top: 6px; font-size: 15px; font-weight: 500; opacity: .78; }
 @media (prefers-reduced-transparency: reduce) { .vz-frost { background: light-dark(rgb(236, 240, 245), rgb(12, 14, 18)); } .vz-about { background: var(--vz-card); } }
-.vz-headacts { display: flex; gap: 14px; }
+.vz-headacts { display: flex; gap: var(--vz-gap); }
 .vz-menu { margin-left: -8px; background: none !important; }
 .vz-content { flex: 1; min-height: 0; overflow: auto; padding: 4px var(--vz-px) calc(24px + var(--safe-area-inset-bottom, 0px)); }
 .vz-ib { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--vz-soft); color: var(--vz-muted); transition: transform .12s; }
@@ -90,9 +92,9 @@ b { font-weight: 600; }
 /* Farbe und Symbol des Geräts: der Verlauf läuft von links nach rechts aus, wie bei den Aktionen in Alarmageddon */
 .vz-tile { border-color: color-mix(in srgb, var(--c) 30%, var(--vz-line)); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 22%, var(--vz-card)) 0%, var(--vz-card) 70%); }
 .vz-sym { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; }
-/* Drei Knöpfe neben dem Namen: Kreise 36 px, die Tippfläche bleibt 44 px */
-.vz-tl .vz-ib { position: relative; isolation: isolate; background: none; }
-.vz-tl .vz-ib::before { content: ""; position: absolute; z-index: -1; inset: 1px; border-radius: 50%; background: var(--vz-soft); }
+/* Über der Tippfläche der Kachel (.vz-open) */
+.vz-tl .vz-ib { position: relative; }
+.vz-tl .vz-ib:not(.vz-move) ~ .vz-ib:not(.vz-move) { margin-left: calc(var(--vz-gap) - 8px); }
 .vz-symnow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
 .vz-symbig { width: 48px; height: 48px; margin-right: 4px; }
 .vz-syms { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -179,10 +181,6 @@ b { font-weight: 600; }
 .vz-instead svg { flex: none; margin-top: 1px; opacity: .7; }
 
 /* Ablauf aller Routinen und Meldungen: jede Zeile nennt ihre Herkunft */
-.vz-dh .vz-eyes { margin-right: 6px; }
-/* Genug Abstand zum X (Wunsch des Nutzers) */
-.vz-dh .vz-gear { margin-right: 18px; }
-.vz-dh .vz-eyes svg { width: 24px; height: 24px; }
 .vz-asks { display: grid; gap: 8px; margin-bottom: 18px; }
 .vz-asks .vz-ask { margin: 0; }
 .vz-part { margin-top: 12px; }
@@ -298,8 +296,9 @@ section + .vz-frame { margin-top: 18px; }
 /* fit-content, nicht auto: auto streckt einen <dialog> über die ganze Höhe */
 .vz-dlg.vz-small { width: min(400px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); }
 .vz-dlg::backdrop { background: rgba(8, 14, 18, .5); }
-.vz-dh { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px 22px; }
-.vz-headtx { flex: 1; min-width: 0; }
+.vz-dh { --g: 12px; flex: none; display: flex; align-items: center; gap: var(--g); padding: 14px 16px 10px 22px; }
+.vz-dh > .vz-ib + .vz-ib { margin-left: calc(var(--vz-gap) - var(--g)); }
+.vz-headtx { flex: 1; min-width: 0; outline: 0; }
 .vz-where { display: block; color: var(--vz-muted); font-size: 13px; }
 .vz-name:has(input) + .vz-where { display: none; }
 /* Fenster eines Geräts: derselbe Verlauf wie auf seiner Kachel (Entscheid des Nutzers). Nebentexte dunkler, damit sie darauf lesbar bleiben */
@@ -396,7 +395,7 @@ section + .vz-frame { margin-top: 18px; }
 .vz-group:has(.vz-drop) { border-color: var(--vz-accent); box-shadow: 0 0 0 2px var(--vz-accent); }
 .vz-openstep { border-color: color-mix(in srgb, var(--z, var(--vz-accent)) 60%, var(--vz-card)); }
 .vz-form { flex: 0 0 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.vz-acts { display: flex; gap: 8px; }
+.vz-acts { display: flex; gap: var(--vz-gap); }
 .vz-grip { flex: none; width: 32px; height: 44px; margin: 0 -6px 0 -8px; padding: 0; border: 0; display: grid; place-items: center; background: none; color: var(--vz-muted); cursor: grab; touch-action: none; }
 .vz-lab { margin: 16px 0 6px; color: var(--vz-muted); font-size: 13px; font-weight: 700; }
 .vz-plus { display: flex; flex-direction: column; align-items: center; }
@@ -426,9 +425,9 @@ section + .vz-frame { margin-top: 18px; }
   .vz-toast { inset: calc(12px + var(--safe-area-inset-top, 0px)) auto auto 50%; }
   .vz-grid { gap: 14px; }
   .vz-dlg:not(.vz-small) { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: var(--safe-area-inset-top, 0px) 0 var(--safe-area-inset-bottom, 0px); }
-  .vz-dh { padding-left: 16px; gap: 10px; }
+  .vz-dh { --g: 10px; padding-left: 16px; }
   /* Neben Stift, Auge und X muss "Waschmaschine" auf eine Zeile passen */
-  .vz-dh:has(.vz-eyes) { padding: 14px 14px 10px 14px; gap: 8px; }
+  .vz-dh:has(.vz-eyes) { --g: 8px; padding: 14px 14px 10px 14px; }
   .vz-dh:has(.vz-eyes) h2 { font-size: 17px; }
   .vz-dh:has(.vz-eyes) .vz-name { gap: 0; }
   .vz-dh:has(.vz-eyes) .vz-name .vz-ib { margin: 0 -8px 0 -4px; }
@@ -465,22 +464,26 @@ section + .vz-frame { margin-top: 18px; }
   .vz-group .vz-pick { grid-template-columns: minmax(0, 1fr); }
   .vz-seg button { flex-direction: column; gap: 2px; min-height: 52px; font-size: 12px; }
   .vz-choose .vz-seg:last-child { gap: 0; }
-  .vz-flow .vz-step[data-step] > .vz-acts, .vz-group > .vz-step > .vz-acts, .vz-flow > .vz-step[data-id] > .vz-acts { width: 100%; justify-content: flex-end; gap: 14px; }
+  .vz-flow .vz-step[data-step] > .vz-acts, .vz-group > .vz-step > .vz-acts, .vz-flow > .vz-step[data-id] > .vz-acts { width: 100%; justify-content: flex-end; }
 }
-/* Schmale Kachel neben anderen (Tablet): die Knöpfe rücken neben die Trommel, damit der Name die ganze Zeile hat */
-@media (min-width: 426px) {
-  .vz-tile:has(> .vz-knobs) { container-type: inline-size; }
-  @container (max-width: 345px) {
-    .vz-knobs { flex-wrap: wrap; justify-content: flex-end; row-gap: 14px; position: relative; z-index: 1; pointer-events: none; }
-    .vz-knobs > .vz-tx { flex-basis: calc(100% - 60px); }
-    .vz-knobs > .vz-ib { pointer-events: auto; }
-    .vz-knobs + .vz-ringrow { margin-top: -58px; }
-    .vz-knobs + .vz-ringrow > .vz-info { padding-top: 54px; }
-  }
+/* Reicht die Breite nicht für Namen und Knöpfe, rücken die Knöpfe neben die Trommel, damit der Name die ganze Zeile hat */
+.vz-tile:has(> .vz-knobs) { container-type: inline-size; }
+@container (max-width: 380px) {
+  .vz-knobs { flex-wrap: wrap; justify-content: flex-end; row-gap: 14px; position: relative; z-index: 1; pointer-events: none; }
+  .vz-knobs > .vz-tx { flex-basis: calc(100% - 60px); }
+  .vz-knobs > .vz-ib { pointer-events: auto; }
+  .vz-knobs + .vz-ringrow { margin-top: -58px; gap: 12px; }
+  .vz-knobs + .vz-ringrow > .vz-info { padding-top: 54px; }
+  /* Drei Knöpfe brauchen 188 px, die Trommel nimmt den Rest */
+  .vz-knobs + .vz-ringrow > .vz-ring { width: min(136px, calc(100cqw - 200px)); height: auto; aspect-ratio: 1; }
+  .vz-knobs + .vz-ringrow .vz-drum { inset: 10.3%; }
 }
-/* Schmale Telefone: der Name behält eine Zeile, die Knöpfe rücken etwas zusammen */
-@media (max-width: 425px) { .vz-tile h3 { font-size: 16px; } .vz-tl .vz-ib { margin: 0 -4px; } .vz-tl .vz-ib::before { inset: 3px; } .vz-tl .vz-sym { width: 32px; height: 32px; } }
-@media (max-width: 385px) { .vz-tile h3 { font-size: 15px; } .vz-tl .vz-sym { width: 28px; height: 28px; } }
-@media (max-width: 370px) { .vz-tl .vz-ib { margin: 0 -6px; } .vz-tl .vz-ib::before { inset: 4px; } }
+/* Sehr schmal: die Knöpfe haben eine eigene Zeile */
+@container (max-width: 295px) {
+  .vz-knobs + .vz-ringrow { margin-top: 0; }
+  .vz-knobs + .vz-ringrow > .vz-info { padding-top: 0; }
+  .vz-knobs + .vz-ringrow > .vz-ring { width: 112px; }
+}
+@media (max-width: 370px) { .vz-dh:has(.vz-eyes) { padding-inline: 10px; } }
 @media (max-width: 360px) { .vz-ringrow { flex-wrap: wrap; } .vz-pick { grid-template-columns: minmax(0, 1fr); } }
 `;

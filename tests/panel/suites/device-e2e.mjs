@@ -66,7 +66,7 @@ for (const mobile of devices) {
     window.__publish();
   });
   check(`${where}: nicht erreichbar sperrt alles`, (await dlg.locator(".vz-notice").textContent()).startsWith("Das Gerät ist nicht erreichbar") && !(await dlg.locator(".vz-set :is(button, input, select):enabled:visible").count()));
-  check(`${where}: sagt, seit wann`, /Zuletzt gesehen \d\d:\d\d\.$/.test(await dlg.locator(".vz-notice").textContent()), await dlg.locator(".vz-notice").textContent());
+  check(`${where}: sagt, seit wann`, /Zuletzt gesehen (?:\d+\. \S+, )?\d\d:\d\d\.$/.test(await dlg.locator(".vz-notice").textContent()), await dlg.locator(".vz-notice").textContent());
   check(`${where}: Verweis auf Home Assistant`, (await dlg.locator(".vz-more").getAttribute("href")) === "/config/devices/device/d2");
   await dlg.getByText("Schliessen", { exact: true }).click();
 

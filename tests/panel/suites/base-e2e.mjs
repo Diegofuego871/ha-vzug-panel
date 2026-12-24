@@ -10,7 +10,7 @@ for (const mobile of devices) {
   check(`${where}: drei Kacheln`, (await p.frame.locator(".vz-tile").count()) === 3);
   check(`${where}: Name nie als HTML`, (await text(0, "h3")) === "Waschmaschine <b>EG</b>");
   check(`${where}: Restzeit`, (await text(0, ".vz-big")) === "0:42Std.", await text(0, ".vz-big"));
-  check(`${where}: Ende und Programm`, /Fertig um \d\d:\d\d40 °C Buntwäsche/.test(await text(0, ".vz-info")), await text(0, ".vz-info"));
+  check(`${where}: Ende und Programm`, /Fertig um (?:\d+\. \S+, )?\d\d:\d\d40 °C Buntwäsche/.test(await text(0, ".vz-info")), await text(0, ".vz-info"));
   check(`${where}: Knitterschutz ist fertig`, (await text(1, ".vz-state")) === "Knitterschutz" && (await text(1, ".vz-big")) === "Fertig");
   check(`${where}: Hinweis der Maschine`, (await text(2, ".vz-notice")) === "Bitte Glanzmittel nachfüllen" && !(await tile(1).locator(".vz-notice").isVisible()));
   check(`${where}: "Ausgeräumt" nur wenn fertig`, !(await tile(0).getByText("Ausgeräumt").isVisible()) && (await tile(1).getByText("Ausgeräumt").isVisible()));
@@ -77,7 +77,7 @@ for (const mobile of devices) {
   }
 
   const gaps = await p.frame.locator(".vz-headacts").evaluate((el) => { const shown = [...el.children].filter((b) => !b.hidden).map((b) => b.getBoundingClientRect()); return shown.slice(1).map((b, i) => Math.round(b.left - shown[i].right)).join(); });
-  check(`${where}: Knöpfe oben mit Abstand`, /^14(,14)*$/.test(gaps), gaps);
+  check(`${where}: Knöpfe oben mit Abstand`, /^28(,28)*$/.test(gaps), gaps);
 
   if (mobile) {
     // Übliche Namen brechen neben drei Knöpfen nicht mitten im Wort um. "Waschmaschine" braucht fett in Arial 7.84 em; gemessen wird der Platz, die Schrift ist auf jedem Rechner eine andere
@@ -119,35 +119,22 @@ for (const [data, lang, title] of [["nodevices", "de-CH", "Noch kein Gerät"], [
   await p.ctx.close();
 }
 
-// Knöpfe der Kachel: gross und mit Abstand. "Waschmaschine" braucht rund 7.9 em; gemessen wird der Platz, nicht der Umbruch, der von der Schrift abhängt
-for (const [width, size, gap] of [[360, 36, 4], [375, 38, 6], [390, 38, 6], [430, 42, 10], [474, 42, 10]]) {
-  const p = await open(browser, { mobile: true });
-  await p.page.setViewportSize({ width, height: 844 });
-  await p.page.evaluate(() => { window.__server.devices[0].name = "Waschmaschine"; window.__publish(); });
-  await p.frame.getByText("Waschmaschine", { exact: true }).waitFor();
-  const got = await p.frame.locator(".vz-tile").first().evaluate((el) => {
-    const x = [...el.querySelectorAll(".vz-tl .vz-ib")].slice(0, 2).map((b) => b.getBoundingClientRect().x);
-    const dot = parseFloat(getComputedStyle(el.querySelector(".vz-tl .vz-ib"), "::before").width);
-    const name = el.querySelector("h3");
-    return { knobs: `${dot},${x[1] - x[0] - dot}`, room: name.parentElement.clientWidth / parseFloat(getComputedStyle(name).fontSize) };
-  });
-  check(`Knöpfe der Kachel bei ${width} px`, got.knobs === `${size},${gap}` && got.room >= 7.9, JSON.stringify(got));
-  await p.page.close();
-}
-
-// Kachel neben anderen auf dem Tablet: der Name hat die ganze Zeile, die Knöpfe stehen darunter neben der Trommel
-for (const [width, height, below] of [[820, 1180, true], [1180, 820, true], [1024, 768, false], [1400, 950, false]]) {
-  const p = await open(browser);
+// Knöpfe der Kachel: überall gleich gross und mit demselben Abstand wie im Protokoll. "Waschmaschine" braucht rund 7.9 em; gemessen wird der Platz, nicht der Umbruch, der von der Schrift abhängt.
+// Reicht die Breite nicht für Name und Knöpfe, stehen die Knöpfe unter dem Namen neben der Trommel
+for (const [width, height] of [[360, 780], [375, 812], [390, 844], [430, 932], [476, 1034], [820, 1180], [1180, 820], [1024, 768], [1400, 950]]) {
+  const p = await open(browser, { mobile: width < 500 });
   await p.page.setViewportSize({ width, height });
   await p.page.evaluate(() => { window.__server.devices[0].name = "Waschmaschine"; window.__publish(); });
   await p.frame.getByText("Waschmaschine", { exact: true }).waitFor();
   const got = await p.frame.locator(".vz-tile").first().evaluate((el) => {
     const box = (x) => el.querySelector(x).getBoundingClientRect();
-    const [name, knob, last, drum, state, tile] = [box("h3"), box(".vz-ib"), box('.vz-ib[title="Einstellungen"]'), box(".vz-ring"), box(".vz-state"), el.getBoundingClientRect()];
+    const all = [...el.querySelectorAll(".vz-tl .vz-ib")].map((b) => b.getBoundingClientRect()).filter((b) => b.width);
+    const [name, knob, last, drum, state, tile] = [box("h3"), all[0], all.at(-1), box(".vz-ring"), box(".vz-state"), el.getBoundingClientRect()];
     return { width: tile.width, below: knob.top >= name.bottom, room: el.querySelector("h3").parentElement.clientWidth / parseFloat(getComputedStyle(el.querySelector("h3")).fontSize),
-      clear: knob.left >= drum.right && state.top >= last.bottom - 1 || knob.bottom <= drum.top, inside: last.right <= tile.right, small: el.scrollWidth > el.clientWidth };
+      knobs: all.map((b, i) => `${Math.round(b.width)}${i ? `+${Math.round(b.left - all[i - 1].right)}` : ""}`).join(), dot: getComputedStyle(all.length && el.querySelector(".vz-tl .vz-ib")).backgroundColor !== "rgba(0, 0, 0, 0)",
+      clear: knob.bottom <= drum.top || (knob.left >= drum.right && state.top >= last.bottom - 1), drum: drum.width, inside: last.right <= tile.right, small: el.scrollWidth > el.clientWidth };
   });
-  check(`Kachel bei ${width} px: Name hat Platz, Knöpfe frei`, got.room >= 7.9 && got.clear && got.inside && !got.small && got.below === (got.width < 379), JSON.stringify(got));
+  check(`Knöpfe der Kachel bei ${width} px: gross, mit Abstand, Name hat Platz`, got.knobs === "44,44+28,44+28" && got.dot && got.room >= 7.9 && got.clear && got.inside && !got.small && got.drum >= 96, JSON.stringify(got));
   await p.frame.locator('.vz-tile .vz-ib[title="Protokoll"]').first().click({ timeout: 3000 });
   await p.frame.locator(".vz-dlg").first().waitFor();
   await p.page.keyboard.press("Escape");

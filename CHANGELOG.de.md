@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.1] - 2026-12-24
+
+### Geändert
+
+- Alle runden Knöpfe sind überall gleich gross und haben denselben Abstand: oben im Panel, auf den Kacheln, oben in den Fenstern und in den Routinen. Ist eine Kachel zu schmal für Name und Knöpfe, rücken die Knöpfe unter den Namen neben die Trommel.
+
+### Behoben
+
+- Öffnete sich auf dem Telefon ein Fenster, hatte das X einen farbigen Rahmen und wirkte grösser als der Knopf daneben.
+
 ## [1.0.0] - 2026-12-24
 
 ### Hinzugefügt
@@ -290,6 +300,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[1.0.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.0
 [0.13.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.13.0
 [0.12.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.3

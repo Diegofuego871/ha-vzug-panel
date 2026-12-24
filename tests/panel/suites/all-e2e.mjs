@@ -42,7 +42,7 @@ for (const mobile of devices) {
   for (const tab of ["look", "routines", "push", "live"]) {
     await settings.locator(`[data-tab="${tab}"]`).click();
     const [a, b] = [await eyes.boundingBox(), await settings.locator('.vz-dh [aria-label="Schliessen"]').boundingBox()];
-    check(`${where}: Knopf auf dem Reiter ${tab}, mit Abstand neben dem X`, a && b.x - a.x - a.width >= 14 && Math.abs(a.y - b.y) < 1, JSON.stringify([a, b]));
+    check(`${where}: Knopf auf dem Reiter ${tab}, mit Abstand neben dem X`, a && Math.round(b.x - a.x - a.width) === 28 && a.width === 44 && Math.abs(a.y - b.y) < 1, JSON.stringify([a, b]));
     if (tab === "routines") {
       await p.page.waitForTimeout(500);
       await p.page.screenshot({ path: `${outDir}all-kopf-${mobile ? "mobile" : "desktop"}.png` });

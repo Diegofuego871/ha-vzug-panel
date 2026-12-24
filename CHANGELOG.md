@@ -2,6 +2,16 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.1] - 2026-12-24
+
+### Changed
+
+- All round buttons have the same size and the same distance everywhere: at the top of the panel, on the tiles, at the top of the windows and in the routines. If a tile is too narrow for name and buttons, the buttons move below the name next to the drum.
+
+### Fixed
+
+- When a window opened on a phone, the X had a coloured frame and looked larger than the button next to it.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added
@@ -290,6 +300,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
+[1.0.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.0
 [0.13.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.13.0
 [0.12.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.3

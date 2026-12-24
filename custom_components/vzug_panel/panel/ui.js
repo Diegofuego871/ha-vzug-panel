@@ -27,7 +27,8 @@ export const button = (label, { iconName, primary, danger, extra, onclick, ...re
   h("button", { type: "button", class: `vz-btn${primary ? " vz-primary" : ""}${danger ? " vz-danger" : ""}${extra ? ` ${extra}` : ""}`, onclick, ...rest }, iconName && icon(iconName, 18), h("span", {}, label));
 
 export const iconButton = (name, label, onclick, { danger, extra, ...rest } = {}) =>
-  h("button", { type: "button", class: `vz-ib${danger ? " vz-danger" : ""}${extra ? ` ${extra}` : ""}`, "aria-label": label, title: label, onclick, ...rest }, icon(name));
+  // Diese Zeichen füllen ihr Feld weiter aus als die anderen: etwas kleiner sehen alle gleich gross aus
+  h("button", { type: "button", class: `vz-ib${danger ? " vz-danger" : ""}${extra ? ` ${extra}` : ""}`, "aria-label": label, title: label, onclick, ...rest }, icon(name, ["flow", "eyes", "eye"].includes(name) ? 18 : 20));
 
 export const badge = (name, color) => h("span", { class: "vz-badge", style: color && `--z:${color}` }, icon(name));
 
@@ -263,7 +264,8 @@ export function openDialog(root, t, { title, label = title, look, tools = [], ba
       if (ok && el.isConnected) api.close();
     },
   };
-  el.append(h("header", { class: "vz-dh" }, symbol, h("div", { class: "vz-headtx" }, heading, where), tools, iconButton("close", t("close"), api.ask, { autofocus: true })), bar || "", content, h("footer", { class: "vz-df" }, footer));
+  // Der Fokus beginnt beim Titel: auf einem Knopf zeichnet das Telefon beim Öffnen einen Rahmen, der ihn grösser wirken lässt
+  el.append(h("header", { class: "vz-dh" }, symbol, h("div", { class: "vz-headtx", tabindex: -1, autofocus: true }, heading, where), tools, iconButton("close", t("close"), api.ask)), bar || "", content, h("footer", { class: "vz-df" }, footer));
   if (!footer.length) el.lastChild.remove();
   api.paintLook(look);
   el.addEventListener("cancel", (e) => { e.preventDefault(); api.ask(); });

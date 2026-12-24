@@ -48,7 +48,8 @@ Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten 
 - Tests messen Platz in `em`, nicht den Umbruch: jeder Rechner hat eine andere Schrift (die CI war deshalb rot).
 - Sehr breite Bildschirme: Inhalt höchstens 1680 px und mittig (`--vz-px`), wie Alarmageddon.
 - Entwürfe nie still verwerfen. Während einer Geste oder Eingabe nichts neu aufbauen.
-- Runde Knöpfe 44 px, Schalter links vom Text, ein Bestätigungsdialog für jedes Löschen.
+- Runde Knöpfe 44 px mit 28 px Abstand (`--vz-gap`), überall gleich, auch auf schmalen Kacheln (Wunsch des Nutzers 2026-12-24). Der Fokus beginnt in Fenstern beim Titel, nicht auf einem Knopf: iPhones zeichnen sonst einen Rahmen darum.
+- Schalter links vom Text, ein Bestätigungsdialog für jedes Löschen.
 
 ## Home Assistant 2026.12
 

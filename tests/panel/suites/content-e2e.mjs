@@ -142,7 +142,7 @@ for (const mobile of devices) {
   await field.locator(".vz-tok").first().click();
   check(`${where}: Baustein erklärt sich`, (await option.textContent()).includes("Zum Beispiel 0,6 kWh"), await option.textContent());
   await option.locator('[title="Löschen: Strom"]').click();
-  check(`${where}: Baustein entfernen, laufendes Gerät mit echter Zeit`, /^Neu <i>x<\/i>! +Tumbler: noch 40 Min\. \(\d\d:\d\d\)$/.test((await text(popup)).replace(/\s+/g, " ")), await text(popup));
+  check(`${where}: Baustein entfernen, laufendes Gerät mit echter Zeit`, /^Neu <i>x<\/i>! +Tumbler: noch 40 Min\. \((?:\d+\. \S+, )?\d\d:\d\d\)$/.test((await text(popup)).replace(/\s+/g, " ")), await text(popup));
 
   // Verwerfen fragt nach; Übernehmen schreibt in den Entwurf
   await p.page.keyboard.press("Escape");

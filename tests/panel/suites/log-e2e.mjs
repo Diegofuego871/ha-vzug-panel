@@ -61,8 +61,11 @@ for (const mobile of devices) {
   await (mobile ? p.page.touchscreen.tap(ring.x + 60, ring.y + 60) : p.page.mouse.click(ring.x + 60, ring.y + 60));
   await dlg.waitFor();
   check(`${where}: Tipp auf die Kachel öffnet das Protokoll`, (await dlg.locator(".vz-where").textContent()).startsWith("Protokoll"));
+  await dlg.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const head = await dlg.locator(".vz-dh button:visible").evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return [el.title, Math.round(r.left), Math.round(r.right)]; }));
-  check(`${where}: Zahnrad mit Abstand zum X`, head.map(([title]) => title).join() === "Einstellungen,Schliessen" && head[1][1] - head[0][2] >= 24, JSON.stringify(head));
+  check(`${where}: Zahnrad mit Abstand zum X`, head.map(([title]) => title).join() === "Einstellungen,Schliessen" && head[1][1] - head[0][2] === 28, JSON.stringify(head));
+  // Der Rahmen des Fokus liesse das X beim Öffnen grösser wirken als das Zahnrad
+  check(`${where}: beim Öffnen kein Rahmen um das X`, await dlg.locator('.vz-dh [aria-label="Schliessen"]').evaluate((el) => !el.matches(":focus") && el.closest(".vz-dlg").matches(":focus-within")));
   await p.page.waitForTimeout(350);
   await p.page.screenshot({ path: `${outDir}log-gear-${mobile ? "mobile" : "desktop"}.png` });
   await dlg.locator(".vz-gear").click();
