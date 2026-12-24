@@ -5,16 +5,23 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 import json
+import time
 from typing import Any
 
+import httpx2
+import orjson
 import pytest
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 
+from custom_components.vzug_panel import api
 from custom_components.vzug_panel.button import _start
+from custom_components.vzug_panel.calls import _ADDRESS
 from custom_components.vzug_panel.const import DATA_MANAGER
+from custom_components.vzug_panel.discovery import PONG, _Answers
 from custom_components.vzug_panel.settings import DEVICE, ROUTINE
 from custom_components.vzug_panel.sounds import SOUNDS
 
@@ -348,3 +355,100 @@ async def test_stopped_while_waking_a_player(hass: HomeAssistant, entry, monkeyp
     await hass.async_block_till_done(wait_background_tasks=True)
     assert {name: len(found) for name, found in calls.items() if found} == {"turn_on": 1, "turn_off": 1}
     assert calls["turn_off"][0]["entity_id"] == ["media_player.aus"]
+
+
+# ----- Unbrauchbare Antworten eines defekten oder fremden Geräts -----
+
+HUGE = "9" * 40
+
+
+class Endless(httpx2.AsyncByteStream):
+    def __init__(self, pause: float) -> None:
+        self.pause, self.sent = pause, 0
+
+    async def __aiter__(self):
+        while True:
+            self.sent += 65536 if not self.pause else 1
+            yield b" " * (65536 if not self.pause else 1)
+            await asyncio.sleep(self.pause)
+
+
+@pytest.mark.parametrize("pause", [0, 0.01])
+async def test_answer_without_an_end(hass: HomeAssistant, monkeypatch, pause: float) -> None:
+    """Zu gross oder tropfenweise: die Anfrage endet, statt den Speicher zu füllen oder das Gerät für immer zu belegen."""
+    monkeypatch.setattr(api, "WHOLE_TIMEOUT", 0.5)
+    device, stream = Appliance(hass, add=False), Endless(pause)
+    device.answers["ai getDeviceStatus"] = httpx2.Response(200, stream=stream)
+    client = api.Client(f"http://{device.host}")
+    async with asyncio.timeout(5):
+        with pytest.raises(api.ApiError):
+            await client.command("ai", "getDeviceStatus", attempts=1)
+        assert (await client.command("hh", "getZHMode"))["value"] == 2
+    assert stream.sent < 4 * 1024 * 1024
+    await client.aclose()
+
+
+@pytest.mark.parametrize("charset", ["hex", "gibtesnicht", "utf-7", "utf-16"])
+async def test_odd_charset(hass: HomeAssistant, charset: str) -> None:
+    device = Appliance(hass, add=False)
+    content = b'{"value": "+2D0-"}' if charset == "utf-7" else b'{"value": "a"}'
+    device.answers["ai getDeviceStatus"] = httpx2.Response(200, content=content, headers={"Content-Type": f"application/json; charset={charset}"})
+    client = api.Client(f"http://{device.host}")
+    try:
+        (await client.command("ai", "getDeviceStatus", attempts=1))["value"].encode()
+    except api.ApiError:
+        assert charset == "utf-16"
+    await client.aclose()
+
+
+async def test_huge_counter_does_not_stop_the_saving(hass: HomeAssistant, setup, hass_storage) -> None:
+    """Zahlen über 64 Bit lassen sich nicht speichern: kein Gerät überstand danach einen Neustart ohne Verbindung."""
+    device = Appliance(hass)
+    device.answers["hh getEcoInfo"] = httpx2.Response(200, text=f'{{"energy": {{"total": 5.5, "program": {HUGE}}}, "water": {{"total": -{HUGE}}}}}')
+    await ready(hass, device)
+    assert hass.states.get("sensor.waschmaschine_energy").state == "5.5"
+    assert await hass.config_entries.async_unload(device.entry.entry_id)
+    (kept,) = hass_storage["vzug_panel.devices"]["data"].values()
+    assert orjson.dumps(kept) and kept["eco"]["energy"]["total"] == 5.5
+
+
+@pytest.mark.parametrize("what", ["options", "programs"])
+async def test_number_and_length_are_limited(hass: HomeAssistant, what: str) -> None:
+    device = Appliance(hass, "N" * 5000, "AdoraDish V6000")
+    device.kind, device.api = "GS", "1.8.0"
+    if what == "options":
+        device.options = {"U": {f"Ton{n}": command("boolean", "T" * 5000, "true") for n in range(600)}}
+    else:
+        device.programs = {n: {"id": n, "name": f"P{n}" + "x" * 5000, "status": "idle"} for n in range(600)}
+    device.errors, device.status = ["F" * 5000] * 500, "S" * 5000
+    await ready(hass, device)
+    await device.run(program="B" * 5000)
+    states = hass.states.async_all()
+    assert len(states) < 300 and (what == "programs" or len(hass.states.async_all("switch")) == api.MOST)
+    assert what == "options" or len(device.appliance.programs) == api.MOST
+    assert max(len(state.name) for state in states) <= 400 and max(len(json.dumps(dict(state.attributes), default=str)) for state in states) < 64 * 1024
+    assert "B" * 255 in {state.state for state in states}
+
+
+def test_blacking_out_takes_no_time() -> None:
+    for text in ("a" * 100_000, "a/" * 50_000, "1.2.3.4" * 15_000, "aa:" * 30_000):
+        began = time.perf_counter()
+        _ADDRESS.sub("<address>", text)
+        assert time.perf_counter() - began < 1, text[:8]
+
+
+def test_search_takes_a_limited_number() -> None:
+    answers = _Answers()
+    for number in range(5000):
+        answers.datagram_received(PONG, (f"10.0.{number // 256}.{number % 256}", 2047))
+    assert len(answers.hosts) == 50
+
+
+@pytest.mark.parametrize("url", ["https://{}:8443", "http://{}:8080", "https://{}", "http://{}"])
+async def test_new_address_keeps_scheme_and_port(hass: HomeAssistant, url: str) -> None:
+    device = Appliance(hass, add=False)
+    entry = MockConfigEntry(domain="vzug_panel", unique_id=device.mac, data={"base_url": url.format("192.0.2.251"), "username": "a", "password": "b"})
+    entry.add_to_hass(hass)
+    info = DhcpServiceInfo(ip="192.0.2.252", hostname="vzug", macaddress=device.mac.replace(":", ""))
+    result = await hass.config_entries.flow.async_init("vzug_panel", context={"source": "dhcp"}, data=info)
+    assert result["reason"] == "already_configured" and entry.data == {"base_url": url.format("192.0.2.252"), "username": "a", "password": "b"}

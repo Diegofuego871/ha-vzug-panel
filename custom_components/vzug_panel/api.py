@@ -25,6 +25,10 @@ from homeassistant.util.ssl import get_default_no_verify_context
 
 RETRY_DELAY = 2.0
 TIMEOUT = 10.0
+# Das Zeitlimit oben gilt je Lesevorgang: für die ganze Antwort zählen Dauer und Grösse. Echte Antworten haben wenige KB
+WHOLE_TIMEOUT, WHOLE_BYTES = 30.0, 1024 * 1024
+# So viele Einstellungen oder Programme hat kein echtes Gerät, so lange Namen auch nicht
+MOST, LONGEST = 200, 100
 # So lange darf der Aufbau der ersten Verbindung dauern, während Home Assistant startet: es wartet auf jedes Gerät
 START_CONNECT = 3.0
 # Kennung der Waschmittel ab hh 1.12 und der Text, den "setdetergent…" erwartet
@@ -98,6 +102,11 @@ def parse_version(raw: Any) -> Version | None:
     return version if len(version) >= 2 else None
 
 
+def _whole_number(digits: str) -> int | float:
+    """Ganze Zahlen über 64 Bit kann Home Assistant nicht speichern."""
+    return int(digits) if len(digits) <= 18 else float(digits)
+
+
 def clean(text: Any) -> str:
     """Ohne die Zeichen aus der eigenen Symbolschrift des Geräts und ohne doppelte Leerzeichen."""
     return " ".join("".join(c for c in str(text or "") if unicodedata.category(c) != "Co").split())
@@ -143,9 +152,18 @@ def parse_url(host: str) -> URL | None:
         return None
 
 
+def _text(response: httpx2.Response, content: bytes) -> str:
+    try:
+        text = content.decode(response.charset_encoding or "utf-8", "replace")
+    except LookupError, UnicodeError, ValueError:
+        text = content.decode("utf-8", "replace")
+    # "utf-7" kann halbe Zeichenpaare liefern
+    return text.encode("utf-8", "replace").decode("utf-8")
+
+
 def _parse(text: str) -> Any:
     # NaN und Infinity sind kein JSON, Python liest sie trotzdem
-    data = json.loads(text, parse_constant=lambda _: None)
+    data = json.loads(text, parse_constant=lambda _: None, parse_int=_whole_number)
     if SURROGATE.search(text):
         # Ein halbes Zeichenpaar kann Home Assistant nicht speichern; ganze bleiben, wie sie sind
         return json.loads(json.dumps(data, ensure_ascii=False).encode("utf-8", "replace"))
@@ -185,10 +203,19 @@ class Client:
     async def aclose(self) -> None:
         await self._client.aclose()
 
-    async def _get(self, url: str) -> httpx2.Response:
+    async def _get(self, url: str) -> tuple[int, str]:
+        """Status und Text der Antwort."""
         async with self._lock:
             try:
-                return await self._client.get(url)
+                async with asyncio.timeout(WHOLE_TIMEOUT), self._client.stream("GET", url) as response:
+                    content = bytearray()
+                    async for part in response.aiter_bytes():
+                        content += part
+                        if len(content) > WHOLE_BYTES:
+                            raise httpx2.ReadError("too large", request=response.request)
+                    return response.status_code, _text(response, bytes(content))
+            except TimeoutError as err:
+                raise httpx2.ReadTimeout("too slow") from err
             except httpx2.PoolTimeout:
                 # Niemand sonst nutzt die Verbindung: sie hängt für immer, also neu beginnen
                 old, self._client = self._client, self._create()
@@ -207,7 +234,7 @@ class Client:
         for attempt in range(attempts):
             await asyncio.sleep(attempt * RETRY_DELAY)
             try:
-                response = await self._get(url)
+                status, text = await self._get(url)
             except httpx2.HTTPError as err:
                 # Nie den Text der Ausnahme: er enthält die Adresse
                 error = (Unreachable if isinstance(err, httpx2.ConnectError | httpx2.ConnectTimeout) else ApiError)(f"{command}: {type(err).__name__}")
@@ -216,18 +243,18 @@ class Client:
                 # Eine Aufforderung zur Anmeldung, die httpx2 nicht versteht
                 error = ApiError(f"{command}: {type(err).__name__}")
                 continue
-            if response.status_code == 401:
+            if status == 401:
                 raise AuthFailed(f"{command}: login refused")
-            if 400 <= response.status_code < 500:
-                raise NotSupported(f"{command}: HTTP {response.status_code}")
-            if response.status_code != 200:
-                error = ApiError(f"{command}: HTTP {response.status_code}")
+            if 400 <= status < 500:
+                raise NotSupported(f"{command}: HTTP {status}")
+            if status != 200:
+                error = ApiError(f"{command}: HTTP {status}")
                 continue
             try:
-                data = _loads(response.text) if response.text.strip() else None
+                data = _loads(text) if text.strip() else None
             except ValueError, RecursionError:
                 if kind is None:
-                    return response.text
+                    return text
                 error = ApiError(f"{command}: invalid JSON")
                 continue
             if isinstance(data, dict) and "error" in data:
@@ -240,7 +267,7 @@ class Client:
                 error = ApiError(f"{command}: error in the answer")
                 continue
             if kind is None:
-                return response.text
+                return text
             if data is None and kind is list:
                 return []
             if not isinstance(data, kind):
@@ -280,10 +307,11 @@ class Client:
             raise ApiError("getMacAddress: unexpected answer")
         info = await self.optional("hh", "getDeviceInfo")
         if info:
-            return Meta(mac, str(info.get("name") or "").strip(), str(info.get("description") or info.get("model") or "").strip(), str(info.get("type") or ""), parse_version(info.get("apiVersion")))
+            name, model = str(info.get("name") or "").strip()[:LONGEST], str(info.get("description") or info.get("model") or "").strip()[:LONGEST]
+            return Meta(mac, name, model, str(info.get("type") or "")[:LONGEST], parse_version(info.get("apiVersion")))
         status = await self.command("ai", "getDeviceStatus", attempts=attempts)
         model = (await self.command("ai", "getModelDescription", kind=None, attempts=attempts)).strip()
-        return Meta(mac, str(status.get("DeviceName") or "").strip(), model, "")
+        return Meta(mac, str(status.get("DeviceName") or "").strip()[:LONGEST], model[:LONGEST], "")
 
     async def versions(self, meta: Meta) -> None:
         """Stand der beiden Schnittstellen. Wer "getAPIVersion" und "getDeviceInfo" nicht kennt, ist ein altes Gerät."""
@@ -328,7 +356,7 @@ class Client:
             return []
         data = await self.optional("hh", "getDeviceStatus")
         found = data.get("displayedErrors", data.get("errors"))
-        return [str(item) for item in found] if isinstance(found, list) else []
+        return [str(item)[:LONGEST] for item in found[:20]] if isinstance(found, list) else []
 
     # ----- Software und Cloud -----
 
@@ -357,13 +385,15 @@ class Client:
         for category in await self._categories():
             group: dict[str, Option] = {}
             for command in await self.command("hh", "getCommands", category, kind=list):
-                if isinstance(command, str) and (option := await self._option(f"{category}-{command}", command)):
+                if len(found) + len(group) >= MOST:
+                    break
+                if isinstance(command, str) and len(command) <= LONGEST and (option := await self._option(f"{category}-{command}", command)):
                     group[command] = option
             # "Löschen" hat keinen eigenen Namen: ihn vom Zähler nehmen, zu dem es gehört
             for option in group.values():
                 if not option.name:
                     owner = max((o for o in group.values() if o.name and option.command.startswith(o.command)), key=lambda o: len(o.command), default=None)
-                    option.name = f"{owner.name}: {option.value}" if owner and option.value and option.type == "action" else readable(option.command)
+                    option.name = (f"{owner.name}: {option.value}" if owner and option.value and option.type == "action" else readable(option.command))[: 2 * LONGEST]
             found.update({option.key: option for option in group.values()})
         return {**found, **(await self._optidos() if washer else {})}
 
@@ -372,7 +402,7 @@ class Client:
         for delay in (0, 0.5, 1):
             await asyncio.sleep(delay * RETRY_DELAY)
             try:
-                found = [item for item in await self.command("hh", "getCategories", kind=list) if isinstance(item, str)]
+                found = [item for item in await self.command("hh", "getCategories", kind=list) if isinstance(item, str) and len(item) <= LONGEST][:MOST]
             except NotSupported:
                 return []
             if found or self._no_categories:
@@ -389,12 +419,12 @@ class Client:
         if kind not in ("boolean", "selection", "range", "status", "action"):
             return None
         value = raw.get("value")
-        option = Option(key, command, kind, clean(raw.get("description")), None if value is None else str(value), raw.get("alterable") is not False)
+        option = Option(key, command, kind, clean(raw.get("description"))[:LONGEST], None if value is None else str(value), raw.get("alterable") is not False)
         if kind in ("status", "action"):
             option.value = clean(value)
         elif kind == "selection":
             try:
-                option.options = [str(item) for item in raw.get("options") or []]
+                option.options = [str(item) for item in raw.get("options") or []][:MOST]
             except TypeError:
                 return None
         elif kind == "range":
@@ -453,11 +483,11 @@ class Client:
         if any(isinstance(item, dict) and item.get("zone") for item in current):
             return {}
         names: dict[int, str] = {}
-        for program in await self.command("hh", "getAllProgramIds", kind=list):
+        for program in (await self.command("hh", "getAllProgramIds", kind=list))[:MOST]:
             if isinstance(program, list | dict):
                 continue
             details = await self.optional("hh", "getProgram", compact({"id": program}), kind=list)
-            name = clean(details[0].get("name")) if details and isinstance(details[0], dict) else ""
+            name = clean(details[0].get("name"))[:LONGEST] if details and isinstance(details[0], dict) else ""
             if name and name not in names.values():
                 names[program] = name
         return names

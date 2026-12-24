@@ -93,7 +93,7 @@ def dated(notes: list[dict[str, Any]]) -> tuple[tuple[datetime, str], ...]:
         try:
             at = dt_util.parse_datetime(item["date"])
             if at is not None and at.tzinfo:
-                found.append((dt_util.as_utc(at), item["message"]))
+                found.append((dt_util.as_utc(at), item["message"][:1000]))
         except ValueError, OverflowError:
             continue
     return tuple(found)
@@ -242,7 +242,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
             self._probed = now
         self.update_interval = IDLE if self._asleep else ACTIVE
         end = steady(now + left if left else None, old.end if old else None)
-        program = str(status.get("Program") or "").strip() or ("standby" if self._asleep else "active")
+        program = str(status.get("Program") or "").strip()[:255] or ("standby" if self._asleep else "active")
         eco = await self.client.eco()
         if eco:
             self.cleared = False
@@ -250,7 +250,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
             eco = old.eco
         state, selected = await self._program(asked)
         return Readings(
-            program, end, str(status.get("Status") or "").strip() or None, state, note, note_at, eco,
+            program, end, str(status.get("Status") or "").strip()[:255] or None, state, note, note_at, eco,
             selected, steady(beginning(selected, dt_util.utcnow()), old.starts if old else None), await self.client.errors(), self.client.zh_mode, told,
         )
 

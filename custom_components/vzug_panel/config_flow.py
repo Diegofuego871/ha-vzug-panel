@@ -130,8 +130,9 @@ class VZugPanelConfigFlow(ConfigFlow, domain=DOMAIN):
     # ----- Von Home Assistant im Netz bemerkt -----
 
     async def async_step_dhcp(self, discovery_info: DhcpServiceInfo) -> ConfigFlowResult:
-        self._url = URL(f"http://{discovery_info.ip}")
-        await self.async_set_unique_id(dr.format_mac(discovery_info.macaddress))
+        entry = await self.async_set_unique_id(dr.format_mac(discovery_info.macaddress))
+        # Beim bekannten Gerät ist nur die Adresse neu: https und ein eigener Anschluss bleiben
+        self._url = URL(entry.data[CONF_BASE_URL]).with_host(discovery_info.ip) if entry and CONF_BASE_URL in entry.data else URL(f"http://{discovery_info.ip}")
         self._abort_if_unique_id_configured(updates={CONF_BASE_URL: str(self._url)})
         error = await self._read()
         if error == "cannot_connect":

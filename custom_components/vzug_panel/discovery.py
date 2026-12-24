@@ -11,6 +11,8 @@ from homeassistant.core import HomeAssistant
 PORT = 2047
 PING, PONG = b"DISCOVERY_LAN_INTERFACE_REQUEST", b"DISCOVERY_LAN_INTERFACE_RESPONSE"
 SECONDS = 3.0
+# Gefälschte Antworten lösen sonst beliebig viele Anfragen aus
+MOST = 50
 
 
 class _Answers(asyncio.DatagramProtocol):
@@ -18,7 +20,7 @@ class _Answers(asyncio.DatagramProtocol):
         self.hosts: set[str] = set()
 
     def datagram_received(self, data: bytes, addr: tuple) -> None:
-        if data.startswith(PONG):
+        if data.startswith(PONG) and len(self.hosts) < MOST:
             self.hosts.add(str(addr[0]))
 
     def error_received(self, exc: Exception) -> None:

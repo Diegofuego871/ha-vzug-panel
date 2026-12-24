@@ -32,7 +32,7 @@ _LOGGER = logging.getLogger(__name__)
 TICK = timedelta(seconds=10)
 
 # Texte der Maschine. Nur Deutsch ist belegt (Berichte von Nutzern); in anderen Sprachen bleibt der Standby als Rückfall
-FINISHED = re.compile(r"^Programm\s+(?P<program>.+?)\s+beendet\b", re.IGNORECASE)
+FINISHED = re.compile(r"^Programm\s+(?P<program>.{1,255}?)\s+beendet\b", re.IGNORECASE)
 CREASE_END = re.compile(r"Knitterschutz endet", re.IGNORECASE)
 CREASE = ("auflockern", "knitterschutz")
 ENERGY = re.compile(r"Energie:\s*(<?\s*\d+(?:[.,]\d+)?)\s*kWh", re.IGNORECASE)
