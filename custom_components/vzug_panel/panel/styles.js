@@ -149,8 +149,14 @@ b { font-weight: 600; }
 .vz-top .vz-note { max-width: none; margin: 0; max-height: 30vh; overflow-y: auto; }
 .vz-said { min-height: 112px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 14px; background: var(--vz-card); font-size: 16px; line-height: 2.1; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .vz-said:focus { outline: 2px solid var(--vz-accent); outline-offset: -1px; }
-.vz-tok { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 30px; margin: 0 1px; padding: 0 10px 0 8px; vertical-align: middle; border-radius: 10px; background: color-mix(in srgb, var(--k) 20%, var(--vz-card)); color: color-mix(in srgb, var(--k) 55%, var(--vz-text)); font-size: 14.5px; font-weight: 600; line-height: 30px; white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.vz-tok { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 30px; margin: 0 1px; padding: 0 10px 0 8px; vertical-align: middle; border-radius: 10px; background: color-mix(in srgb, var(--k) 20%, var(--vz-card)); color: color-mix(in srgb, var(--k) 55%, var(--vz-text)); font-size: 14.5px; font-weight: 600; line-height: 30px; white-space: nowrap; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .vz-tok.vz-on { box-shadow: 0 0 0 2px var(--k); }
+.vz-tok.vz-away { opacity: .35; }
+.vz-tok.vz-ghost { position: fixed; inset: 0 auto auto 0; margin: 0; border: 0; overflow: visible; cursor: grabbing; pointer-events: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.vz-saidbox { position: relative; }
+.vz-status { margin-top: 8px; }
+.vz-caret { position: absolute; left: -1.5px; top: -15px; width: 3px; height: 30px; border-radius: 2px; background: var(--vz-accent); pointer-events: none; }
+.vz-caret[hidden] { display: none; }
 .vz-tok.vz-gone { opacity: .6; text-decoration: line-through; }
 .vz-opt { margin-top: 10px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--k) 10%, var(--vz-card)); }
 .vz-opt .vz-chips { margin-top: 10px; }

@@ -266,7 +266,7 @@ for (const mobile of devices) {
   await p.page.keyboard.press("Escape");
   await dlg.waitFor({ state: "detached" });
   await gear(1);
-  await dlg.getByText("Maschine pausieren").click();
+  await dlg.getByText("Meldungen und Routinen pausieren").click();
   for (let i = 0; i < 2; i += 1) await p.page.keyboard.press("Escape");
   const ask = p.frame.locator(".vz-small");
   await p.page.waitForTimeout(200);

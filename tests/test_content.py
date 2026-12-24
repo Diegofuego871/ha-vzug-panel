@@ -62,6 +62,27 @@ def test_preview_composes_the_same() -> None:
     assert json.loads(done.stdout) == [list(PIECES), [said for _, said in CASES]]
 
 
+# F: der gezogene Baustein, T: wo er losgelassen wird, sonst je ein Buchstabe pro Baustein
+@pytest.mark.parametrize(("before", "after"), [
+    ("S P, FT.", "S P, F."), ("S PT, F.", "S P, F."), ("S FT P", "S F P"),
+    ("S TP, F.", "S F, P."), ("S F, WT.", "S W, F."), ("S P, F, WT.", "S P, W, F."), ("S TP, F, W.", "S F, P, W."), ("TS P, F.", "F, S P."),
+    ("S PT.\nO F", "S P F."  "\nO"), ("S P.\nTO F", "S P.\nF O"), ("S P, T W.\nF", "S P, F, W."),
+    ("S P.\nF\nT", "S P.\nF"), ("S F P.\nT", "S P.\nF"), ("S TP.\nF.", "S F P."),
+    ("Hallo F, du T da", "Hallo, du F da"), ("Hallo F du T da", "Hallo du F da"), ("Hallo T(P) F", "Hallo F (P)"), ("Hallo (TP) F", "Hallo (F P)"), ("Hallo F!T", "Hallo! F"), ("T\nHallo F", "F\nHallo"),
+    # Neu statt gezogen
+    ("S P, TW.", "S P, F, W."), ("TP", "F P"), ("S TP, W.", "S F, P, W."), ("S TP.", "S F P."),
+])
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js fehlt")
+def test_dragging_a_piece_keeps_the_text_tidy(before: str, after: str) -> None:
+    """Komma und Abstand gehen mit, ohne doppelte oder lose Zeichen."""
+    script = """import(process.argv[1]).then(({ move }) => {
+      const drawn = process.argv[2].split(/([FTSPWO](?![a-z]))/).filter(Boolean).map((part) => (part === "T" ? { here: true } : /^[FSPWO]$/.test(part) ? { key: part } : part));
+      console.log(JSON.stringify(move(drawn, drawn.find((part) => part.key === "F") || { key: "F" }).map((part) => part.key || part).join("")));
+    })"""
+    done = subprocess.run(["node", "-e", script, (INTEGRATION / "panel" / "content.js").as_uri(), before], capture_output=True, text=True, check=True)
+    assert json.loads(done.stdout) == after
+
+
 def push(*content: Any, **values: Any) -> dict[str, Any]:
     return {"type": "push", "targets": ["notify.ben"], "content": list(content), **values}
 

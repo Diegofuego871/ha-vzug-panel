@@ -3,6 +3,18 @@ import { calls, check, devices, done, launch, open, outDir, overflow, tooSmall }
 
 const BEN = "notify.mobile_app_ben";
 const push = (content = []) => ({ type: "push", targets: [BEN], content, hours: null });
+// Baustein ziehen, mit Maus oder Finger; at: Stelle im Fenster, ohne drop bleibt er in der Luft
+const drag = async (p, mobile, from, at, drop = true) => {
+  const a = await from.boundingBox();
+  const [x, y] = [a.x + a.width / 2, a.y + a.height / 2];
+  const cdp = mobile && (await p.page.context().newCDPSession(p.page));
+  const fire = (type, px, py) => (mobile ? cdp.send("Input.dispatchTouchEvent", { type: `touch${type}`, touchPoints: type === "End" ? [] : [{ x: px, y: py }] }) : type === "Move" ? p.page.mouse.move(px, py) : p.page.mouse[type === "Start" ? "down" : "up"]());
+  if (!mobile) await p.page.mouse.move(x, y);
+  await fire("Start", x, y);
+  for (let i = 1; i <= 6; i += 1) await fire("Move", x + ((at.x - x) * i) / 6, y + ((at.y - y) * i) / 6);
+  if (drop) await fire("End");
+  return () => fire("End");
+};
 const browser = await launch();
 for (const mobile of devices) {
   const where = mobile ? "Handy" : "Desktop";
@@ -31,13 +43,50 @@ for (const mobile of devices) {
   const add = (key) => popup.locator(`[data-add="${key}"]`).click();
   await editor.locator('[data-key="step0"]').click();
   const AUTO = /^Die Wäsche ist fertig\. Bunt <b>40<\/b>, 89 l\.\nTumbler: noch 23 Min\. \(\d\d:\d\d\)\nGeschirrspüler: noch 1:05 Std\. \(\d\d:\d\d\)$/;
-  check(`${where}: Schritt zeigt die Automatik samt Restlaufzeit`, AUTO.test(await text(editor)) && (await editor.textContent()).includes('Automatisch, wie im Reiter "Meldungen" eingestellt'), await text(editor));
+  check(`${where}: Schritt zeigt die Automatik samt Restlaufzeit`, AUTO.test(await text(editor)) && (await editor.textContent()).includes('Standard: folgt den Einstellungen im Reiter "Meldungen"'), await text(editor));
   await layout("schritt");
   await editor.locator('[data-key="content"]').click();
   await popup.waitFor();
   check(`${where}: Popup öffnet mit der Automatik als Bausteinen`, (await field.innerText()).replace(/\s+/g, " ").trim() === "Fertig-Satz Programm , Wasser . Restlaufzeit anderer Geräte" && AUTO.test(await text(popup)), await field.innerText());
-  check(`${where}: Automatik lässt sich nicht nochmals setzen`, await popup.getByRole("button", { name: "Automatik" }).isDisabled());
+  check(`${where}: Automatik lässt sich nicht nochmals setzen`, await popup.getByRole("button", { name: "Auf Standard zurücksetzen" }).isDisabled());
   check(`${where}: Name des Programms nie als HTML`, !(await popup.locator(".vz-note b b, .vz-note span b").count()));
+
+  // Ziehen: Reihenfolge, Abbruch, neue Zeile. Gemessen wird erst nach der Öffnungsanimation
+  await popup.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
+  const tok = (name) => field.locator(".vz-tok", { hasText: name }).first();
+  const beside = async (name, side) => { const b = await tok(name).boundingBox(); return { x: side === "left" ? b.x + 3 : b.x + b.width - 3, y: b.y + b.height / 2 }; };
+  await drag(p, mobile, tok("Wasser"), await beside("Programm", "left"));
+  check(`${where}: Baustein gezogen, Komma und Abstand stimmen`, (await text(popup)).startsWith("Die Wäsche ist fertig. 89 l, Bunt <b>40</b>.\nTumbler"), await text(popup));
+  const release = await drag(p, mobile, tok("Fertig-Satz"), await beside("Programm", "right"), false);
+  check(`${where}: beim Ziehen zeigt ein Strich die Stelle`, (await popup.locator(".vz-caret").isVisible()) && (await p.frame.locator(".vz-ghost").isVisible()));
+  const [stroke, ghost] = [await popup.locator(".vz-caret").boundingBox(), await p.frame.locator(".vz-ghost").boundingBox()];
+  check(`${where}: der gezogene Baustein verdeckt den Strich nicht`, ghost.y + ghost.height <= stroke.y + 6, JSON.stringify([stroke, ghost]));
+  await p.page.screenshot({ path: `${outDir}content-ziehen-${mobile ? "mobile" : "desktop"}.png` });
+  await p.page.keyboard.press("Escape");
+  await release();
+  check(`${where}: Escape bricht nur das Ziehen ab`, (await popup.isVisible()) && !(await p.frame.locator(".vz-ghost").count()) && !(await popup.locator(".vz-caret").isVisible()) && (await text(popup)).startsWith("Die Wäsche ist fertig. 89 l, Bunt"), await text(popup));
+  check(`${where}: nach dem Ziehen öffnet sich keine Option`, !(await popup.locator(".vz-opt").count()));
+  const box = await field.boundingBox();
+  await drag(p, mobile, tok("Programm"), { x: box.x + 40, y: box.y + box.height - 6 });
+  check(`${where}: unter den Text gezogen gibt eine neue Zeile`, /\nGeschirrspüler: [^\n]*\nBunt <b>40<\/b>$/.test(await text(popup)) && (await text(popup)).startsWith("Die Wäsche ist fertig. 89 l.\n"), await text(popup));
+  await drag(p, mobile, tok("Programm"), await beside("Wasser", "left"));
+  await tok("Wasser").click();
+  check(`${where}: Antippen zeigt weiterhin die Optionen`, (await popup.locator(".vz-opt b").textContent()) === "Wasser");
+  // Ein markierter Baustein bestimmt die Stelle und bleibt dabei markiert
+  const status = () => popup.locator(".vz-status").textContent();
+  check(`${where}: eigener Inhalt sagt, dass der Reiter nicht mehr gilt`, (await status()) === 'Eigener Inhalt: Änderungen im Reiter "Meldungen" gelten hier nicht mehr', await status());
+  await add("duration");
+  await add("energy");
+  check(`${where}: Bausteine kommen vor den markierten`, (await text(popup)).startsWith("Die Wäsche ist fertig. Bunt <b>40</b> 1:52 Std. 0,6 kWh 89 l.\n") && (await popup.locator(".vz-tok.vz-on").textContent()) === "Wasser", await text(popup));
+  await tok("Wasser").click();
+  check(`${where}: nochmals antippen hebt die Markierung auf`, !(await popup.locator(".vz-on, .vz-opt").count()));
+  await tok("Dauer").click();
+  await add("others");
+  check(`${where}: Restlaufzeit vor dem markierten steht auf eigener Zeile`, /Bunt <b>40<\/b>\nTumbler: [^\n]*\nGeschirrspüler: [^\n]*\n1:52 Std\. 0,6/.test(await text(popup)), await text(popup));
+  await layout("markiert");
+  await popup.getByRole("button", { name: "Auf Standard zurücksetzen" }).click();
+  check(`${where}: Standard sagt, dass er dem Reiter folgt`, (await status()) === 'Standard: folgt den Einstellungen im Reiter "Meldungen"', await status());
+  check(`${where}: Automatik stellt die Reihenfolge wieder her`, AUTO.test(await text(popup)), await text(popup));
 
   // Baustein am Cursor, Tastatur bleibt beim Feld
   await field.press("ControlOrMeta+Home");
@@ -115,7 +164,7 @@ for (const mobile of devices) {
   check(`${where}: Bausteine passend zum Start`, (await popup.locator("[data-add]").evaluateAll((all) => all.map((el) => el.dataset.add).join())) === "sentence,name,program,time,left,others", await popup.locator("[data-add]").evaluateAll((all) => all.map((el) => el.dataset.add).join()));
   check(`${where}: Strom ist durchgestrichen`, (await field.locator(".vz-gone").allTextContents()).join() === "Strom");
   await layout("start");
-  await popup.getByRole("button", { name: "Automatik" }).click();
+  await popup.getByRole("button", { name: "Auf Standard zurücksetzen" }).click();
   check(`${where}: zurück zur Automatik`, (await text(popup)) === "Gestartet.", await text(popup));
   await popup.getByRole("button", { name: "Übernehmen" }).click();
   await popup.waitFor({ state: "detached" });

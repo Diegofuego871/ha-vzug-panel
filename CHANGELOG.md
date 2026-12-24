@@ -2,6 +2,18 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.11.1] - 2026-12-24
+
+### Added
+
+- Content of the message: blocks can be moved within the text by dragging, with mouse or finger. Comma and space move along.
+
+### Changed
+
+- Content of the message: if a block is marked, a new one is inserted before it. Tapping it again removes the mark.
+- Content of the message: the button "Automatic" is now called "Reset to default". The window says whether the message follows the tab "Messages" or has its own content.
+- Settings: the button "Pause this appliance" is now called "Pause messages and routines". It never stopped the programme.
+
 ## [0.11.0] - 2026-12-23
 
 ### Added

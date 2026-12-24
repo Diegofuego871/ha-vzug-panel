@@ -27,6 +27,35 @@ export function compose(content, value) {
   }).join("\n").trim();
 }
 
+// Setzt den Baustein "moved" an die Stelle { here }, neu oder verschoben, mit line auf eine neue Zeile. Komma und Abstand gehen mit.
+// Zum Rechnen ist jeder Baustein ein Zeichen: \ue0fe der gezogene, \ue0ff das Ziel, die anderen ab \ue000
+export function move(items, moved) {
+  const pieces = [];
+  let text = items.map((item) => {
+    if (typeof item === "string") return item.replace(/[\ue000-\ue0ff]/g, "");
+    if (item.here) return item.line ? "\n\ue0ff" : "\ue0ff";
+    return item === moved ? "\ue0fe" : String.fromCharCode(0xdfff + pieces.push(item));
+  }).join("");
+  if (/\ue0fe[ ,;]*\ue0ff|\ue0ff[ ,;]*\ue0fe/.test(text)) text = text.replace("\ue0ff", "");
+  else {
+    // Herausnehmen. Bei den ersten drei war er Teil einer Aufzählung
+    const rules = [
+      [/[,;] *\ue0fe *(?=[,;])/, ""], [/[,;] *\ue0fe *(?=[.!?\n]|$)/, ""], [/(^|\n|[\ue000-\ue0fd] *)\ue0fe *[,;] */, "$1"],
+      [/(^|\n) *\ue0fe *[.,;:!?]* *(?=\n|$)/, ""], [/ *\ue0fe *(?=[.,;:!?)\n]|$)/, ""], [/\ue0fe */, ""],
+    ];
+    const rule = rules.findIndex(([pattern]) => pattern.test(text));
+    const listed = rule >= 0 && rule < 3;
+    if (rule >= 0) text = text.replace(...rules[rule]);
+    // Einsetzen
+    const [before, after] = text.split("\ue0ff").map((part, i) => (i ? part.replace(/^ +/, "") : part.replace(/ +$/, "")));
+    const [left, right] = [/[\ue000-\ue0fd]$/.test(before), /^[\ue000-\ue0fd]/.test(after)];
+    const between = (/[,;]$/.test(before) && right) || /^[\ue000-\ue0fd] *[,;]/.test(after) || (left && /^[,;]/.test(after));
+    const comma = listed || between ? (right ? "after" : left && !["sentence", "others"].includes(pieces[before.charCodeAt(before.length - 1) - 0xe000].key) ? "before" : "") : "";
+    text = `${before}${comma === "before" ? ", " : !before || /[\n(]$/.test(before) ? "" : " "}\ue0fe${comma === "after" ? ", " : !after || /^[.,;:!?)\n]/.test(after) ? "" : " "}${after}`;
+  }
+  return text.split(/([\ue000-\ue0fe])/).filter(Boolean).map((part) => (part === "\ue0fe" ? moved : /^[\ue000-\ue0fd]$/.test(part) ? pieces[part.charCodeAt(0) - 0xe000] : part));
+}
+
 // Kurzfassung für Zusammenfassung und Ablauf: Bausteine in Klammern statt erfundener Werte
 export const contentText = (t, content, event) => `"${content.map((piece) => (typeof piece === "string" ? piece.replace(/\s+/g, " ") : `[${labelOf(t, piece.key, event)}]`)).join("").trim()}"`;
 
@@ -125,13 +154,14 @@ function openContent(ctx, content, about, onSave) {
 
   // Neue Zeilen setzen wir selbst als <br>; ein letztes <br> ist nur Platzhalter. Blöcke entstehen höchstens durch Tastaturen, die am Ereignis vorbei schreiben
   const follows = (node) => { let next = node.nextSibling; while (next?.nodeType === Node.TEXT_NODE && !next.data) next = next.nextSibling; return next; };
-  const read = () => {
+  const read = (moving) => {
     const out = [];
     const walk = (box) => {
       for (const node of box.childNodes) {
         if (node.nodeType === Node.TEXT_NODE) out.push(node.data.replace(/\u00a0/g, " "));
         else if (node.nodeName === "BR") { if (follows(node)) out.push("\n"); }
-        else if (node.dataset?.piece) out.push(pieceOf(node));
+        else if (node === moving?.mark) out.push({ here: true, line: moving.line });
+        else if (node.dataset?.piece) out.push(node === moving?.el ? moving.piece : pieceOf(node));
         else {
           if (out.length && !String(out.at(-1)).endsWith("\n")) out.push("\n");
           walk(node);
@@ -142,9 +172,13 @@ function openContent(ctx, content, about, onSave) {
     walk(field);
     return tidy(out);
   };
+  // Ob der Inhalt dem Reiter "Meldungen" folgt, steht immer da: der Unterschied zeigt sich sonst erst bei der nächsten Änderung dort
+  const follow = type === "push" && event === "done";
+  const statusOf = (standard) => (standard ? (follow ? "contentAuto" : "contentPlain") : follow ? "contentDetached" : "contentOwn");
+  const status = h("p", { class: "vz-sub vz-status", role: "status" });
   const reset = button(t("contentReset"), { iconName: "sync", extra: "vz-left", onclick: () => fill(auto) });
-  const changed = () => { draft = read(); note.show(draft); reset.disabled = !draft.length || same(draft, auto); };
-  const fill = (pieces) => { last = null; choose(null); field.replaceChildren(...pieces.map((piece) => (typeof piece === "string" ? document.createTextNode(piece) : token(piece)))); changed(); };
+  const changed = () => { draft = read(); note.show(draft); reset.disabled = same(draft, auto); status.textContent = t(statusOf(!draft.length || same(draft, auto))); };
+  const fill = (pieces) => { choose(null); field.replaceChildren(...pieces.map((piece) => (typeof piece === "string" ? document.createTextNode(piece) : token(piece)))); caret(field, field.childNodes.length); changed(); };
 
   // Angetippter Baustein: Beispiel, bei der Restlaufzeit die Geräte, und entfernen
   const choose = (el) => {
@@ -181,6 +215,14 @@ function openContent(ctx, content, about, onSave) {
     return range && field.contains(range.startContainer) && field.contains(range.endContainer) ? range : null;
   };
   let last = null;
+  const caret = (node, offset) => {
+    last = [node, offset, node, offset];
+    if (root.activeElement === field) (root.getSelection?.() || getSelection()).setBaseAndExtent(node, offset, node, offset);
+    // Ohne Fokus gälte sonst die alte Auswahl, und die Tastatur soll nicht aufgehen
+    else if (spot()) (root.getSelection?.() || getSelection()).removeAllRanges();
+  };
+  const tokenOf = (content, piece) => field.querySelectorAll(".vz-tok")[content.filter((item) => typeof item !== "string").indexOf(piece)];
+  const caretAfter = (el) => caret(el.parentNode, [...el.parentNode.childNodes].indexOf(el) + 1);
   const keep = () => { const range = spot(); if (range) last = [range.startContainer, range.startOffset, range.endContainer, range.endOffset]; };
   // An die Stelle des Cursors oder der Auswahl, ohne je eine Stelle am Ende. Das Feld behält Cursor und Tastatur
   const insert = (...nodes) => {
@@ -219,8 +261,28 @@ function openContent(ctx, content, about, onSave) {
     changed();
     return true;
   };
+  // Vor den markierten Baustein, der markiert bleibt: so lassen sich mehrere nacheinander einfügen
+  const addBefore = (el, added) => {
+    const [mark, piece] = [h("i"), pieceOf(el)];
+    el.before(mark);
+    let items = read({ el, piece, mark });
+    if (added.key === "others") {
+      const at = items.findIndex((item) => item.here);
+      const lead = items.slice(0, at);
+      if (typeof lead.at(-1) === "string") lead.push(lead.pop().replace(/ +$/, ""));
+      items = [...lead, ...(lead.length && !/\n$/.test(lead.at(-1)) ? ["\n"] : []), added, "\n", ...items.slice(at + 1)];
+    } else items = move(items, added);
+    const content = tidy(items);
+    fill(content);
+    const marked = tokenOf(content, piece);
+    caretAfter(tokenOf(content, added));
+    choose(marked);
+  };
   const add = (key) => {
-    const el = token(key === "others" ? { key, devices: [ALL] } : { key });
+    const piece = key === "others" ? { key, devices: [ALL] } : { key };
+    const marked = field.querySelector(".vz-on");
+    if (marked) return addBefore(marked, piece);
+    const el = token(piece);
     insert(el, document.createTextNode(" "));
     let before = el.previousSibling;
     while (before?.nodeType === Node.TEXT_NODE && !before.data) before = before.previousSibling;
@@ -232,7 +294,140 @@ function openContent(ctx, content, about, onSave) {
   };
 
   field.addEventListener("input", () => { choose(null); changed(); });
-  field.addEventListener("click", (e) => choose(e.target.closest(".vz-tok")));
+  field.addEventListener("click", (e) => {
+    const el = e.target.closest(".vz-tok");
+    if (skip) return;
+    if (el && clicked === "mouse") field.focus({ preventScroll: true });
+    if (el) caretAfter(el);
+    choose(el?.classList.contains("vz-on") ? null : el);
+  });
+
+  // Bausteine ziehen, mit Maus oder Finger. Der gezogene bleibt bis zum Loslassen an seinem Platz: umgehängt verlöre er den Finger.
+  // Die Stelle rechnen wir selbst: caretPositionFromPoint kennt das Shadow DOM nicht in jedem Browser
+  const line = h("span", { class: "vz-caret", hidden: true, "aria-hidden": "true" });
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let [drag, skip, clicked] = [null, false, ""];
+  const kindOf = (char) => (/\s/.test(char) ? 0 : /[\p{L}\p{N}]/u.test(char) ? 1 : 2);
+  // Jede Stelle zwischen zwei Wörtern, Satzzeichen oder Bausteinen, gemessen ab der Ecke des Felds
+  const spots = () => {
+    const [box, out, range] = [field.getBoundingClientRect(), [], document.createRange()];
+    const note = (rect, x, node, offset) => rect && out.push({ x: x - box.x, y: rect.y + rect.height / 2 - box.y, node, offset });
+    const walk = (parent) => {
+      [...parent.childNodes].forEach((node, i) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const text = node.data;
+          const rectOf = (at) => { range.setStart(node, at); range.setEnd(node, at + 1); return range.getClientRects()[0]; };
+          for (let at = 0; at <= text.length; at += 1) {
+            if (at && at < text.length && kindOf(text[at - 1]) === kindOf(text[at]) && text[at] !== "\n" && text[at - 1] !== "\n") continue;
+            const [after, before] = [at < text.length && rectOf(at), at > 0 && text[at - 1] !== "\n" && rectOf(at - 1)];
+            if (after) note(after, after.left, node, at);
+            if (before) note(before, before.right, node, at);
+          }
+        } else if (node.dataset?.piece || node.nodeName === "BR") {
+          const rect = node.getBoundingClientRect();
+          note(rect, rect.left, parent, i);
+          if (node.nodeName !== "BR") note(rect, rect.right, parent, i + 1);
+        } else walk(node);
+      });
+    };
+    walk(field);
+    // Unter der letzten Zeile beginnt eine neue
+    const low = Math.max(...out.map((s) => s.y));
+    if (field.lastChild?.nodeName !== "BR") out.push({ x: parseFloat(getComputedStyle(field).paddingLeft), y: low + drag.height, node: field, offset: field.childNodes.length, line: true });
+    return out;
+  };
+  const drawDrag = () => {
+    const { ghost, point, grip } = drag;
+    // Er schwebt über Finger und Maus, sonst verdeckte er den Strich an der Einfügestelle
+    ghost.style.transform = `translate(${point.x - grip.x}px, ${point.y - grip.y - 32}px)`;
+    const box = field.getBoundingClientRect();
+    const [x, y] = [point.x - box.x, point.y - box.y];
+    // Zuerst die Zeile, dann die Stelle darin. Weit daneben losgelassen ändert nichts
+    const row = drag.spots.reduce((a, b) => (Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a)).y;
+    const near = drag.spots.filter((s) => Math.abs(s.y - row) < drag.height / 2).reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+    drag.to = x < -40 || y < -40 || x > box.width + 40 || y > box.height + 40 ? null : near;
+    line.hidden = !drag.to;
+    line.style.transform = `translate(${Math.max(4, Math.min(box.width - 4, near.x))}px, ${near.y}px)`;
+  };
+  // Am Rand des Fensters rollt der Inhalt mit
+  const roll = () => {
+    if (!drag?.ghost) return;
+    const box = dialog.content.getBoundingClientRect();
+    const { y } = drag.point;
+    const speed = y < box.top + 50 ? y - box.top - 50 : y > box.bottom - 50 ? y - box.bottom + 50 : 0;
+    const top = dialog.content.scrollTop;
+    if (speed) dialog.content.scrollTop += Math.max(-12, Math.min(12, speed / 5));
+    if (dialog.content.scrollTop !== top) drawDrag();
+    drag.frame = requestAnimationFrame(roll);
+  };
+  const endDrag = (cancel) => {
+    if (!drag) return;
+    const { el, piece, ghost, to, frame, stop } = drag;
+    drag = null;
+    stop();
+    if (!ghost) return;
+    cancelAnimationFrame(frame);
+    skip = true;
+    setTimeout(() => { skip = false; });
+    line.hidden = true;
+    el.classList.remove("vz-away");
+    const from = ghost.getBoundingClientRect();
+    ghost.remove();
+    let target = el;
+    if (!cancel && to) {
+      const mark = h("i");
+      const range = document.createRange();
+      range.setStart(to.node, to.offset);
+      range.insertNode(mark);
+      const content = tidy(move(read({ el, piece, mark, line: to.line }), piece));
+      fill(content);
+      target = tokenOf(content, piece);
+      caretAfter(target);
+    }
+    const rect = target.getBoundingClientRect();
+    if (!calm.matches) target.animate([{ transform: `translate(${from.x - rect.x}px, ${from.y - rect.y}px)` }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(.2, .9, .3, 1)" });
+  };
+  field.addEventListener("pointerdown", (e) => {
+    const el = e.target.closest(".vz-tok");
+    clicked = e.pointerType;
+    if (!el || e.button || drag) return;
+    const rect = el.getBoundingClientRect();
+    const onMove = (m) => {
+      if (m.pointerId !== e.pointerId) return;
+      drag.point = { x: m.clientX, y: m.clientY };
+      if (!drag.ghost) {
+        if (Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 6) return;
+        choose(null);
+        // In der obersten Ebene, sonst läge er unter dem Dialog
+        const ghost = el.cloneNode(true);
+        for (const name of ["contenteditable", "data-piece"]) ghost.removeAttribute(name);
+        ghost.popover = "manual";
+        ghost.classList.add("vz-ghost");
+        root.append(ghost);
+        ghost.showPopover();
+        el.classList.add("vz-away");
+        Object.assign(drag, { ghost, height: parseFloat(getComputedStyle(field).lineHeight) });
+        drag.spots = spots();
+        drag.frame = requestAnimationFrame(roll);
+      }
+      drawDrag();
+    };
+    const onEnd = (m) => m.pointerId === e.pointerId && endDrag(m.type === "pointercancel");
+    const onTouch = (m) => { if (drag?.ghost && m.cancelable) m.preventDefault(); };
+    const onKey = (k) => {
+      if (k.key !== "Escape" || !drag?.ghost) return;
+      k.preventDefault();
+      k.stopPropagation();
+      endDrag(true);
+    };
+    el.setPointerCapture(e.pointerId);
+    const events = [[el, "pointermove", onMove], [el, "pointerup", onEnd], [el, "pointercancel", onEnd], [el, "touchmove", onTouch, { passive: false }], [window, "keydown", onKey, true]];
+    for (const [on, ...args] of events) on.addEventListener(...args);
+    drag = { el, piece: pieceOf(el), point: { x: e.clientX, y: e.clientY }, grip: { x: e.clientX - rect.x, y: e.clientY - rect.y }, stop: () => { for (const [on, ...args] of events) on.removeEventListener(...args); } };
+  });
+  // Sonst markiert der Browser beim Ziehen Text, und auf dem Telefon ginge beim Antippen die Tastatur auf
+  field.addEventListener("mousedown", (e) => { if (e.target.closest(".vz-tok")) e.preventDefault(); });
+  field.addEventListener("dragstart", (e) => e.preventDefault());
   // Nur Text: keine Formate, nichts hineingezogen, eingefügt ohne Aussehen
   field.addEventListener("beforeinput", (e) => {
     if (e.inputType === "insertParagraph" || e.inputType === "insertLineBreak") {
@@ -261,9 +456,9 @@ function openContent(ctx, content, about, onSave) {
   fill(start);
   const dialog = openDialog(root, t, {
     title: t("content"), look: device && { ...lookOf(device), where: `${t(`step_${type}`)} · ${device.name}` }, bar: h("div", { class: "vz-top" }, note.el),
-    body: [section(t("contentText"), h("p", { class: "vz-sub vz-why" }, t("contentHelp")), field, options), section(t("contentPieces"), h("div", { class: "vz-pal" }, palette))],
+    body: [section(t("contentText"), h("p", { class: "vz-sub vz-why" }, t("contentHelp")), h("div", { class: "vz-saidbox" }, field, line), status, options), section(t("contentPieces"), h("div", { class: "vz-pal" }, palette))],
     footer: [reset, button(t("cancel"), { iconName: "close", onclick: () => dialog.ask() }), apply],
-    onClose: () => document.removeEventListener("selectionchange", keep),
+    onClose: () => { endDrag(true); document.removeEventListener("selectionchange", keep); },
     canClose: async () => same(draft, start) || confirm(root, t, { title: t("discardTitle"), text: t("discardText"), ok: t("discard") }),
   });
 }
