@@ -44,7 +44,8 @@ for (const mobile of devices) {
   const text = (box) => box.locator(".vz-note .vz-tx > span").innerText();
   const add = (key) => popup.locator(`[data-add="${key}"]`).click();
   await editor.locator('[data-key="step0"]').click();
-  const AUTO = /^Die Wäsche ist fertig\. Bunt <b>40<\/b>, 89 l\.\nTumbler: noch 23 Min\. \(\d\d:\d\d\)\nGeschirrspüler: noch 1:05 Std\. \(\d\d:\d\d\)$/;
+  // Kurz vor Mitternacht steht der nächste Tag dabei
+  const AUTO = /^Die Wäsche ist fertig\. Bunt <b>40<\/b>, 89 l\.\nTumbler: noch 23 Min\. \((?:\d+\. \S+, )?\d\d:\d\d\)\nGeschirrspüler: noch 1:05 Std\. \((?:\d+\. \S+, )?\d\d:\d\d\)$/;
   check(`${where}: Schritt zeigt die Automatik samt Restlaufzeit`, AUTO.test(await text(editor)) && (await editor.textContent()).includes('Standard: folgt den Einstellungen im Reiter "Meldungen"'), await text(editor));
   await layout("schritt");
   await editor.locator('[data-key="content"]').click();
