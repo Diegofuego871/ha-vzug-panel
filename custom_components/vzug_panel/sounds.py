@@ -3,6 +3,8 @@ Töne auf Medienplayern.
 
 Ein Lautsprecher kann sich nicht anmelden. Darum verlangt die Adresse eine Anmeldung, und er bekommt sie signiert für den Inhaltsbenutzer von
 Home Assistant, gültig bis kurz nach dem Ende des Tons. Ohne Signatur gibt es nichts zu holen.
+
+Lehnt ein Medienplayer die Adresse ab, bekommt er denselben Ton wie aus der Mediathek (media_source.py).
 """
 
 from __future__ import annotations
@@ -10,12 +12,10 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from datetime import timedelta
-import io
 import logging
 from pathlib import Path
 import time
 from typing import Any
-import wave
 
 from aiohttp import web
 
@@ -27,6 +27,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from .calls import async_bounded_call, note_problem
+from .const import DOMAIN, SERVICE_TIMEOUT
 
 _LOGGER = logging.getLogger(__name__)
 # Eigener Name, damit Tests nur diese Pausen verkürzen
@@ -35,6 +36,7 @@ _sleep = asyncio.sleep
 # Name -> Länge in Sekunden (docs/brand/make_sounds.py, geprüft in tests/test_sounds.py)
 SOUNDS = {"bell": 2.4, "chime": 2.4, "marimba": 2.0, "pip": 1.2}
 URL = "/api/vzug_panel/sound"
+MIME = "audio/mpeg"
 SIGNED_MARGIN = 120
 # So lange auf die Lautstärke eines eben eingeschalteten Medienplayers warten: 30 × 0,1 s
 WAKE_TRIES, WAKE_PAUSE = 30, 0.1
@@ -42,28 +44,20 @@ WAKE_TRIES, WAKE_PAUSE = 30, 0.1
 STALE = 30
 
 
-def _render(name: str, repeat: int) -> bytes:
-    """Wiederholungen in einer Datei: ein neu gestarteter Lautsprecher klänge abgehackt."""
-    with wave.open(str(Path(__file__).parent / "sounds" / f"{name}.wav"), "rb") as source:
-        params, frames = source.getparams(), source.readframes(source.getnframes())
-    out = io.BytesIO()
-    with wave.open(out, "wb") as target:
-        target.setparams(params)
-        target.writeframes(frames * repeat)
-    return out.getvalue()
+def sound_file(name: str, repeat: str) -> Path | None:
+    """Feste Listen: weder Name noch Zahl erreichen das Dateisystem ungeprüft. Wiederholungen stehen in einer Datei, sonst klänge es abgehackt."""
+    return Path(__file__).parent / "sounds" / f"{name}-{repeat}.mp3" if name in SOUNDS and repeat in ("1", "2", "3", "4", "5") else None
 
 
 class SoundView(HomeAssistantView):
-    url = URL + "/{repeat}/{name}.wav"
+    url = URL + "/{repeat}/{name}.mp3"
     name = "api:vzug_panel:sound"
     requires_auth = True
 
-    async def get(self, request: web.Request, repeat: str, name: str) -> web.Response:
-        # Feste Listen: weder Name noch Zahl erreichen das Dateisystem ungeprüft
-        if name not in SOUNDS or repeat not in ("1", "2", "3", "4", "5"):
+    async def get(self, request: web.Request, repeat: str, name: str) -> web.FileResponse:
+        if (path := sound_file(name, repeat)) is None:
             raise web.HTTPNotFound
-        body = await request.app["hass"].async_add_executor_job(_render, name, int(repeat))
-        return web.Response(body=body, content_type="audio/wav", headers={"Cache-Control": "no-store"})
+        return web.FileResponse(path, headers={"Cache-Control": "no-store", "Content-Type": MIME})
 
 
 def _base_url(hass: HomeAssistant) -> str | None:
@@ -95,13 +89,31 @@ class Speakers:
         self._lock = asyncio.Lock()
         self._last: dict[str, tuple[float, float, Before]] = {}
         """Zuletzt zurückgestellt: Zeit, Lautstärke des Tons, eigentlicher Stand"""
+        self._by_source: set[str] = set()
+        """Medienplayer, die die Adresse abgelehnt und den Ton als Medienquelle gespielt haben"""
 
     async def async_play(self, step: dict[str, Any]) -> bool:
         async with self._lock:
             return await self._play(step)
 
-    async def _call(self, domain: str, service: str, data: dict[str, Any], about: str = "") -> bool:
-        return await async_bounded_call(self.hass, domain, service, data, about=about)
+    async def _call(self, domain: str, service: str, data: dict[str, Any]) -> bool:
+        return await async_bounded_call(self.hass, domain, service, data)
+
+    async def _start(self, player: str, address: str, source: str, length: float) -> bool:
+        """Zuerst mit der Adresse, die jeder versteht. Lehnt er sie ab, wie aus der Mediathek; das merkt er sich bis zum Neustart."""
+        # AirPlay antwortet erst nach dem Ton
+        limit = SERVICE_TIMEOUT + length
+        ways = [address, source] if "media_source" in self.hass.config.components else [address]
+        if player in self._by_source:
+            ways.reverse()
+        for way in ways:
+            began = time.monotonic()
+            if await async_bounded_call(self.hass, "media_player", "play_media", {"entity_id": player, "media_content_id": way, "media_content_type": "music"}, limit, about=player):
+                (self._by_source.add if way == source else self._by_source.discard)(player)
+                return True
+            if time.monotonic() - began >= limit:
+                break  # Keine Antwort: der erste Versuch läuft vielleicht noch
+        return False
 
     async def _before(self, player: str) -> Before:
         state = self.hass.states.get(player)
@@ -130,7 +142,8 @@ class Speakers:
             note_problem("test_no_url" if players else "test_no_player")
             return False
         length = SOUNDS[step["sound"]] * step["repeat"]
-        path = async_sign_path(self.hass, f"{URL}/{step['repeat']}/{step['sound']}.wav", timedelta(seconds=length + SIGNED_MARGIN), use_content_user=True)
+        path = async_sign_path(self.hass, f"{URL}/{step['repeat']}/{step['sound']}.mp3", timedelta(seconds=length + SIGNED_MARGIN), use_content_user=True)
+        source = f"media-source://{DOMAIN}/{step['repeat']}/{step['sound']}"
         level = step["volume"] / 100
         before = dict(zip(players, await asyncio.gather(*(self._before(p) for p in players)), strict=True))
         registry = er.async_get(self.hass)
@@ -143,7 +156,7 @@ class Speakers:
             if muted := [p for p in players if before[p].muted]:
                 await self._call("media_player", "volume_mute", {"entity_id": muted, "is_volume_muted": False})
             # Jeder für sich: lehnt einer ab, spielen die anderen trotzdem zu Ende
-            played = await asyncio.gather(*(self._call("media_player", "play_media", {"entity_id": p, "media_content_id": base + path, "media_content_type": "music"}, about=p) for p in players))
+            played = await asyncio.gather(*(self._start(p, base + path, source, length) for p in players))
             for player, fine in zip(players, played, strict=True):
                 if not fine:
                     note_problem("test_player", state.name if (state := self.hass.states.get(player)) else player)

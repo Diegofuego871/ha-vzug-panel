@@ -6,15 +6,15 @@ import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const panelDir = join(here, "..", "..", "custom_components", "vzug_panel", "panel");
-const TYPES = { ".wav": "audio/wav", ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
+const TYPES = { ".mp3": "audio/mpeg", ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
 const PREFIX = "/vzug_panel_files/";
 
 function resolve(url) {
   const path = decodeURIComponent(new URL(url, "http://x").pathname);
   if (path.includes("..")) return null;
   if (path.startsWith(PREFIX)) return join(panelDir, path.slice(PREFIX.length));
-  const tone = path.match(/^\/api\/vzug_panel\/sound\/1\/(\w+\.wav)$/);
-  if (tone) return join(panelDir, "..", "sounds", tone[1]);
+  const tone = path.match(/^\/api\/vzug_panel\/sound\/1\/(\w+)\.mp3$/);
+  if (tone) return join(panelDir, "..", "sounds", `${tone[1]}-1.mp3`);
   return join(here, "sim", path === "/" ? "ha-sim.html" : path);
 }
 

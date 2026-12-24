@@ -18,6 +18,7 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 | `notifier.py`, `texts.py` | Pushmeldung, Erinnerung, Ruhezeit, Live-Aktivität |
 | `live_tokens.py` | Wegwischen der Live-Aktivität auf dem iPhone erkennen, liest als einzige Stelle von `mobile_app` |
 | `routines.py`, `sounds.py`, `calls.py` | Schritte ausführen, Töne, Aufrufe mit Zeitlimit |
+| `media_source.py` | Dieselben Töne als Medienquelle, für Medienplayer, die eine blosse Adresse ablehnen |
 | `manager.py`, `websocket_api.py` | Stand für offene Panels, Befehle |
 
 - **Entscheid des Nutzers (2026-12-23):** eigene Verbindung, unabhängig von anderen Integrationen. Lizenzhinweise zu übernommenem Code stehen nur in `THIRD-PARTY-LICENSES.txt`.

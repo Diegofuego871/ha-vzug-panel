@@ -32,7 +32,7 @@ function tonePlayer({ t, root, hass }) {
   let closed = false;
   let el = null;
   const load = async (id) => {
-    const answer = await hass().fetchWithAuth(`/api/vzug_panel/sound/1/${id}.wav`);
+    const answer = await hass().fetchWithAuth(`/api/vzug_panel/sound/1/${id}.mp3`);
     if (!answer.ok) throw new Error(String(answer.status));
     const blob = await answer.blob();
     if (closed || loaded.has(id)) return;

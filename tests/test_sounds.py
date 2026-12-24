@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from datetime import timedelta
 from pathlib import Path
-import wave
 
 import pytest
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.components import media_source
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 
-from custom_components.vzug_panel.const import DATA_MANAGER
+from custom_components.vzug_panel.const import DATA_MANAGER, SERVICE_TIMEOUT
 from custom_components.vzug_panel.sounds import SIGNED_MARGIN, SOUNDS
 
 from .common import record
@@ -19,12 +20,24 @@ from .common import record
 STEP = {"type": "sound", "players": ["media_player.kueche"], "sound": "bell", "volume": 35, "repeat": 2}
 
 
-def test_lengths_match_the_files() -> None:
+def _mp3(data: bytes) -> float:
+    """Länge in Sekunden aus den Rahmen: MPEG 2, Layer III, 22,05 kHz, einkanalig"""
+    rates, at, frames = (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160), 0, 0
+    while at < len(data):
+        assert data[at] == 0xFF and data[at + 1] & 0xFE == 0xF2 and data[at + 2] >> 2 & 3 == 0 and data[at + 3] >> 6 == 3
+        at += 72000 * rates[data[at + 2] >> 4] // 22050 + (data[at + 2] >> 1 & 1)
+        frames += 1
+    return frames * 576 / 22050
+
+
+def test_files() -> None:
+    """Je Ton und Anzahl eine Datei. Über 56 KB verklemmt sich pyatv (AirPlay) am eigenen Puffer: 10 s Stille oder ein Fehler."""
     folder = Path(__file__).resolve().parents[1] / "custom_components" / "vzug_panel" / "sounds"
-    assert {file.stem for file in folder.glob("*.wav")} == set(SOUNDS)
+    assert {file.name for file in folder.iterdir()} == {f"{name}-{repeat}.mp3" for name in SOUNDS for repeat in range(1, 6)}
     for name, length in SOUNDS.items():
-        with wave.open(str(folder / f"{name}.wav")) as file:
-            assert file.getnframes() / file.getframerate() == pytest.approx(length, abs=0.01)
+        for repeat in range(1, 6):
+            data = (folder / f"{name}-{repeat}.mp3").read_bytes()
+            assert len(data) < 52000 and _mp3(data) == pytest.approx(length * repeat, abs=0.12)
 
 
 async def _play(hass: HomeAssistant, monkeypatch, state: str = "idle", step: dict = STEP) -> tuple[bool, dict[str, list]]:
@@ -48,7 +61,7 @@ async def test_play_and_restore(hass: HomeAssistant, entry, monkeypatch, hass_cl
     path = calls["play_media"][0]["media_content_id"].removeprefix("http://192.0.2.1:8123")
     client = await hass_client_no_auth()
     response = await client.get(path)
-    assert response.status == 200 and (await response.read())[:4] == b"RIFF"
+    assert response.status == 200 and _mp3(await response.read()) == pytest.approx(4.8, abs=0.12)
     assert (await client.get(path.partition("?")[0])).status == 401
     assert (await client.get(path.replace("bell", "pip"))).status == 401
     freezer.tick(timedelta(seconds=SIGNED_MARGIN + 60))
@@ -63,7 +76,7 @@ async def test_unavailable_player_is_skipped(hass: HomeAssistant, entry, monkeyp
 @pytest.mark.parametrize("path", ["9/bell", "²/bell", "1/geheim", "1/..%2Fconst"])
 async def test_only_known_sounds(hass: HomeAssistant, entry, hass_client, path: str) -> None:
     client = await hass_client()
-    assert (await client.get(f"/api/vzug_panel/sound/{path}.wav")).status in (400, 404)
+    assert (await client.get(f"/api/vzug_panel/sound/{path}.mp3")).status in (400, 404)
 
 
 class Speaker:
@@ -186,3 +199,49 @@ async def test_one_broken_player_does_not_silence_the_others(hass: HomeAssistant
     assert played == ["media_player.kueche"] and slept == [pytest.approx(5.3)]
     assert "media_player.bad" in caplog.text and "No playable items found" in caplog.text
     assert not any(secret in caplog.text for secret in ("authSig", "192.0.2.", "/api/vzug_panel"))
+
+
+async def test_player_that_refuses_the_address(hass: HomeAssistant, speakers, monkeypatch, hass_client_no_auth) -> None:
+    """Er bekommt den Ton wie aus der Mediathek, beim nächsten Mal gleich so."""
+    assert await async_setup_component(hass, "media_source", {})
+    Speaker(hass, monkeypatch)
+    asked: list[str] = []
+
+    async def play(call: ServiceCall) -> None:
+        asked.append(call.data["media_content_id"])
+        if not media_source.is_media_source_id(asked[-1]):
+            raise HomeAssistantError("failed to init decoder")
+
+    hass.services.async_register("media_player", "play_media", play)
+    assert await speakers.async_play(STEP) and await speakers.async_play(STEP)
+    assert [address.partition(":")[0] for address in asked] == ["http", "media-source", "media-source"]
+    media = await media_source.async_resolve_media(hass, asked[1], "media_player.kueche")
+    assert media.mime_type == "audio/mpeg" and media.path.name == "bell-2.mp3" and media.path.is_file()
+    # Auch dieser Weg braucht eine Anmeldung oder Signatur
+    assert (await (await hass_client_no_auth()).get(media.url)).status == 401
+
+
+async def test_media_source_knows_only_the_tones(hass: HomeAssistant, entry) -> None:
+    assert await async_setup_component(hass, "media_source", {})
+    tones = (await media_source.async_browse_media(hass, "media-source://vzug_panel")).children
+    assert len(tones) == len(SOUNDS)
+    for tone in tones:
+        assert (await media_source.async_resolve_media(hass, tone.media_content_id, None)).path.is_file()
+    for bad in ("", "/1", "/9/bell", "/1/geheim", "/1/../../const", "/²/bell"):
+        with pytest.raises(media_source.Unresolvable):
+            await media_source.async_resolve_media(hass, f"media-source://vzug_panel{bad}", None)
+
+
+async def test_player_that_answers_only_after_the_tone(hass: HomeAssistant, speakers, monkeypatch) -> None:
+    """AirPlay antwortet erst, wenn der Ton zu Ende ist: so lange muss die Frist reichen."""
+    Speaker(hass, monkeypatch)
+    limits: list[float | None] = []
+
+    async def call(_hass, _domain, service, _data, timeout=None, about="") -> bool:
+        if service == "play_media":
+            limits.append(timeout)
+        return True
+
+    monkeypatch.setattr("custom_components.vzug_panel.sounds.async_bounded_call", call)
+    assert await speakers.async_play({**STEP, "repeat": 5})
+    assert limits == [pytest.approx(SERVICE_TIMEOUT + 12)]

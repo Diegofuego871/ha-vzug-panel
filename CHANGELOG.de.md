@@ -2,6 +2,19 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.12.2] - 2026-12-24
+
+### Geändert
+
+- Ton: Die Töne sind jetzt kleine MP3-Dateien statt WAV.
+- Ton: Die Töne stehen auch in der Mediathek von Home Assistant, unter "V-ZUG Panel".
+
+### Behoben
+
+- Ton: Über AirPlay begann fast jeder Ton erst nach 10 Sekunden oder gar nicht und wurde dann abgebrochen. Die Dateien waren zu gross für die AirPlay-Bibliothek.
+- Ton: Lehnt ein Medienplayer die Adresse eines Tons ab, bekommt er ihn jetzt auf dem gleichen Weg wie aus der Mediathek.
+- Ton: Ein Medienplayer, der erst am Ende des Tons antwortet, wird nicht mehr nach 10 Sekunden gestoppt.
+
 ## [0.12.1] - 2026-12-24
 
 ### Geändert

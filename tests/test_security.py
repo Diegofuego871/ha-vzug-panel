@@ -98,11 +98,11 @@ def test_only_the_panel_source_is_public() -> None:
 async def test_every_address_needs_a_login(hass: HomeAssistant, entry, hass_client_no_auth) -> None:
     """Am laufenden Server statt am Quelltext: ohne Anmeldung antwortet nur der Quelltext des Panels, auch Töne und Bilder nicht."""
     own = {resource.canonical for resource in hass.http.app.router.resources() if "vzug_panel" in resource.canonical}
-    assert own == {"/vzug_panel_files/{name}", "/api/vzug_panel/sound/{repeat}/{name}.wav"}
+    assert own == {"/vzug_panel_files/{name}", "/api/vzug_panel/sound/{repeat}/{name}.mp3"}
     client = await hass_client_no_auth()
-    for address in ("/api/vzug_panel/sound/1/bell.wav", "/api/vzug_panel/sound/1/bell.wav?authSig=falsch", "/api/vzug_panel/sound/1/fehlt.wav"):
+    for address in ("/api/vzug_panel/sound/1/bell.mp3", "/api/vzug_panel/sound/1/bell.mp3?authSig=falsch", "/api/vzug_panel/sound/1/fehlt.mp3"):
         assert (await client.get(address)).status == 401
-    for address in ("bell.wav", "icon.png", "../sounds/bell.wav"):
+    for address in ("bell.mp3", "icon.png", "../sounds/bell-1.mp3"):
         assert (await client.get(f"/vzug_panel_files/{address}")).status == 404
 
 
@@ -140,7 +140,7 @@ async def test_no_file_access_in_the_event_loop(hass: HomeAssistant, setup, hass
     washer = Appliance(hass)
     await washer.setup()
     client = await hass_client()
-    for address in ("/vzug_panel_files/entry.js", "/api/vzug_panel/sound/2/bell.wav"):
+    for address in ("/vzug_panel_files/entry.js", "/api/vzug_panel/sound/2/bell.mp3"):
         assert (await client.get(address)).status == 200
     await hass.config.async_update(internal_url="http://192.0.2.1:8123")
     hass.states.async_set("media_player.kueche", "idle", {"volume_level": 0.2})

@@ -25,6 +25,10 @@ TEXTS = {
         "live_run_plain": "Running",
         "live_done": "Finished",
         "test_program": "Test",
+        "sound_bell": "Bell",
+        "sound_chime": "Chime",
+        "sound_marimba": "Marimba",
+        "sound_pip": "Pip",
         "test": "Test: this is what the message looks like.",
     },
     "de": {
@@ -47,6 +51,10 @@ TEXTS = {
         "live_run_plain": "Läuft",
         "live_done": "Fertig",
         "test_program": "Test",
+        "sound_bell": "Glocke",
+        "sound_chime": "Klangspiel",
+        "sound_marimba": "Marimba",
+        "sound_pip": "Pieps",
         "test": "Test: so sieht die Meldung aus.",
     },
 }

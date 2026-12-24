@@ -59,7 +59,7 @@ for (const mobile of devices) {
     win.HTMLMediaElement.prototype.pause = function () { win.__audio.push("pause"); return pause.call(this); };
   });
   const fetched = async () => (await calls(p.page, "fetch")).map((c) => c.path.split("/").pop()).join();
-  check(`${where}: Ton vorausgeladen`, (await fetched()) === "bell.wav", await fetched());
+  check(`${where}: Ton vorausgeladen`, (await fetched()) === "bell.mp3", await fetched());
   check(`${where}: Knopf spielt beim Tippen`, await tone.evaluate((el) => { el.click(); return el.ownerDocument.defaultView.__audio.join() === "blob:" && el.title === "Anhalten"; }));
   await tone.click();
   check(`${where}: nochmals tippen hält an`, (await audio()).join() === "blob:,pause" && (await tone.getAttribute("aria-label")) === "Auf diesem Gerät anhören", (await audio()).join());
@@ -68,7 +68,7 @@ for (const mobile of devices) {
   check(`${where}: nach dem Ende wieder bereit`, true);
   await tone.click();
   await edit.locator('[data-step="2"] [data-id="pip"]').click();
-  check(`${where}: anderer Ton hält an und lädt`, (await tone.getAttribute("title")) === "Auf diesem Gerät anhören" && (await fetched()) === "bell.wav,pip.wav", await fetched());
+  check(`${where}: anderer Ton hält an und lädt`, (await tone.getAttribute("title")) === "Auf diesem Gerät anhören" && (await fetched()) === "bell.mp3,pip.mp3", await fetched());
   await p.page.evaluate(() => { window.__server.fail.fetch = true; });
   await edit.locator('[data-step="2"] [data-id="chime"]').click();
   await tone.click();

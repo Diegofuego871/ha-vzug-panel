@@ -2,6 +2,19 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.12.2] - 2026-12-24
+
+### Changed
+
+- Tone: the tones are now small MP3 files instead of WAV.
+- Tone: the tones also appear in the media browser of Home Assistant, under "V-ZUG Panel".
+
+### Fixed
+
+- Tone: over AirPlay almost every tone started only after 10 seconds or not at all, and was then cut off. The files were too large for the AirPlay library.
+- Tone: if a media player refuses the address of a tone, it now gets the tone the same way as from the media browser.
+- Tone: a media player that answers only at the end of the tone is no longer stopped after 10 seconds.
+
 ## [0.12.1] - 2026-12-24
 
 ### Changed

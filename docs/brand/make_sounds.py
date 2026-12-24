@@ -1,11 +1,18 @@
-"""Erzeugt die mitgelieferten Töne (eigene Synthese, keine fremden Aufnahmen): python docs/brand/make_sounds.py"""
+"""
+Erzeugt die mitgelieferten Töne (eigene Synthese, keine fremden Aufnahmen): pip install lameenc && python docs/brand/make_sounds.py
+
+Je Ton und Anzahl Wiederholungen eine Datei: ein neu gestarteter Lautsprecher klänge abgehackt. Jede bleibt unter LIMIT, denn pyatv (AirPlay)
+verklemmt sich, wenn eine Datei seinen Puffer von 64 KB fast füllt oder überschreitet (docs/LEARNINGS.md).
+"""
 
 import array
 import math
 from pathlib import Path
-import wave
+
+import lameenc
 
 RATE = 22050
+LIMIT = 50000
 OUT = Path(__file__).resolve().parents[2] / "custom_components" / "vzug_panel" / "sounds"
 # Name: (Länge in s, Noten als (Start, Frequenz, Abklingzeit), Obertöne als (Vielfaches, Anteil))
 TONES = {
@@ -25,8 +32,15 @@ for name, (length, notes, partials) in TONES.items():
     peak = max(map(abs, data))
     fade = int(0.06 * RATE)
     pcm = array.array("h", (int(v / peak * 26000 * min(1, (len(data) - i) / fade)) for i, v in enumerate(data)))
-    with wave.open(str(OUT / f"{name}.wav"), "wb") as file:
-        file.setnchannels(1)
-        file.setsampwidth(2)
-        file.setframerate(RATE)
-        file.writeframes(pcm.tobytes())
+    for repeat in range(1, 6):
+        for bits in (64, 56, 48, 40, 32):
+            encoder = lameenc.Encoder()
+            encoder.set_in_sample_rate(RATE)
+            encoder.set_channels(1)
+            encoder.set_bit_rate(bits)
+            encoder.set_quality(2)
+            encoder.silence()
+            mp3 = bytes(encoder.encode(pcm.tobytes() * repeat) + encoder.flush())
+            if len(mp3) < LIMIT:
+                break
+        (OUT / f"{name}-{repeat}.mp3").write_bytes(mp3)
