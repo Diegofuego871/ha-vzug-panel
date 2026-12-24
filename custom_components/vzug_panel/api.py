@@ -290,9 +290,8 @@ class Client:
         # Ohne diese Anfrage davor kommen von manchen Geräten Nullen
         mode = (await self.optional("hh", "getZHMode", attempts=1)).get("value")
         self.zh_mode = mode if mode in (0, 1, 2) else self.zh_mode
-        data = await self.optional("hh", "getEcoInfo")
-        totals = [part.get("total") for part in (data.get("water"), data.get("energy")) if isinstance(part, dict)]
-        return data if any(totals) else {}
+        data = {key: part for key, part in (await self.optional("hh", "getEcoInfo")).items() if isinstance(part, dict)}
+        return data if any(data.get(key, {}).get("total") for key in ("water", "energy")) else {}
 
     async def program(self) -> dict[str, Any] | None:
         """Das gewählte oder laufende Programm; None, wenn keines gewählt ist. Bei Geräten mit mehreren Zonen das erste."""

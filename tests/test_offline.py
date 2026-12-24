@@ -121,6 +121,20 @@ async def test_back_with_an_unusable_mac(hass: HomeAssistant, washer: Appliance,
     assert state(hass, washer, "binary_sensor", "connection").state == "on"
 
 
+@pytest.mark.parametrize("extra", [{"water": None}, {"water": 5}, {"water": "x"}, {"version": 3}])
+async def test_restart_when_a_part_of_the_counters_is_no_object(hass: HomeAssistant, freezer, extra: dict[str, Any]) -> None:
+    """Der Teil zählt nicht, der Rest gilt: auch beim Einrichten und im Gedächtnis."""
+    device = Appliance(hass)
+    device.eco = {"energy": {"total": 5.5}, **extra}
+    await device.setup()
+    assert state(hass, device, "sensor", "energy").state == "5.5"
+    assert await hass.config_entries.async_unload(device.entry.entry_id)
+    device.reachable = False
+    await hass.config_entries.async_setup(device.entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert device.entry.state is ConfigEntryState.LOADED and state(hass, device, "sensor", "energy").state == "5.5"
+
+
 async def test_back_within_a_minute(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     await restart(hass, washer, freezer, off=True)
     await advance(hass, freezer, 26 * 60)
