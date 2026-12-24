@@ -149,8 +149,8 @@ class Appliance(DataUpdateCoordinator[Readings]):
         """Seit dem Start oder dem letzten Ausfall schon nach seinen Angaben gefragt"""
         self._was_away = False
         self._strange = False
-        self._serial = ""
-        """Nummer aus dem Status, nur zum Vergleichen: wechselt sie, antwortet vielleicht ein anderes Gerät"""
+        self._serial: str | None = None
+        """Nummer aus dem Status, nur zum Vergleichen: wechselt sie, antwortet vielleicht ein anderes Gerät. None: noch nicht gelesen"""
 
     def _check(self, mac: str) -> None:
         """Geräte können ihre Adresse im Heimnetz tauschen. Fremde Werte wären falsch, und Befehle gingen ans falsche Gerät."""
@@ -169,7 +169,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
         try:
             meta = await self.client.meta(attempts=1, connect=START_CONNECT if brief else TIMEOUT)
             self._check(meta.mac)
-            meta.mac, self._serial = self.config_entry.unique_id or meta.mac, ""
+            meta.mac, self._serial = self.config_entry.unique_id or meta.mac, None
             await self.client.versions(meta)
             firmware = await self.client.firmware()
             self.version = str(firmware["SW"]) if firmware.get("SW") else self.version
@@ -244,15 +244,15 @@ class Appliance(DataUpdateCoordinator[Readings]):
             fresh = told[0][0] != note_at
             note_at, note = told[0]
         # Eine neue Meldung heisst: am Gerät ist etwas geschehen, es ist jetzt ohnehin wach
-        if old and self._asleep and self._probed and now - self._probed < PROBE and not (fresh and old.note_at):
+        if old and self._asleep and self._probed and now - self._probed < PROBE and not fresh:
             return replace(old, note=note, note_at=note_at, notes=told)
 
         asked, probes = self._probed is None, self._probes
         status = await self.client.status()
         if (serial := str(status.get("Serial") or "")) != self._serial:
-            if self._serial:
+            if self._serial is not None:
                 self._check(await self.client.mac())
-            self._serial = serial or self._serial
+            self._serial = serial or self._serial or ""
         left = remaining(status)
         slept, self._asleep = self._asleep, status.get("Inactive") == "true"
         if old and slept != self._asleep and not self._was_away:

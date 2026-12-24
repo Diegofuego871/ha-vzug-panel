@@ -281,7 +281,14 @@ class Notifier:
             self.tracker.async_save()
         elif event == "tick" and cycle["phase"] in (CREASING, DONE):
             if (at := parse(cycle["push_at"])) and now >= at:
+                if until := self._quiet_until(options):  # hat begonnen, während die Meldung auf den Start wartete
+                    cycle["push_at"] = until.isoformat()
+                    self.tracker.async_save()
+                    return
                 cycle["push_at"] = None
+                # Eine Erinnerung gleich danach ersetzte die Meldung
+                if (remind := cycle["remind"]) and not remind["count"]:
+                    remind["at"] = (now + timedelta(minutes=options["remind_minutes"])).isoformat()
                 self.tracker.async_save()
                 self._push(machine, options, self.with_others(machine, self.done_message(machine, cycle), options))
             remind = cycle["remind"]

@@ -122,9 +122,10 @@ class Routines:
     @callback
     def _settings_changed(self) -> None:
         """Pausiert, ausgeschaltet oder gelöscht: der laufende Ablauf endet sofort. Andere Änderungen lassen ihn weiterlaufen."""
-        for key, run in list(self._records.items()):
+        for key, run in [*self._waiting.items(), *self._records.items()]:
             if self.settings.device(run["device"])["paused"] or not any(r["id"] == key and r["enabled"] for r in self.settings.routines):
-                del self._records[key]
+                self._waiting.pop(key, None)
+                self._records.pop(key, None)
                 if task := self._runs.get(key):
                     task.cancel()
                 self._store.async_delay_save(self._data, 1)

@@ -228,7 +228,7 @@ class Tracker:
             return
         # Kennung der Meldung bleibt der Zeitpunkt des Geräts, auch wenn er nicht stimmt
         told, live = stamp, key in self._seen and key not in self._away
-        if live and (real := self._corrected(cycle, stamp, now, bool(found))):
+        if live and (real := self._corrected(cycle, stamp, now, bool(found), readings.end is None)):
             stamp = real
         elif previous is not None and stamp <= previous and not (live and abs(now - stamp) <= timedelta(minutes=MAX_AGE_MINUTES)):
             return
@@ -257,23 +257,27 @@ class Tracker:
             self._finish(key, machine, cycle, now, noted=True, tell=fresh)
 
     @staticmethod
-    def _corrected(cycle: dict[str, Any], stamp: datetime, now: datetime, ended: bool) -> datetime | None:
+    def _corrected(cycle: dict[str, Any], stamp: datetime, now: datetime, ended: bool, over: bool) -> datetime | None:
         """
         Der wirkliche Zeitpunkt einer eben erschienenen Meldung, wenn die Uhr des Geräts über eine Stunde falsch geht. None, wenn sie stimmt
-        oder es sich nicht sagen lässt: eine verspätete Meldung liegt nahe beim angesagten Ende, eine falsche Uhr nicht. Lange vor dem angesagten
-        Ende gehört die Meldung wohl zum vorigen Programm.
+        oder es sich nicht sagen lässt: eine verspätete Meldung liegt nahe beim angesagten Ende, eine falsche Uhr nicht. Zeigt das Gerät
+        noch eine lange Restzeit (nicht `over`), gehört die Meldung wohl zum vorigen Programm.
         """
         wrong = timedelta(minutes=MAX_AGE_MINUTES)
         if abs(now - stamp) <= wrong:
             return None
         if cycle["phase"] == RUNNING and ended:
             start, end = parse(cycle["start"]), parse(cycle["end"])
-            due = end is None or end - now <= timedelta(minutes=ABORT_MINUTES)
+            due = over or end is None or end - now <= timedelta(minutes=ABORT_MINUTES)
             if due and (stamp > now or (start and stamp < start) or (end and abs(now - end) < abs(stamp - end))):
                 return now
         elif finished := parse(cycle["finished"]):
             waiting = cycle["phase"] in (CREASING, DONE) or cycle["acked"]
-            if waiting and now - finished <= wrong and abs(stamp - finished) > wrong and not (ended and cycle["noted"]):
+            end = parse(cycle["end"])
+            if ended and end and abs(stamp - end) < abs(finished - end):
+                return None
+            recent = now - finished <= wrong or (cycle["phase"] == CREASING and not ended)
+            if waiting and recent and abs(stamp - finished) > wrong and not (ended and cycle["noted"]):
                 return min(now, finished) if ended else now
         return None
 

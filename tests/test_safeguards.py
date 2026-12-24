@@ -83,6 +83,37 @@ async def test_other_appliance_without_a_number(hass: HomeAssistant, pair) -> No
     assert washer.cycle["phase"] == "idle" and not washer.appliance.last_update_success
 
 
+async def test_other_appliance_while_ours_has_no_number(hass: HomeAssistant, pair) -> None:
+    washer, dryer = pair
+    real = washer.respond
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        answer = real(request)
+        if request.url.params["command"] != "getDeviceStatus" or request.url.path != "/ai":
+            return answer
+        return httpx2.Response(200, json={key: value for key, value in answer.json().items() if key != "Serial"})
+
+    washer.respond = respond
+    await hass.config_entries.async_reload(washer.entry.entry_id)
+    await hass.async_block_till_done()
+    await dryer.run(60, "Schranktrocken")
+    swap(washer, dryer)
+    await washer.poll()
+    assert washer.cycle["phase"] == "idle" and not washer.appliance.last_update_success
+
+
+async def test_foreign_messages_while_asleep(hass: HomeAssistant, pair, freezer) -> None:
+    """Ohne eine einzige eigene Meldung fiel die erste fremde nicht als neu auf."""
+    washer, dryer = pair
+    dryer.notes = [{"date": f"2026-12-{day}T07:00:00Z", "message": PROGRAM} for day in (23, 22)]
+    await washer.poll()
+    swap(washer, dryer)
+    freezer.tick(60)
+    await washer.appliance.async_refresh()
+    await hass.async_block_till_done()
+    assert not entries(hass, washer) and not washer.appliance.last_update_success
+
+
 async def test_other_appliance_after_an_outage(hass: HomeAssistant, pair) -> None:
     washer, dryer = pair
     await washer.set(program="unavailable")
@@ -259,6 +290,61 @@ async def test_late_message_of_the_run_before(hass: HomeAssistant, washer: Appli
     await advance(hass, freezer, 300)
     await washer.set(last_notification=(PROGRAM, dt_util.utcnow() - timedelta(hours=2)))
     assert not shown(washer)
+
+
+@pytest.mark.parametrize("early", [0, 40])
+async def test_message_long_after_the_return(hass: HomeAssistant, washer: Appliance, freezer, early: int) -> None:
+    """Nach dem Ausfall gilt der Lauf schon als beendet, erst dann liefert das Gerät die alte Meldung: seine Uhr stimmt."""
+    await washer.set(last_notification=("Programm 30°C beendet", dt_util.utcnow()))
+    before = len(entries(hass, washer))
+    await washer.run(60)
+    await advance(hass, freezer, 60)
+    await washer.set(program="unavailable")
+    await advance(hass, freezer, (59 - early) * 60)
+    ended = dt_util.utcnow()
+    await advance(hass, freezer, 4 * 3600)
+    washer.end = None
+    await washer.set(program="standby")
+    await advance(hass, freezer, 180)
+    await washer.set(last_notification=(PROGRAM, ended))
+    found = entries(hass, washer)
+    assert len(found) == before + 1 and washer.cycle["last_finished"] == ended.isoformat() and not shown(washer)
+    assert [item["energy"] for item in found if item["start"]] == ["0.4"]
+
+
+@pytest.mark.parametrize("off", [-26, 0, 26])
+@pytest.mark.parametrize("how", ["standby", "crease", "active"])
+async def test_wrong_clock_and_an_early_end(hass: HomeAssistant, washer: Appliance, freezer, off: int, how: str) -> None:
+    """Oft ist ein Programm lange vor der angesagten Zeit fertig. Zeigt das Gerät keine Restzeit mehr, gehört die Meldung zu diesem Lauf."""
+    shift = timedelta(hours=off)
+    await washer.set(last_notification=("Programm 30°C beendet", dt_util.utcnow() + shift - timedelta(hours=5)))
+    before = len(entries(hass, washer))
+    await washer.run(180)
+    await advance(hass, freezer, 150 * 60)
+    washer.notes.insert(0, {"date": (dt_util.utcnow() + shift).strftime("%Y-%m-%dT%H:%M:%SZ"), "message": PROGRAM})
+    washer.end = None
+    ended = dt_util.utcnow()
+    await washer.set(program="standby" if how == "standby" else "active", status="Auflockern" if how == "crease" else None)
+    await advance(hass, freezer, 300)
+    found = entries(hass, washer)
+    (last,) = [item for item in found if item["start"]]
+    assert len(shown(washer)) == 1 and len(found) == before + 1 and last["energy"] == "0.4"
+    assert abs(dt_util.parse_datetime(last["finished"]) - ended) < timedelta(minutes=5)
+
+
+@pytest.mark.parametrize("off", [-26, 0, 26])
+@pytest.mark.parametrize("after", [50, 65])
+async def test_end_of_crease_protection_with_a_wrong_clock(hass: HomeAssistant, washer: Appliance, freezer, off: int, after: int) -> None:
+    shift, seen = timedelta(hours=off), []
+    hass.data[DATA_MANAGER].tracker.async_listen(lambda event, _machine, _cycle: seen.append(event))
+    await washer.set(last_notification=("Programm 30°C beendet", dt_util.utcnow() + shift - timedelta(hours=5)))
+    await washer.run(60)
+    await advance(hass, freezer, 3600)
+    washer.end = None
+    await washer.set(program="active", status="Auflockern", last_notification=(PROGRAM, dt_util.utcnow() + shift))
+    await advance(hass, freezer, after * 60)
+    await washer.set(last_notification=("Knitterschutz endet in 5 Minuten", dt_util.utcnow() + shift))
+    assert seen.count("crease") == 1
 
 
 async def test_end_while_away_keeps_the_time_of_the_appliance(hass: HomeAssistant, washer: Appliance, freezer) -> None:
