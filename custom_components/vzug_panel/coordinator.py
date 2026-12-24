@@ -123,6 +123,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
         self.device_id = ""
         self._asleep = False
         self._probed: datetime | None = None
+        self._probes = 0
         self._failures = 0
         self._program_failures = 0
         self.contact: datetime | None = None
@@ -213,14 +214,15 @@ class Appliance(DataUpdateCoordinator[Readings]):
         if old and self._asleep and self._probed and now - self._probed < PROBE and not (fresh and old.note_at):
             return replace(old, note=note, note_at=note_at, notes=told)
 
-        asked = self._probed is None
+        asked, probes = self._probed is None, self._probes
         status = await self.client.status()
         left = remaining(status)
         slept, self._asleep = self._asleep, status.get("Inactive") == "true"
         if old and slept != self._asleep:
             # Am Gerät kann jemand etwas verstellt haben, und mit dem Programm ändern sich die Zähler
             self.config_entry.async_create_background_task(self.hass, self.options.async_request_refresh(), f"{DOMAIN} options")
-        self._probed = now
+        if probes == self._probes:  # sonst hat inzwischen jemand neu gefragt: diese Antwort kann älter sein
+            self._probed = now
         self.update_interval = IDLE if self._asleep else ACTIVE
         end = now.replace(second=0, microsecond=0) + left if left else None
         if end and old and old.end and abs(end - old.end) < END_TOLERANCE:
@@ -240,6 +242,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
     async def async_probe(self) -> None:
         """Jetzt alles neu lesen, auch wenn das Gerät schläft."""
         self._probed = None
+        self._probes += 1
         await self.async_refresh()
 
     async def _program(self, asked: bool) -> tuple[str | None, dict[str, Any] | None]:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from datetime import timedelta
 from typing import Any
 
 import httpx2
@@ -260,6 +262,43 @@ async def test_impossible_delay(hass: HomeAssistant, dish: Appliance, caplog: py
     dish.answers["hh getProgram"] = httpx2.Response(200, text='[{"id":50,"status":"selected","starttime":{"act":NaN,"max":NaN}}]')
     await dish.poll()
     assert hass.states.get("number.spuler_start_delay").attributes["max"] == 24 and "endless loop" not in caplog.text
+
+
+@pytest.mark.parametrize("running", ["scheduled", "by hand"])
+async def test_refresh_wins_over_a_running_one(hass: HomeAssistant, dish: Appliance, monkeypatch: pytest.MonkeyPatch, running: str) -> None:
+    """Am schlafenden Gerät gewählt, während eine Abfrage noch auf den Status wartet: die Abfrage von Hand danach muss die Wahl sehen."""
+    await dish.standby()
+    appliance = dish.appliance
+    real, reached, go_on = appliance.client.status, asyncio.Event(), asyncio.Event()
+
+    async def slow() -> dict[str, Any]:
+        monkeypatch.setattr(appliance.client, "status", real)
+        answer = await real()
+        reached.set()
+        await go_on.wait()
+        return answer
+
+    monkeypatch.setattr(appliance.client, "status", slow)
+    if running == "scheduled":
+        appliance._probed -= timedelta(minutes=6)
+    first = hass.async_create_task(appliance.async_refresh() if running == "scheduled" else appliance.async_probe())
+    await reached.wait()
+    second = hass.async_create_task(appliance.async_probe())
+    await asyncio.sleep(0)
+    go_on.set()
+    read = appliance.client.program
+
+    async def program() -> dict[str, Any] | None:
+        answer = await read()
+        dish.selected = {**dish.programs[50], "status": "selected"}
+        return answer
+
+    monkeypatch.setattr(appliance.client, "program", program)
+    if running == "scheduled":
+        dish.selected = {**dish.programs[50], "status": "selected"}
+    await first
+    await second
+    assert appliance.data.selected and appliance._probed
 
 
 async def test_appliance_with_zones_offers_no_program(hass: HomeAssistant) -> None:
