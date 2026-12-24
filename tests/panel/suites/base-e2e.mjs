@@ -29,7 +29,7 @@ for (const mobile of devices) {
   check(`${where}: nichts ragt hinaus`, !(await overflow(p.frame)), await overflow(p.frame));
   check(`${where}: Knöpfe gross genug`, !(await tooSmall(p.frame)), await tooSmall(p.frame));
   // Home Assistant setzt hass bei jeder Änderung im ganzen Haus: die Beschriftungen im Kopf ändern sich dabei nicht
-  const head = await p.page.evaluate(async () => {
+  const head = await p.page.evaluate((mobile) => {
     const panel = window.__panel;
     const el = panel.shadowRoot.querySelector(".vz-head");
     const all = () => [el.querySelector(".vz-logo").textContent, el.querySelector(".vz-ready").textContent, ...[...el.querySelectorAll(".vz-ib")].map((x) => `${x.title}=${x.getAttribute("aria-label")}`), el.querySelector(".vz-menu").hidden].join();
@@ -44,8 +44,11 @@ for (const mobile of devices) {
     panel.hass = { ...window.__hass("de"), dockedSidebar: "always_hidden" }; out.push(el.querySelector(".vz-menu").hidden);
     panel.hass = { ...window.__hass("de"), dockedSidebar: "always_hidden", kioskMode: true }; out.push(el.querySelector(".vz-menu").hidden);
     panel.hass = window.__hass("de"); out.push(all());
-    return { changes, out };
-  });
+    // Fenster schmaler oder breiter gezogen, ohne neues hass
+    const menu = [mobile, !mobile, mobile].map((value) => { panel.narrow = value; return el.querySelector(".vz-menu").hidden !== value; });
+    return { changes, out, menu: menu.join() };
+  }, mobile);
+  check(`${where}: Menüknopf folgt der Breite`, head.menu === "true,true,true", head.menu);
   const [de, en, back, always, kiosk, last] = head.out;
   check(`${where}: Kopf wird nicht bei jeder Änderung neu beschriftet`, head.changes === 0, String(head.changes));
   check(`${where}: Kopf folgt der Sprache und der Seitenleiste`, de.startsWith("V-ZUG,Fertig") && en.startsWith("V-ZUG,Done") && en.includes("Add an appliance=Add an appliance") && de === back && de === last && !always && kiosk, JSON.stringify(head.out));
