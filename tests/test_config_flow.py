@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx2
 import pytest
 from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from custom_components.vzug_panel.api import parse_url
@@ -60,6 +62,22 @@ async def test_nothing_found_asks_for_the_address(hass: HomeAssistant, found: li
         form = await fill(hass, form, host=host)
         assert form["errors"] == error
     assert (await fill(hass, form, host=f" {device.host} "))["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.parametrize("answer", ["", "<b>kein MAC</b>!!", "zz:zz:zz:zz:zz:zz", "12 Zeichen!!", "fc:1b:ff:00:00:0１", '"fc:1b:ff:00:00:01"'])
+async def test_without_a_mac_it_is_no_appliance(hass: HomeAssistant, found: list[str], answer: str) -> None:
+    device = Appliance(hass, add=False)
+    device.answers["ai getMacAddress"] = httpx2.Response(200, text=answer)
+    assert (await fill(hass, await start(hass), host=device.host))["errors"] == {"base": "cannot_connect"}
+
+
+@pytest.mark.parametrize("answer", ["fc:1b:ff:00:00:01", " FC:1B:FF:00:00:01\n", "FC-1B-FF-00-00-01", "FC1B.FF00.0001", "fc1bff000001"])
+async def test_every_spelling_of_the_mac(hass: HomeAssistant, found: list[str], answer: str) -> None:
+    device = Appliance(hass, add=False)
+    device.answers["ai getMacAddress"] = httpx2.Response(200, text=answer)
+    done = await fill(hass, await start(hass), host=device.host)
+    assert done["type"] is FlowResultType.CREATE_ENTRY and done["result"].unique_id == "fc:1b:ff:00:00:01"
+    assert dr.async_get(hass).async_get_devices(identifiers={(DOMAIN, "fc:1b:ff:00:00:01")})
 
 
 async def test_password(hass: HomeAssistant, found: list[str]) -> None:

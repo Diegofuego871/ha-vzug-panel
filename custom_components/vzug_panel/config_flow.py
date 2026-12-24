@@ -48,8 +48,7 @@ class VZugPanelConfigFlow(ConfigFlow, domain=DOMAIN):
             return "cannot_connect"
         finally:
             await client.aclose()
-        # Ohne MAC wäre das Gerät nach einem Wechsel der Adresse nicht wiederzuerkennen; dann ist es kein V-ZUG-Gerät
-        return None if len(dr.format_mac(self._meta.mac)) == 17 else "cannot_connect"
+        return None
 
     async def _known(self) -> None:
         """Bereits eingerichtet: nur die neue Adresse übernehmen."""

@@ -18,6 +18,7 @@ import urllib.parse
 import httpx2
 from yarl import URL
 
+from homeassistant.helpers import device_registry as dr
 from homeassistant.util.ssl import get_default_no_verify_context
 
 RETRY_DELAY = 2.0
@@ -52,6 +53,7 @@ class NotSupported(Refused):
 
 
 type Version = tuple[int, ...]
+MAC = re.compile(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}")
 SURROGATE = re.compile(r"\\ud[89a-f]", re.IGNORECASE)
 
 
@@ -250,6 +252,9 @@ class Client:
         finally:
             self._client.timeout = httpx2.Timeout(TIMEOUT)
         mac = (await self.command("ai", "getMacAddress", kind=None, attempts=attempts)).strip()
+        # Ohne MAC wäre das Gerät nach einem Wechsel der Adresse nicht wiederzuerkennen; dann ist es kein V-ZUG-Gerät
+        if not MAC.fullmatch(dr.format_mac(mac)):
+            raise ApiError("getMacAddress: unexpected answer")
         info = await self.optional("hh", "getDeviceInfo")
         if info:
             return Meta(mac, str(info.get("name") or "").strip(), str(info.get("description") or info.get("model") or "").strip(), str(info.get("type") or ""), parse_version(info.get("apiVersion")))

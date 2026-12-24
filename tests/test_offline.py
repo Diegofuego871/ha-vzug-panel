@@ -10,7 +10,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant, State
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.vzug_panel.const import DATA_MANAGER, DOMAIN, STORE_DEVICES
@@ -88,6 +88,37 @@ async def test_restart_without_the_appliance(hass: HomeAssistant, washer: Applia
     assert state(hass, washer, "sensor", "card").state == "idle" and state(hass, washer, "binary_sensor", "connection").state == "off"
     after = tile(hass)
     assert after["contact"].startswith("2026-12-23T08:0") and {k: after[k] for k in ("id", "name", "model", "kind", "last_program")} == {k: before[k] for k in ("id", "name", "model", "kind", "last_program")}
+
+
+@pytest.mark.parametrize("answer", ["", "<html>busy</html>", "FC:1B", "12345678901234567"])
+async def test_restart_with_an_unusable_mac(hass: HomeAssistant, washer: Appliance, freezer, answer: str) -> None:
+    """Eine einzige unbrauchbare Antwort legte ein zweites Gerät samt neuen Entitäten an, und das blieb."""
+
+    def known() -> tuple[set[str], set[str]]:
+        entry_id = washer.entry.entry_id
+        return ({item.id for item in dr.async_entries_for_config_entry(dr.async_get(hass), entry_id)}, {item.unique_id for item in er.async_entries_for_config_entry(er.async_get(hass), entry_id)})
+
+    before = known()
+    washer.answers["ai getMacAddress"] = httpx2.Response(200, text=answer)
+    await restart(hass, washer, freezer, off=False)
+    assert washer.entry.state is ConfigEntryState.LOADED and counters(hass, washer) == KEPT
+    washer.answers.clear()
+    await advance(hass, freezer, 60)
+    assert state(hass, washer, "binary_sensor", "connection").state == "on"
+    await restart(hass, washer, freezer, off=False)
+    assert known() == before
+
+
+@pytest.mark.parametrize("answer", ["", "zz:zz:zz:zz:zz:zz"])
+async def test_back_with_an_unusable_mac(hass: HomeAssistant, washer: Appliance, freezer, answer: str) -> None:
+    washer.off = True
+    await advance(hass, freezer, 180)
+    washer.off, washer.answers["ai getMacAddress"] = False, httpx2.Response(200, text=answer)
+    await advance(hass, freezer, 60)
+    assert washer.appliance.meta.mac.lower() == washer.mac
+    washer.answers.clear()
+    await advance(hass, freezer, 60)
+    assert state(hass, washer, "binary_sensor", "connection").state == "on"
 
 
 async def test_back_within_a_minute(hass: HomeAssistant, washer: Appliance, freezer) -> None:
