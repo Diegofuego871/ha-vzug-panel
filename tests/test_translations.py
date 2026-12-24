@@ -58,7 +58,7 @@ def test_placeholders_match() -> None:
 
 def test_no_sharp_s() -> None:
     files = [*INTEGRATION.glob("*.py"), *INTEGRATION.glob("translations/*.json"), INTEGRATION / "strings.json", *INTEGRATION.glob("panel/*")]
-    files += [ROOT / name for name in ("README.md", "README.de.md", "CHANGELOG.md", "CHANGELOG.de.md")]
+    files += [ROOT / name for name in ("README.md", "README.de.md", "CHANGELOG.md", "CHANGELOG.de.md", "docs/MANUAL.md", "docs/MANUAL.de.md")]
     offenders = [str(f.relative_to(ROOT)) for f in files if "ß" in f.read_text(encoding="utf-8")]
     assert not offenders, f"Eszett statt ss in: {offenders}"
 
@@ -90,12 +90,29 @@ def _structure(path: Path) -> list[str]:
     return out
 
 
-@pytest.mark.parametrize(("en", "de"), [("README.md", "README.de.md"), ("CHANGELOG.md", "CHANGELOG.de.md")])
+@pytest.mark.parametrize(("en", "de"), [("README.md", "README.de.md"), ("CHANGELOG.md", "CHANGELOG.de.md"), ("docs/MANUAL.md", "docs/MANUAL.de.md")])
 def test_docs_bilingual(en: str, de: str) -> None:
-    """README und CHANGELOG gibt es in beiden Sprachen, gleich aufgebaut und gegenseitig verlinkt."""
+    """README, CHANGELOG und Handbuch gibt es in beiden Sprachen, gleich aufgebaut und gegenseitig verlinkt."""
     assert _structure(ROOT / en) == _structure(ROOT / de)
-    assert re.search(rf"\]\((\S*/)?{re.escape(de)}\)", (ROOT / en).read_text(encoding="utf-8"))
-    assert re.search(rf"\]\((\S*/)?{re.escape(en)}\)", (ROOT / de).read_text(encoding="utf-8"))
+    assert re.search(rf"\]\((\S*/)?{re.escape(Path(de).name)}\)", (ROOT / en).read_text(encoding="utf-8"))
+    assert re.search(rf"\]\((\S*/)?{re.escape(Path(en).name)}\)", (ROOT / de).read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("name", ["README.md", "README.de.md", "docs/MANUAL.md", "docs/MANUAL.de.md"])
+def test_links_into_the_repository(name: str) -> None:
+    """Bilder und Links auf eigene Dateien zeigen auf etwas, das es gibt; HACS zeigt das README ausserhalb von GitHub, darum volle Adressen."""
+    text = (ROOT / name).read_text(encoding="utf-8")
+    paths = re.findall(r"https://(?:raw\.githubusercontent\.com/Diegofuego871/ha-vzug-panel|github\.com/Diegofuego871/ha-vzug-panel/blob)/main/([^\s\"#)]+)", text)
+    assert paths and not [path for path in paths if not (ROOT / path).is_file()]
+    if name.startswith("README"):
+        assert not re.search(r"\]\((?!https://|#)|(?:src|href)=\"(?!https://|#)", text)
+
+
+def test_installs_badge() -> None:
+    """Die Datei liest shields.io als Endpoint, der Lauf badge-installs.yml führt sie nach."""
+    badge = json.loads((ROOT / "badges" / "installs.json").read_text(encoding="utf-8"))
+    assert badge.keys() == {"schemaVersion", "label", "message", "color"} and badge["schemaVersion"] == 1 and badge["message"].isdigit()
+    assert "main%2Fbadges%2Finstalls.json" in (ROOT / "README.md").read_text(encoding="utf-8")
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js fehlt")

@@ -1,0 +1,137 @@
+# V-ZUG Panel: Handbuch
+
+[English](MANUAL.md) · **Deutsch** · [Zurück zum README](../README.de.md)
+
+Alles, was das README kurz hält. Stand Version 0.12.2.
+
+## Unterstützte Geräte
+
+| Gerät | Modelle | Geprüft |
+|---|---|---|
+| Waschmaschine | AdoraWash V2000, V4000, V6000 und ältere Adora SLQ | V2000 am echten Gerät, V6000 und SLQ mit Aufzeichnung |
+| Tumbler | AdoraDry V2000, V4000, V6000 und ältere Adora TSLQ | V4000 am echten Gerät, TSLQ mit Aufzeichnung |
+| Geschirrspüler | AdoraDish V2000, V4000, V6000 | V6000 mit Aufzeichnung |
+| Backofen und Steamer | Combair V4000, V6000; CombairSteamer V6000; CombiSteamer V6000; CombiSteam HSL, MSLQ, XSL | CombairSteamer V6000 mit Aufzeichnung |
+| Kochfeld | CookTop V6000 | noch nicht |
+| Kühlschrank | CombiCooler V4000, Cooler V2000 | noch nicht |
+| Weinkühler | WineCooler V4000 | noch nicht |
+
+"Mit Aufzeichnung" heisst: mit gespeicherten Antworten eines echten Geräts. Andere Modelle mit V-ZUG-Home sprechen dieselbe Sprache und lassen sich hinzufügen. Wie gut deines funktioniert, gehört in ein [Issue](https://github.com/Diegofuego871/ha-vzug-panel/issues).
+
+Was ein Gerät kann, hängt von seiner Art ab:
+
+- **Waschmaschine, Tumbler, Geschirrspüler:** alle Funktionen dieser Seite
+- **Backofen und Steamer:** Kachel, Meldungen, Routinen und Protokoll, sobald das Gerät eine Restzeit meldet, dazu Verbrauch und Software. Temperaturen, Garraum und Licht gibt es nicht
+- **Kochfeld, Kühlschrank, Weinkühler:** Status, Meldungen des Geräts, Einstellungen und Software. Kochzonen, Temperaturen und Türen gibt es nicht. Ohne Programm gibt es auch kein "Fertig"
+
+## Funktionen
+
+### Panel
+
+- **Dashboard-Karten:** je Gerät eine Karte wie die Kachel im Panel, für jeden Benutzer
+- **Kacheln:** Programm, Restzeit, Fortschritt als Ring und eine Trommel, die sich dreht, solange die Maschine läuft. Gruppiert nach den Bereichen von Home Assistant, darin durch Ziehen geordnet
+- **Aussehen:** Name, Farbe und Symbol je Gerät. Der Name in Home Assistant bleibt unverändert
+- **Gerät:** alles, was das Gerät anbietet, etwa Kindersicherung, Helligkeit, Verbrauch und Aktualisierungen seiner Software
+- **Protokoll:** jedes Programm des letzten Jahres mit Dauer, Strom und Wasser, zum Suchen, Filtern und Sortieren
+- **Statistik:** Läufe, Strom, Wasser und Dauer als Balken, von 1 Tag bis 1 Jahr, mit dem Vergleich zum Zeitraum davor
+
+### Meldungen
+
+- **Pushmeldung:** wenn die Maschine fertig ist, mit den Knöpfen "Ausgeräumt" und "Später erinnern", in der Farbe und mit dem Symbol des Geräts. Programm, Dauer, Uhrzeit des Endes, Strom und Wasser sind einzeln wählbar, auch ihre Reihenfolge. Auf Wunsch mit Ruhezeit und der Restlaufzeit anderer Geräte
+- **Erinnerung:** so oft und in dem Abstand, den du eingibst. Türkontakte und Bewegungsmelder beenden sie, sobald jemand da war
+- **Live-Aktivität:** Restzeit auf dem Sperrbildschirm von iPhone und Android. Weggewischt bleibt sie bis zum nächsten Programm weg. Ab Werk aus, mit einem Test von 30 Sekunden
+
+### Routinen
+
+Eine Routine beginnt, wenn eine Maschine fertig ist, bald fertig ist, startet oder der Knitterschutz endet. Danach laufen ihre Schritte von oben nach unten. Das Auge neben einer Routine zeigt, zu welcher Uhrzeit jeder Schritt geschieht, was davor geprüft wird und was entfällt. Das doppelte Auge oben in den Einstellungen zeigt dasselbe für alle Routinen und Meldungen des Geräts zusammen.
+
+Der Inhalt einer Pushmeldung oder Erinnerung entsteht aus eigenem Text und Bausteinen wie Programm, Dauer, Strom oder Restlaufzeit anderer Geräte, mit Vorschau. Ohne eigenen Inhalt steht darin, was im Reiter "Meldungen" eingestellt ist.
+
+![Editor für den Inhalt einer Meldung](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/message-de.png)
+
+- **Schritte:** Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Jeder auf Wunsch nur zu bestimmten Zeiten
+- **Bedingungen:** Uhrzeit, jemand zuhause, X Minuten nach dem Programmende, niemand da oder der Zustand einer Entität, auch seit einer bestimmten Dauer
+- **Wiederholen:** mehrere Schritte als Gruppe, zum Beispiel ein Ton alle 30 Minuten, solange niemand in der Waschküche war
+- **Töne:** Glocke, Klangspiel, Marimba und Pieps, im Browser oder in der App anzuhören. Nach dem Ton stellt sich die Lautstärke des Medienplayers von selbst zurück. Sie stehen auch in der Mediathek unter "V-ZUG Panel"
+- **Duplizieren:** für dasselbe oder ein anderes Gerät. Die Kopie ist zuerst ausgeschaltet
+- **Zeiten:** jede Dauer frei wählbar, von 1 Minute bis 12 Stunden
+
+![Routine mit einer Gruppe: Ton und Meldung, solange niemand da war](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine-de.png)
+
+## Voraussetzungen
+
+- Home Assistant 2026.12.1 oder neuer
+- Ein V-ZUG-Gerät mit V-ZUG-Home im gleichen Heimnetz
+
+## Installation
+
+1. In HACS `https://github.com/Diegofuego871/ha-vzug-panel` als benutzerdefiniertes Repository vom Typ "Integration" hinzufügen.
+2. "V-ZUG Panel" installieren und Home Assistant neu starten.
+3. Unter Einstellungen > Geräte & Dienste "V-ZUG Panel" hinzufügen, siehe unten.
+
+## Geräte verbinden
+
+1. Das Gerät ins Heimnetz bringen und V-ZUG-Home in seinen Benutzereinstellungen einschalten.
+2. Unter Einstellungen > Geräte & Dienste "V-ZUG Panel" hinzufügen oder im Panel auf "+" tippen. Gefundene Geräte erscheinen in einer Liste.
+3. Erscheint keines, die IP-Adresse von Hand eingeben. Liegt das Gerät in einem anderen Netz (VLAN), findet die Suche es nicht.
+4. Ist das Gerät mit einem Passwort geschützt, fragt Home Assistant danach.
+
+Für jedes Gerät wiederholen. Eine neue Adresse lässt sich im Menü des Eintrags unter "Neu konfigurieren" setzen.
+
+### Umstieg von Version 0.2
+
+1. Zuerst jedes Gerät in V-ZUG Panel hinzufügen, solange die andere V-ZUG-Integration, die Version 0.2 brauchte, noch eingerichtet ist. So werden Einstellungen, Routinen, Name und Raum übernommen.
+2. Danach die andere Integration entfernen. Beide zugleich stören sich, weil die Geräte keine gleichzeitigen Anfragen vertragen.
+
+Deren Entitäten verschwinden damit. Automationen und Karten, die sie verwenden, müssen auf die neuen Entitäten umgestellt werden.
+
+## Dashboard-Karten
+
+Jedes Gerät hat eine Karte für die Dashboards von Home Assistant. Sie zeigt dasselbe wie seine Kachel im Panel: Restzeit, Programm, Verbrauch, Hinweise und nach dem Ende den Knopf "Ausgeräumt".
+
+1. Dashboard bearbeiten, "Karte hinzufügen" wählen und nach dem Namen des Geräts oder nach "V-ZUG" suchen.
+2. Die Karte des Geräts wählen. Einzustellen gibt es dort nur das Gerät.
+
+Name, Farbe, Symbol, Animation und was angezeigt wird, kommen aus den Einstellungen im Panel. Eine Änderung dort gilt sofort auf allen Karten. Als YAML:
+
+```yaml
+type: custom:vzug-panel-card
+device_id: 0123456789abcdef0123456789abcdef
+```
+
+Die Karte sieht jeder Benutzer, der das Dashboard öffnen darf. "Ausgeräumt" ist dort ein Knopf von Home Assistant und wirkt für jeden, der die Entität bedienen darf. Einstellungen, Routinen und Protokoll gibt es nur im Panel. Fehlt die Karte nach einem Update, die Seite neu laden, in der App unter "Companion App" > "Fehlerbehebung" den Frontend-Cache leeren.
+
+## Entitäten eines Geräts
+
+Welche es gibt, bestimmt das Gerät. Sie erscheinen von selbst, ihre Namen kommen vom Gerät in dessen Sprache. Automationen, Dashboards und andere Integrationen können sie nutzen.
+
+- **Einstellungen:** Schalter, Zahlen und Auswahlen, etwa Kindersicherung, Tastenton oder Trockengrad
+- **Programm:** wählen, Startaufschub, an das Gerät senden, stoppen. Nur bei Geräten, die das anbieten
+- **Verbrauch:** Energie und Wasser gesamt, im letzten Programm und im Durchschnitt, Zähler löschen
+- **Anzeige:** Dashboard-Karte (trägt die Daten der Karte), Ausgeräumt
+- **Gerät:** Status, Programmende, Meldung, Fehler, V-ZUG-Home, Cloud-Verbindung, Software mit Aktualisierung
+
+Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet, ohne dass jemand davorsteht. In den Einstellungen der Entität lässt er sich aktivieren.
+
+## Grenzen
+
+- **Einstellungen ändern:** V-ZUG-Home muss am Gerät auf "Bedienen und anzeigen" stehen. Sonst lehnt es Änderungen ab.
+- **WLAN einrichten:** Das Gerät muss schon im Heimnetz sein. Die Aufnahme über Bluetooth gibt es hier nicht.
+- **Verzögerung:** Die Geräte werden abgefragt. "Fertig" kommt rund 30 bis 60 Sekunden später an, ein von Hand gestarteter Lauf wird bis zu 5 Minuten später bemerkt.
+- **Sprache des Geräts:** Die Fertig-Meldung der Maschine wird nur auf Deutsch erkannt. In anderen Sprachen gilt der Lauf als fertig, wenn die Maschine zwei Minuten im Standby ist.
+- **Neustart:** Eine laufende Routine wird nach einem Neustart von Home Assistant nicht fortgesetzt, auch keine Gruppe "Wiederholen".
+- **Wiederholen:** Der erste Durchgang läuft immer, die Bedingungen der Gruppe gelten erst vor jeder Wiederholung. 12 Stunden nach dem Ende gilt eine Maschine als ausgeräumt, danach wiederholt sich nichts mehr. Ein Melder ohne Verbindung zählt als ruhig.
+- **Restlaufzeit in Meldungen:** Sie gilt für den Moment der Meldung und zählt dort nicht weiter. Darum steht die Uhrzeit dabei.
+- **Protokoll und Statistik:** Sie beginnen mit Version 0.4.0, lange Zeiträume füllen sich also mit der Zeit. Von früheren Läufen kommen nur jene dazu, die das Gerät noch meldet. Die Dauer fehlt, wenn der Beginn nicht beobachtet wurde.
+- **Gruppen:** Notify-Gruppen aus der Konfigurationsdatei lassen sich wählen. Gruppen, die in der Oberfläche von Home Assistant angelegt sind, nehmen nur Text an und stehen deshalb nicht zur Wahl. Die Knöpfe in einer Pushmeldung wirken nur auf Telefonen, die einzeln als Empfänger gewählt sind.
+- **Weggewischte Live-Aktivität:** Auf dem iPhone wird das Wegwischen erkannt, sobald sie etwa 20 Sekunden zu sehen war. Wer schneller ist, sieht sie nochmals. Bei einer Gruppe von Telefonen ruht nach dem Wegwischen die ganze Gruppe. Die Meldung "Fertig" kommt trotzdem.
+
+## Sicherheit
+
+- Das Panel sieht jeder Benutzer. Ohne Administratorrechte zeigt es nur die Kacheln, das Protokoll und die Statistik, rein lesend. Ändern, testen und auslösen dürfen nur Administratoren; das prüft der Server, und Empfänger und Routinen schickt er anderen gar nicht.
+- Die Dashboard-Karte liest nur den Sensor "Dashboard-Karte". Wie jeden Zustand kann ihn jeder angemeldete Benutzer lesen. Er enthält, was die Kachel zeigt, keine Empfänger und keine Adresse.
+- Benutzername und Passwort eines Geräts gibst du im Dialog von Home Assistant ein. Sie stehen nur in dessen Konfiguration, nie im Panel oder im Log.
+- Ohne Anmeldung erreichbar ist nur der Quelltext des Panels, weil Browser Module ohne Token laden. Er enthält keine Daten des Nutzers.
+- Töne holt der Medienplayer über eine signierte Adresse, die kurz nach dem Ende des Tons abläuft. Lehnt er sie ab oder startest du einen Ton aus der Mediathek, signiert Home Assistant die Adresse selbst, in der Regel für einen Tag.
+- Ein Knopf in einer Pushmeldung wirkt nur, wenn er vom Telefon eines Empfängers kommt.
+- V-ZUG Panel spricht gefundene Geräte unverschlüsselt über HTTP an. Sie gehören nicht ins Internet. Bietet das Gerät ein Passwort an, sollte es gesetzt sein.

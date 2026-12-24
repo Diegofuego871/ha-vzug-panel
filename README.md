@@ -1,154 +1,91 @@
-[Deutsch](README.de.md)
+<p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/custom_components/vzug_panel/brand/logo@2x.png" alt="V-ZUG Panel" width="150"></p>
 
-<div align="center">
+<h1 align="center">Your washing machine has something to say.</h1>
 
-<img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/custom_components/vzug_panel/brand/icon@2x.png" alt="V-ZUG Panel" width="112" height="112">
+<p align="center">For an hour now, actually. It beeps in the basement, nobody hears it, and by tomorrow the laundry smells like wet dog. <b>V-ZUG Panel brings your V-ZUG appliances into Home Assistant</b>: live in the panel, on your lock screen and, if you ignore that too, out loud in the kitchen. No cloud, no YAML.</p>
 
-</div>
+<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Diegofuego871&repository=ha-vzug-panel&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open the repository in HACS"></a></p>
 
-# V-ZUG Panel
+<p align="center"><a href="https://github.com/Diegofuego871/ha-vzug-panel/blob/main/docs/MANUAL.md"><img src="https://img.shields.io/badge/%F0%9F%93%96%20Manual-2E8B57?style=for-the-badge" alt="Manual" height="36"></a></p>
 
-A sidebar panel for V-ZUG appliances in Home Assistant: see what is running and get told when something is finished. It talks directly to the appliances in your home network, without a cloud and without another integration.
+<p align="center">
+<a href="#up-and-running-in-three-steps"><img src="https://img.shields.io/badge/Integration-Custom-41BDF5.svg" alt="Custom integration"></a>
+<a href="https://github.com/Diegofuego871/ha-vzug-panel/releases"><img src="https://img.shields.io/github/v/release/Diegofuego871/ha-vzug-panel?label=release" alt="Latest release"></a>
+<img src="https://img.shields.io/badge/Home%20Assistant-2026.12.1%2B-41BDF5.svg" alt="Home Assistant 2026.12.1+">
+<a href="https://analytics.home-assistant.io/custom_integrations.json"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FDiegofuego871%2Fha-vzug-panel%2Fmain%2Fbadges%2Finstalls.json" alt="Active installs (Home Assistant analytics)"></a>
+<a href="https://github.com/Diegofuego871/ha-vzug-panel/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Diegofuego871/ha-vzug-panel?label=licence" alt="licence: MIT"></a>
+<a href="https://github.com/Diegofuego871/ha-vzug-panel/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Diegofuego871/ha-vzug-panel/tests.yml?branch=main&label=tests" alt="Tests"></a>
+<a href="https://github.com/Diegofuego871/ha-vzug-panel/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/Diegofuego871/ha-vzug-panel/validate.yml?branch=main&label=HACS%20%2F%20hassfest" alt="HACS / hassfest"></a>
+</p>
 
-> **Early development.** Reading a real washing machine and a real dryer works. Notifications, Live Activity, tones and changing settings have so far only been tested with simulated appliances.
+<p align="center"><a href="https://www.buymeacoffee.com/Diego871" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60"></a></p>
 
-![Tiles of washing machine, dryer and dishwasher](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/panel.png)
+<p align="center"><b>English</b> · <a href="https://github.com/Diegofuego871/ha-vzug-panel/blob/main/README.de.md">Deutsch</a></p>
 
-## Supported appliances
+<p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/hero-en.gif" alt="The washing machine finishes in the panel, the message slides onto the lock screen, a tap on Unloaded clears the tile" width="100%"></p>
+<p align="center"><sub>The drum turns, the countdown runs, the phone speaks up. One tap on "Unloaded" and there is peace. All data invented, the phone is drawn.</sub></p>
 
-| Appliance | Models | Tested |
-|---|---|---|
-| Washing machine | AdoraWash V2000, V4000, V6000 and older Adora SLQ | V2000 on a real appliance, V6000 and SLQ with a recording |
-| Dryer | AdoraDry V2000, V4000, V6000 and older Adora TSLQ | V4000 on a real appliance, TSLQ with a recording |
-| Dishwasher | AdoraDish V2000, V4000, V6000 | V6000 with a recording |
-| Oven and steamer | Combair V4000, V6000; CombairSteamer V6000; CombiSteamer V6000; CombiSteam HSL, MSLQ, XSL | CombairSteamer V6000 with a recording |
-| Hob | CookTop V6000 | not yet |
-| Refrigerator | CombiCooler V4000, Cooler V2000 | not yet |
-| Wine cabinet | WineCooler V4000 | not yet |
+## What you get
 
-"With a recording" means: with stored answers of a real appliance. Other models with V-ZUG-Home speak the same language and can be added. Please report how well yours works in an [issue](https://github.com/Diegofuego871/ha-vzug-panel/issues).
+- **👀 See what is spinning.** Programme, time left and a drum that really turns. In the sidebar and as a card on any dashboard.
+- **🔔 A message instead of a beep.** With "Unloaded" and "Remind me later" right in the notification. Quiet hours included.
+- **📱 Countdown on the lock screen.** As a Live Activity on iPhone and Android.
+- **🕵️ Nags until somebody goes.** The door contact or motion sensor in the laundry room is proof enough. Excuses are not.
+- **⏰ Routines without YAML.** Tap them together, drag them into order, test them with one button.
+- **📊 A year of laundry in numbers.** Every programme with duration, electricity and water. You may not want to know.
+- **🎛️ Everything the appliance offers.** Child lock, brightness, drying level, updates: all as entities.
+- **🏠 Stays at home.** Talks directly to the appliances in your network. No cloud, no account, no second integration.
 
-What an appliance can do depends on its type:
+## The laundry alarm
 
-- **Washing machine, dryer, dishwasher:** everything on this page
-- **Oven and steamer:** tile, notifications, routines and log as soon as the appliance reports a remaining time, plus consumption and software. Temperatures, cooking chamber and light are not available
-- **Hob, refrigerator, wine cabinet:** status, messages of the appliance, settings and software. Cooking zones, temperatures and doors are not available. Without a programme there is no "finished" either
+First a message. After 15 minutes a bell in the kitchen. Then again, up to three times, until somebody shows up in the laundry room. And after 8 PM without the bell, you are not a monster.
 
-## Features
+<p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine-en.png" alt="Routine as a flow: push message, wait 15 minutes, then repeat with a tone and a message while nobody was in the laundry room" width="82%" loading="lazy"></p>
 
-- **Dashboard cards:** one card per appliance like its tile in the panel, for every user
-### Panel
+## Say it your way
 
-- **Tiles:** programme, remaining time, progress as a ring and a drum that turns while the machine is running. Grouped by the areas of Home Assistant, ordered within them by dragging
-- **Look:** name, colour and symbol for each appliance. The name in Home Assistant stays unchanged
-- **Appliance:** everything the appliance offers, such as child lock, brightness, consumption and updates of its software
-- **Log:** every programme of the last year with duration, electricity and water, to search, filter and sort
-- **Statistics:** runs, electricity, water and duration as bars, from 1 day to 1 year, with the comparison to the period before
+"Programme finished" is so last century. Write what you like and drop in blocks: electricity, water, duration or the time left of the dryer. The preview shows what will arrive.
 
-### Notifications
+<p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/message-en.png" alt="Editor for the content of a message with own text, coloured blocks and a preview" width="82%" loading="lazy"></p>
 
-- **Push message:** when the machine is finished, with the buttons "Unloaded" and "Remind me later", in the colour and with the symbol of the appliance. Programme, duration, time of the end, electricity and water can be chosen one by one, and so can their order. If you like, with quiet hours and the remaining time of other appliances
-- **Reminder:** as often and at the interval you enter. Door contacts and motion sensors end it as soon as somebody was there
-- **Live Activity:** remaining time on the lock screen of iPhone and Android. Swiped away, it stays away until the next programme. Off by default, with a test of 30 seconds
+## Fits in your pocket
 
-### Routines
+What is running, what happens when, and what it all costs in electricity. Everyone at home may look, only administrators may change things.
 
-A routine begins when a machine is finished, is almost finished, starts or crease protection ends. Then its steps run from top to bottom. The eye next to a routine shows at which clock time each step happens, what is checked before it and what is skipped. The double eye at the top of the settings shows this for all routines and messages of the appliance together.
+<p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/phones-en.png" alt="Three phones: tiles of the appliances, the sequence of a routine with times and the electricity of a year" width="100%" loading="lazy"></p>
 
-The content of a push message or reminder is built from your own text and blocks such as programme, duration, electricity or the time left of other appliances, with a preview. Without own content it says what is set in the tab "Messages".
+## Up and running in three steps
 
-![Routine as a flow from top to bottom](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
+1. **Install.** V-ZUG Panel is a custom integration: the first button adds it to HACS. Download it and restart Home Assistant. By hand: HACS → three dots → "Custom repositories" → `https://github.com/Diegofuego871/ha-vzug-panel`, type "Integration".
+2. **Add an appliance** with the second button. It has to be in your home network with V-ZUG-Home switched on. Most are found by themselves.
+3. **Open "V-ZUG" in the sidebar.** Put in the laundry. That part is still up to you.
 
-- **Steps:** push message, tone on media players, action, wait, remind. Each one only at certain times if you like
-- **Conditions:** time of day, somebody home, X minutes after the end of the programme, nobody there or the state of an entity, also for a certain time already
-- **Repeat:** several steps as a group, for example a tone every 30 minutes while nobody has been in the laundry room
-- **Tones:** bell, chime, marimba and pip, to listen to in the browser or in the app. After the tone the volume of the media player returns to what it was
-- **Times:** every duration can be chosen freely, from 1 minute to 12 hours
+<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Diegofuego871&repository=ha-vzug-panel&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open the repository in HACS"></a> <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=vzug_panel"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add the integration"></a></p>
 
-![Group "Repeat" with a tone while nobody was there](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/gruppe.png)
+## Does it work with mine?
 
-## Requirements
+| Appliance | Tested |
+|---|---|
+| Washing machine: AdoraWash, older Adora | ✅ on a real appliance |
+| Dryer: AdoraDry, older Adora | ✅ on a real appliance |
+| Dishwasher: AdoraDish | 🧪 with a recording |
+| Oven and steamer: Combair, CombairSteamer, CombiSteamer | 🧪 with a recording |
+| Hob, refrigerator, wine cabinet | 🤞 not yet, status and settings only |
 
-- Home Assistant 2026.12.1 or newer
-- A V-ZUG appliance with V-ZUG-Home in the same home network
+"With a recording" means: with stored answers of a real appliance. All models and what each type can do are in the [manual](https://github.com/Diegofuego871/ha-vzug-panel/blob/main/docs/MANUAL.md#supported-appliances). Yours works, or does not? [Tell me](https://github.com/Diegofuego871/ha-vzug-panel/issues).
 
-## Installation
+## Honest limits
 
-1. In HACS, add `https://github.com/Diegofuego871/ha-vzug-panel` as a custom repository of type "Integration".
-2. Install "V-ZUG Panel" and restart Home Assistant.
-3. Under Settings > Devices & services, add "V-ZUG Panel", see below.
+- **Still young.** Reading a real washing machine and a real dryer works. Much of the rest has so far only been tested with simulated appliances.
+- **Not to the second.** The appliances are polled, "finished" arrives about 30 to 60 seconds later.
+- **It does not fold.** We are as disappointed as you are.
 
-## Connecting appliances
+## Learn more
 
-1. Bring the appliance onto your home network and switch on V-ZUG-Home in its user settings.
-2. Under Settings > Devices & services, add "V-ZUG Panel", or tap "+" in the panel. Discovered appliances appear in a list.
-3. If none appears, enter the IP address by hand. The search does not find an appliance in a different network (VLAN).
-4. If the appliance is protected by a password, Home Assistant asks for it.
+- **[📖 Manual](https://github.com/Diegofuego871/ha-vzug-panel/blob/main/docs/MANUAL.md):** every function, all entities, limits and security.
+- **[Changelog](https://github.com/Diegofuego871/ha-vzug-panel/blob/main/CHANGELOG.md):** what changed in which version.
+- **Issues and ideas:** [GitHub Issues](https://github.com/Diegofuego871/ha-vzug-panel/issues).
+- **Deutsch:** [README auf Deutsch](https://github.com/Diegofuego871/ha-vzug-panel/blob/main/README.de.md).
+- **License:** [MIT](https://github.com/Diegofuego871/ha-vzug-panel/blob/main/LICENSE). Icons: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). The tones are self-made.
 
-Repeat this for each appliance. A new address can be set with "Reconfigure" in the menu of the entry.
-
-### Moving from version 0.2
-
-1. First add each appliance in V-ZUG Panel while the other V-ZUG integration that version 0.2 needed is still set up. This takes over settings, routines, name and area.
-2. Then remove the other integration. Both at once disturb each other, because the appliances do not tolerate parallel requests.
-
-Its entities disappear with it. Automations and cards that use them have to be changed to the new entities.
-
-## Dashboard cards
-
-Every appliance has a card for the dashboards of Home Assistant. It shows the same as its tile in the panel: remaining time, programme, consumption, hints and, once finished, the button "Unloaded".
-
-1. Edit the dashboard, choose "Add card" and search for the name of the appliance or for "V-ZUG".
-2. Choose the card of the appliance. The only setting is the appliance itself.
-
-Name, colour, symbol, animation and what is shown come from the settings in the panel. A change there applies to all cards at once. As YAML:
-
-```yaml
-type: custom:vzug-panel-card
-device_id: 0123456789abcdef0123456789abcdef
-```
-
-Every user who may open the dashboard sees the card. "Unloaded" is a button of Home Assistant there and works for everyone who may use the entity. Settings, routines and the log are only in the panel. If the card is missing after an update, reload the page; in the app, reset the frontend cache under "Companion app" > "Troubleshooting".
-
-## Entities of an appliance
-
-Which ones exist is decided by the appliance. They appear by themselves, their names come from the appliance in its language. Automations, dashboards and other integrations can use them.
-
-- **Settings:** switches, numbers and selections, for instance child lock, button tone or drying level
-- **Programme:** select, start delay, send to the appliance, stop. Only on appliances that offer it
-- **Consumption:** energy and water in total, for the last programme and on average, reset counters
-- **Display:** dashboard card (holds the data of the card), unloaded
-- **Appliance:** status, end of programme, message, error, V-ZUG-Home, cloud connection, software with update
-
-The button "Start programme" is disabled by default, because it starts the appliance without anyone standing in front of it. You can enable it in the entity settings.
-
-## Limits
-
-- **Changing settings:** V-ZUG-Home on the appliance must be set to "Operate and display". Otherwise it refuses changes.
-- **Setting up Wi-Fi:** The appliance must already be on your home network. Adding it over Bluetooth is not available here.
-- **Delay:** The appliances are polled. "Finished" arrives about 30 to 60 seconds late, a run started by hand is noticed up to 5 minutes later.
-- **Language of the appliance:** Its message that a programme is finished is only recognised in German. In other languages a run counts as finished once the appliance has been in standby for two minutes.
-- **Restart:** A running routine is not continued after a restart of Home Assistant, nor is a group "Repeat".
-- **Repeat:** The first round always runs; the conditions of the group only apply before each repetition. 12 hours after the end an appliance counts as unloaded, after that nothing is repeated. A sensor without connection counts as quiet.
-- **Remaining time in messages:** It applies to the moment of the message and does not count down there. The time of day is therefore next to it.
-- **Log and statistics:** They start with version 0.4.0, so long periods fill up over time. From earlier runs only those the appliance still reports are taken over. The duration is missing if the start was not observed.
-- **Groups:** Notify groups from the configuration file can be chosen. Groups created in the user interface of Home Assistant only accept text and are therefore not offered. The buttons in a push message only work on phones that are chosen individually as recipients.
-- **Live Activity swiped away:** On the iPhone this is recognised once it has been visible for about 20 seconds. If you are faster, you see it again. With a group of phones, the whole group rests after swiping. The message "finished" still arrives.
-
-## Security
-
-- Every user sees the panel. Without administrator rights it only shows the tiles, the log and the statistics, read-only. Only administrators may change, test or trigger anything; the server checks this and does not even send recipients and routines to others.
-- The dashboard card only reads the sensor "Dashboard card". Like any state, every signed-in user can read it. It holds what the tile shows, no recipients and no address.
-- You enter user name and password of an appliance in the dialog of Home Assistant. They are only in its configuration, never in the panel or the log.
-- Only the source code of the panel is reachable without login, because browsers load modules without a token. It contains no user data.
-- The media player fetches tones through a signed address that expires shortly after the tone ends.
-- A button in a push message only works if it comes from the phone of a recipient.
-- V-ZUG Panel addresses discovered appliances over unencrypted HTTP. Do not expose them to the internet and set a password on the appliance if it offers one.
-
-## Not affiliated
-
-This is a private project, not affiliated with or endorsed by V-ZUG AG. The name only describes which appliances it is for. V-ZUG and the V-ZUG logo are trademarks of V-ZUG AG.
-
-## License
-
-[MIT](LICENSE). Icons: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). The tones are self-made.
+<p align="center"><sub>A private project, not affiliated with or endorsed by V-ZUG AG. V-ZUG and the V-ZUG logo are trademarks of V-ZUG AG.</sub></p>

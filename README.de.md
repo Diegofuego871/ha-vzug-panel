@@ -1,154 +1,91 @@
-[English](README.md)
+<p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/custom_components/vzug_panel/brand/logo@2x.png" alt="V-ZUG Panel" width="150"></p>
 
-<div align="center">
+<h1 align="center">Deine Waschmaschine hat dir etwas zu sagen.</h1>
 
-<img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/custom_components/vzug_panel/brand/icon@2x.png" alt="V-ZUG Panel" width="112" height="112">
+<p align="center">Seit einer Stunde, um genau zu sein. Sie piepst im Keller, niemand hört es, und morgen riecht die Wäsche nach nassem Hund. <b>V-ZUG Panel holt deine V-ZUG-Geräte nach Home Assistant</b>: live im Panel, auf dem Sperrbildschirm und, wenn du auch das ignorierst, laut in der Küche. Ohne Cloud, ohne YAML.</p>
 
-</div>
+<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Diegofuego871&repository=ha-vzug-panel&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Das Repository in HACS öffnen"></a></p>
 
-# V-ZUG Panel
+<p align="center"><a href="https://github.com/Diegofuego871/ha-vzug-panel/blob/main/docs/MANUAL.de.md"><img src="https://img.shields.io/badge/%F0%9F%93%96%20Handbuch-2E8B57?style=for-the-badge" alt="Handbuch" height="36"></a></p>
 
-Ein Seitenpanel für V-ZUG-Geräte in Home Assistant: sehen, was läuft, und Bescheid bekommen, wenn etwas fertig ist. Es spricht direkt mit den Geräten im Heimnetz, ohne Cloud und ohne weitere Integration.
+<p align="center">
+<a href="#in-drei-schritten-startklar"><img src="https://img.shields.io/badge/Integration-Custom-41BDF5.svg" alt="Custom integration"></a>
+<a href="https://github.com/Diegofuego871/ha-vzug-panel/releases"><img src="https://img.shields.io/github/v/release/Diegofuego871/ha-vzug-panel?label=Release" alt="Neuste Version"></a>
+<img src="https://img.shields.io/badge/Home%20Assistant-2026.12.1%2B-41BDF5.svg" alt="Home Assistant 2026.12.1+">
+<a href="https://analytics.home-assistant.io/custom_integrations.json"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FDiegofuego871%2Fha-vzug-panel%2Fmain%2Fbadges%2Finstalls.json&amp;label=aktive%20Installationen" alt="Aktive Installationen (Home-Assistant-Statistik)"></a>
+<a href="https://github.com/Diegofuego871/ha-vzug-panel/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Diegofuego871/ha-vzug-panel?label=Lizenz" alt="Lizenz: MIT"></a>
+<a href="https://github.com/Diegofuego871/ha-vzug-panel/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Diegofuego871/ha-vzug-panel/tests.yml?branch=main&label=Tests" alt="Tests"></a>
+<a href="https://github.com/Diegofuego871/ha-vzug-panel/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/Diegofuego871/ha-vzug-panel/validate.yml?branch=main&label=HACS%20%2F%20hassfest" alt="HACS / hassfest"></a>
+</p>
 
-> **Frühe Entwicklung.** Das Auslesen einer echten Waschmaschine und eines echten Tumblers funktioniert. Meldungen, Live-Aktivität, Töne und das Ändern von Einstellungen sind bisher nur mit nachgestellten Geräten geprüft.
+<p align="center"><a href="https://www.buymeacoffee.com/Diego871" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60"></a></p>
 
-![Kacheln von Waschmaschine, Tumbler und Geschirrspüler](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/panel.png)
+<p align="center"><a href="https://github.com/Diegofuego871/ha-vzug-panel/blob/main/README.md">English</a> · <b>Deutsch</b></p>
 
-## Unterstützte Geräte
+<p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/hero-de.gif" alt="Die Waschmaschine wird im Panel fertig, die Meldung gleitet auf den Sperrbildschirm, ein Tipp auf Ausgeräumt räumt die Kachel auf" width="100%"></p>
+<p align="center"><sub>Die Trommel dreht, die Restzeit läuft, das Telefon meldet sich. Ein Tipp auf "Ausgeräumt", und es ist Ruhe. Alle Daten erfunden, das Telefon ist gezeichnet.</sub></p>
 
-| Gerät | Modelle | Geprüft |
-|---|---|---|
-| Waschmaschine | AdoraWash V2000, V4000, V6000 und ältere Adora SLQ | V2000 am echten Gerät, V6000 und SLQ mit Aufzeichnung |
-| Tumbler | AdoraDry V2000, V4000, V6000 und ältere Adora TSLQ | V4000 am echten Gerät, TSLQ mit Aufzeichnung |
-| Geschirrspüler | AdoraDish V2000, V4000, V6000 | V6000 mit Aufzeichnung |
-| Backofen und Steamer | Combair V4000, V6000; CombairSteamer V6000; CombiSteamer V6000; CombiSteam HSL, MSLQ, XSL | CombairSteamer V6000 mit Aufzeichnung |
-| Kochfeld | CookTop V6000 | noch nicht |
-| Kühlschrank | CombiCooler V4000, Cooler V2000 | noch nicht |
-| Weinkühler | WineCooler V4000 | noch nicht |
+## Was du bekommst
 
-"Mit Aufzeichnung" heisst: mit gespeicherten Antworten eines echten Geräts. Andere Modelle mit V-ZUG-Home sprechen dieselbe Sprache und lassen sich hinzufügen. Wie gut deines funktioniert, gehört in ein [Issue](https://github.com/Diegofuego871/ha-vzug-panel/issues).
+- **👀 Sehen, was sich dreht.** Programm, Restzeit und eine Trommel, die wirklich läuft. In der Seitenleiste und als Karte auf jedem Dashboard.
+- **🔔 Meldung statt Piepsen.** Mit "Ausgeräumt" und "Später erinnern" direkt in der Mitteilung. Ruhezeit inbegriffen.
+- **📱 Restzeit auf dem Sperrbildschirm.** Als Live-Aktivität auf iPhone und Android.
+- **🕵️ Nervt, bis jemand geht.** Türkontakt oder Bewegungsmelder in der Waschküche gelten als Beweis. Ausreden nicht.
+- **⏰ Routinen ohne YAML.** Zusammentippen, zurechtziehen, mit einem Knopf testen.
+- **📊 Ein Jahr Wäsche in Zahlen.** Jedes Programm mit Dauer, Strom und Wasser. Vielleicht willst du es gar nicht wissen.
+- **🎛️ Alles, was das Gerät anbietet.** Kindersicherung, Helligkeit, Trockengrad, Updates: alles als Entitäten.
+- **🏠 Bleibt zuhause.** Spricht direkt mit den Geräten in deinem Netz. Keine Cloud, kein Konto, keine zweite Integration.
 
-Was ein Gerät kann, hängt von seiner Art ab:
+## Der Wäsche-Wecker
 
-- **Waschmaschine, Tumbler, Geschirrspüler:** alle Funktionen dieser Seite
-- **Backofen und Steamer:** Kachel, Meldungen, Routinen und Protokoll, sobald das Gerät eine Restzeit meldet, dazu Verbrauch und Software. Temperaturen, Garraum und Licht gibt es nicht
-- **Kochfeld, Kühlschrank, Weinkühler:** Status, Meldungen des Geräts, Einstellungen und Software. Kochzonen, Temperaturen und Türen gibt es nicht. Ohne Programm gibt es auch kein "Fertig"
+Zuerst eine Meldung. Nach 15 Minuten eine Glocke in der Küche. Dann nochmals, bis zu dreimal, bis sich jemand in der Waschküche blicken lässt. Und nach 20 Uhr ohne Glocke, man ist ja kein Unmensch.
 
-## Funktionen
+<p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine-de.png" alt="Routine als Ablauf: Pushmeldung, 15 Minuten warten, dann Wiederholen mit Ton und Meldung, solange niemand in der Waschküche war" width="82%" loading="lazy"></p>
 
-- **Dashboard-Karten:** je Gerät eine Karte wie die Kachel im Panel, für jeden Benutzer
-### Panel
+## Sag es auf deine Art
 
-- **Kacheln:** Programm, Restzeit, Fortschritt als Ring und eine Trommel, die sich dreht, solange die Maschine läuft. Gruppiert nach den Bereichen von Home Assistant, darin durch Ziehen geordnet
-- **Aussehen:** Name, Farbe und Symbol je Gerät. Der Name in Home Assistant bleibt unverändert
-- **Gerät:** alles, was das Gerät anbietet, etwa Kindersicherung, Helligkeit, Verbrauch und Aktualisierungen seiner Software
-- **Protokoll:** jedes Programm des letzten Jahres mit Dauer, Strom und Wasser, zum Suchen, Filtern und Sortieren
-- **Statistik:** Läufe, Strom, Wasser und Dauer als Balken, von 1 Tag bis 1 Jahr, mit dem Vergleich zum Zeitraum davor
+"Programm beendet" war gestern. Schreib, was du willst, und setz Bausteine dazu: Strom, Wasser, Dauer oder die Restzeit des Tumblers. Die Vorschau zeigt, was ankommt.
 
-### Meldungen
+<p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/message-de.png" alt="Editor für den Inhalt einer Meldung mit eigenem Text, farbigen Bausteinen und Vorschau" width="82%" loading="lazy"></p>
 
-- **Pushmeldung:** wenn die Maschine fertig ist, mit den Knöpfen "Ausgeräumt" und "Später erinnern", in der Farbe und mit dem Symbol des Geräts. Programm, Dauer, Uhrzeit des Endes, Strom und Wasser sind einzeln wählbar, auch ihre Reihenfolge. Auf Wunsch mit Ruhezeit und der Restlaufzeit anderer Geräte
-- **Erinnerung:** so oft und in dem Abstand, den du eingibst. Türkontakte und Bewegungsmelder beenden sie, sobald jemand da war
-- **Live-Aktivität:** Restzeit auf dem Sperrbildschirm von iPhone und Android. Weggewischt bleibt sie bis zum nächsten Programm weg. Ab Werk aus, mit einem Test von 30 Sekunden
+## Passt in die Hosentasche
 
-### Routinen
+Was läuft, was wann passiert und was das alles an Strom braucht. Schauen dürfen alle zuhause, ändern nur Administratoren.
 
-Eine Routine beginnt, wenn eine Maschine fertig ist, bald fertig ist, startet oder der Knitterschutz endet. Danach laufen ihre Schritte von oben nach unten. Das Auge neben einer Routine zeigt, zu welcher Uhrzeit jeder Schritt geschieht, was davor geprüft wird und was entfällt. Das doppelte Auge oben in den Einstellungen zeigt dasselbe für alle Routinen und Meldungen des Geräts zusammen.
+<p align="center"><img src="https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/phones-de.png" alt="Drei Telefone: Kacheln der Geräte, Ablauf einer Routine mit Uhrzeiten und der Strom eines Jahres" width="100%" loading="lazy"></p>
 
-Der Inhalt einer Pushmeldung oder Erinnerung entsteht aus eigenem Text und Bausteinen wie Programm, Dauer, Strom oder Restlaufzeit anderer Geräte, mit Vorschau. Ohne eigenen Inhalt steht darin, was im Reiter "Meldungen" eingestellt ist.
+## In drei Schritten startklar
 
-![Routine als Ablauf von oben nach unten](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/routine.png)
+1. **Installieren.** V-ZUG Panel ist eine Custom Integration: Der erste Knopf fügt sie in HACS hinzu. Herunterladen und Home Assistant neu starten. Von Hand: HACS → drei Punkte → "Benutzerdefinierte Repositories" → `https://github.com/Diegofuego871/ha-vzug-panel`, Typ "Integration".
+2. **Gerät hinzufügen** mit dem zweiten Knopf. Es muss im Heimnetz sein, mit eingeschaltetem V-ZUG-Home. Die meisten werden von selbst gefunden.
+3. **"V-ZUG" in der Seitenleiste öffnen.** Wäsche einfüllen. Das bleibt leider an dir hängen.
 
-- **Schritte:** Pushmeldung, Ton auf Medienplayern, Aktion, Warten, Erinnern. Jeder auf Wunsch nur zu bestimmten Zeiten
-- **Bedingungen:** Uhrzeit, jemand zuhause, X Minuten nach dem Programmende, niemand da oder der Zustand einer Entität, auch seit einer bestimmten Dauer
-- **Wiederholen:** mehrere Schritte als Gruppe, zum Beispiel ein Ton alle 30 Minuten, solange niemand in der Waschküche war
-- **Töne:** Glocke, Klangspiel, Marimba und Pieps, im Browser oder in der App anzuhören. Nach dem Ton stellt sich die Lautstärke des Medienplayers von selbst zurück
-- **Zeiten:** jede Dauer frei wählbar, von 1 Minute bis 12 Stunden
+<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Diegofuego871&repository=ha-vzug-panel&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Das Repository in HACS öffnen"></a> <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=vzug_panel"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Die Integration hinzufügen"></a></p>
 
-![Gruppe "Wiederholen" mit einem Ton, solange niemand da war](https://raw.githubusercontent.com/Diegofuego871/ha-vzug-panel/main/docs/images/gruppe.png)
+## Geht das mit meinem?
 
-## Voraussetzungen
+| Gerät | Geprüft |
+|---|---|
+| Waschmaschine: AdoraWash, ältere Adora | ✅ am echten Gerät |
+| Tumbler: AdoraDry, ältere Adora | ✅ am echten Gerät |
+| Geschirrspüler: AdoraDish | 🧪 mit Aufzeichnung |
+| Backofen und Steamer: Combair, CombairSteamer, CombiSteamer | 🧪 mit Aufzeichnung |
+| Kochfeld, Kühlschrank, Weinkühler | 🤞 noch nicht, nur Status und Einstellungen |
 
-- Home Assistant 2026.12.1 oder neuer
-- Ein V-ZUG-Gerät mit V-ZUG-Home im gleichen Heimnetz
+"Mit Aufzeichnung" heisst: mit gespeicherten Antworten eines echten Geräts. Alle Modelle und was welche Art kann, stehen im [Handbuch](https://github.com/Diegofuego871/ha-vzug-panel/blob/main/docs/MANUAL.de.md#unterstützte-geräte). Deines geht, oder eben nicht? [Sag es mir](https://github.com/Diegofuego871/ha-vzug-panel/issues).
 
-## Installation
+## Ehrliche Grenzen
 
-1. In HACS `https://github.com/Diegofuego871/ha-vzug-panel` als benutzerdefiniertes Repository vom Typ "Integration" hinzufügen.
-2. "V-ZUG Panel" installieren und Home Assistant neu starten.
-3. Unter Einstellungen > Geräte & Dienste "V-ZUG Panel" hinzufügen, siehe unten.
+- **Noch jung.** Das Auslesen einer echten Waschmaschine und eines echten Tumblers funktioniert. Vieles andere ist bisher nur mit nachgestellten Geräten geprüft.
+- **Nicht auf die Sekunde.** Die Geräte werden abgefragt, "Fertig" kommt rund 30 bis 60 Sekunden später an.
+- **Falten kann es nicht.** Wir sind genauso enttäuscht wie du.
 
-## Geräte verbinden
+## Mehr erfahren
 
-1. Das Gerät ins Heimnetz bringen und V-ZUG-Home in seinen Benutzereinstellungen einschalten.
-2. Unter Einstellungen > Geräte & Dienste "V-ZUG Panel" hinzufügen oder im Panel auf "+" tippen. Gefundene Geräte erscheinen in einer Liste.
-3. Erscheint keines, die IP-Adresse von Hand eingeben. Liegt das Gerät in einem anderen Netz (VLAN), findet die Suche es nicht.
-4. Ist das Gerät mit einem Passwort geschützt, fragt Home Assistant danach.
+- **[📖 Handbuch](https://github.com/Diegofuego871/ha-vzug-panel/blob/main/docs/MANUAL.de.md):** jede Funktion, alle Entitäten, Grenzen und Sicherheit.
+- **[Änderungen](https://github.com/Diegofuego871/ha-vzug-panel/blob/main/CHANGELOG.de.md):** was sich in welcher Version geändert hat.
+- **Fehler und Ideen:** [GitHub Issues](https://github.com/Diegofuego871/ha-vzug-panel/issues).
+- **English:** [README in English](https://github.com/Diegofuego871/ha-vzug-panel/blob/main/README.md).
+- **Lizenz:** [MIT](https://github.com/Diegofuego871/ha-vzug-panel/blob/main/LICENSE). Symbole: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). Die Töne sind selbst erzeugt.
 
-Für jedes Gerät wiederholen. Eine neue Adresse lässt sich im Menü des Eintrags unter "Neu konfigurieren" setzen.
-
-### Umstieg von Version 0.2
-
-1. Zuerst jedes Gerät in V-ZUG Panel hinzufügen, solange die andere V-ZUG-Integration, die Version 0.2 brauchte, noch eingerichtet ist. So werden Einstellungen, Routinen, Name und Raum übernommen.
-2. Danach die andere Integration entfernen. Beide zugleich stören sich, weil die Geräte keine gleichzeitigen Anfragen vertragen.
-
-Deren Entitäten verschwinden damit. Automationen und Karten, die sie verwenden, müssen auf die neuen Entitäten umgestellt werden.
-
-## Dashboard-Karten
-
-Jedes Gerät hat eine Karte für die Dashboards von Home Assistant. Sie zeigt dasselbe wie seine Kachel im Panel: Restzeit, Programm, Verbrauch, Hinweise und nach dem Ende den Knopf "Ausgeräumt".
-
-1. Dashboard bearbeiten, "Karte hinzufügen" wählen und nach dem Namen des Geräts oder nach "V-ZUG" suchen.
-2. Die Karte des Geräts wählen. Einzustellen gibt es dort nur das Gerät.
-
-Name, Farbe, Symbol, Animation und was angezeigt wird, kommen aus den Einstellungen im Panel. Eine Änderung dort gilt sofort auf allen Karten. Als YAML:
-
-```yaml
-type: custom:vzug-panel-card
-device_id: 0123456789abcdef0123456789abcdef
-```
-
-Die Karte sieht jeder Benutzer, der das Dashboard öffnen darf. "Ausgeräumt" ist dort ein Knopf von Home Assistant und wirkt für jeden, der die Entität bedienen darf. Einstellungen, Routinen und Protokoll gibt es nur im Panel. Fehlt die Karte nach einem Update, die Seite neu laden, in der App unter "Companion App" > "Fehlerbehebung" den Frontend-Cache leeren.
-
-## Entitäten eines Geräts
-
-Welche es gibt, bestimmt das Gerät. Sie erscheinen von selbst, ihre Namen kommen vom Gerät in dessen Sprache. Automationen, Dashboards und andere Integrationen können sie nutzen.
-
-- **Einstellungen:** Schalter, Zahlen und Auswahlen, etwa Kindersicherung, Tastenton oder Trockengrad
-- **Programm:** wählen, Startaufschub, an das Gerät senden, stoppen. Nur bei Geräten, die das anbieten
-- **Verbrauch:** Energie und Wasser gesamt, im letzten Programm und im Durchschnitt, Zähler löschen
-- **Anzeige:** Dashboard-Karte (trägt die Daten der Karte), Ausgeräumt
-- **Gerät:** Status, Programmende, Meldung, Fehler, V-ZUG-Home, Cloud-Verbindung, Software mit Aktualisierung
-
-Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet, ohne dass jemand davorsteht. In den Einstellungen der Entität lässt er sich aktivieren.
-
-## Grenzen
-
-- **Einstellungen ändern:** V-ZUG-Home muss am Gerät auf "Bedienen und anzeigen" stehen. Sonst lehnt es Änderungen ab.
-- **WLAN einrichten:** Das Gerät muss schon im Heimnetz sein. Die Aufnahme über Bluetooth gibt es hier nicht.
-- **Verzögerung:** Die Geräte werden abgefragt. "Fertig" kommt rund 30 bis 60 Sekunden später an, ein von Hand gestarteter Lauf wird bis zu 5 Minuten später bemerkt.
-- **Sprache des Geräts:** Die Fertig-Meldung der Maschine wird nur auf Deutsch erkannt. In anderen Sprachen gilt der Lauf als fertig, wenn die Maschine zwei Minuten im Standby ist.
-- **Neustart:** Eine laufende Routine wird nach einem Neustart von Home Assistant nicht fortgesetzt, auch keine Gruppe "Wiederholen".
-- **Wiederholen:** Der erste Durchgang läuft immer, die Bedingungen der Gruppe gelten erst vor jeder Wiederholung. 12 Stunden nach dem Ende gilt eine Maschine als ausgeräumt, danach wiederholt sich nichts mehr. Ein Melder ohne Verbindung zählt als ruhig.
-- **Restlaufzeit in Meldungen:** Sie gilt für den Moment der Meldung und zählt dort nicht weiter. Darum steht die Uhrzeit dabei.
-- **Protokoll und Statistik:** Sie beginnen mit Version 0.4.0, lange Zeiträume füllen sich also mit der Zeit. Von früheren Läufen kommen nur jene dazu, die das Gerät noch meldet. Die Dauer fehlt, wenn der Beginn nicht beobachtet wurde.
-- **Gruppen:** Notify-Gruppen aus der Konfigurationsdatei lassen sich wählen. Gruppen, die in der Oberfläche von Home Assistant angelegt sind, nehmen nur Text an und stehen deshalb nicht zur Wahl. Die Knöpfe in einer Pushmeldung wirken nur auf Telefonen, die einzeln als Empfänger gewählt sind.
-- **Weggewischte Live-Aktivität:** Auf dem iPhone wird das Wegwischen erkannt, sobald sie etwa 20 Sekunden zu sehen war. Wer schneller ist, sieht sie nochmals. Bei einer Gruppe von Telefonen ruht nach dem Wegwischen die ganze Gruppe. Die Meldung "Fertig" kommt trotzdem.
-
-## Sicherheit
-
-- Das Panel sieht jeder Benutzer. Ohne Administratorrechte zeigt es nur die Kacheln, das Protokoll und die Statistik, rein lesend. Ändern, testen und auslösen dürfen nur Administratoren; das prüft der Server, und Empfänger und Routinen schickt er anderen gar nicht.
-- Die Dashboard-Karte liest nur den Sensor "Dashboard-Karte". Wie jeden Zustand kann ihn jeder angemeldete Benutzer lesen. Er enthält, was die Kachel zeigt, keine Empfänger und keine Adresse.
-- Benutzername und Passwort eines Geräts gibst du im Dialog von Home Assistant ein. Sie stehen nur in dessen Konfiguration, nie im Panel oder im Log.
-- Ohne Anmeldung erreichbar ist nur der Quelltext des Panels, weil Browser Module ohne Token laden. Er enthält keine Daten des Nutzers.
-- Töne holt der Medienplayer über eine signierte Adresse, die kurz nach dem Ende des Tons abläuft.
-- Ein Knopf in einer Pushmeldung wirkt nur, wenn er vom Telefon eines Empfängers kommt.
-- V-ZUG Panel spricht gefundene Geräte unverschlüsselt über HTTP an. Sie gehören nicht ins Internet. Bietet das Gerät ein Passwort an, sollte es gesetzt sein.
-
-## Keine Verbindung zum Hersteller
-
-Dies ist ein privates Projekt, weder mit der V-ZUG AG verbunden noch von ihr unterstützt. Der Name beschreibt nur, für welche Geräte es ist. V-ZUG und das V-ZUG-Logo sind Marken der V-ZUG AG.
-
-## Lizenz
-
-[MIT](LICENSE). Symbole: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). Die Töne sind selbst erzeugt.
+<p align="center"><sub>Ein privates Projekt, weder mit der V-ZUG AG verbunden noch von ihr unterstützt. V-ZUG und das V-ZUG-Logo sind Marken der V-ZUG AG.</sub></p>

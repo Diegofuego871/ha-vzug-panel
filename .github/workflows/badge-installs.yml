@@ -1,0 +1,63 @@
+name: Badge active installs
+
+# Zähler "active installs" im README, wie bei Alarmageddon und Device Panel: shields.io bricht die Abfrage der Statistik von Home Assistant
+# (über 700 KB) mit einem Timeout ab. Dieser Lauf holt die Zahl alle sechs Stunden und legt sie in eine winzige Datei, die shields.io liest.
+# Ändert sich die Zahl nicht, gibt es keinen Commit und keine Prüfungen.
+on:
+  schedule:
+    - cron: "23 3,9,15,21 * * *"
+  workflow_dispatch:
+
+# Schreibrecht nur für diesen Lauf, damit er die Datei auf main ablegen kann. Ein Push mit dem Standard-Token
+# löst keine weiteren Läufe (Tests, Prüfungen) aus; darum startet der Lauf sie danach selbst (workflow_dispatch geht auch mit dem
+# Standard-Token), sonst stünde an der Spitze von main ein Commit ohne grüne CI.
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  installs:
+    name: Update installs badge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Fetch the number
+        run: |
+          curl -fsS --retry 3 --max-time 120 -o /tmp/ci.json https://analytics.home-assistant.io/custom_integrations.json
+          # Die Domain kommt aus dem Manifest. Ist der Abruf kaputt oder der Aufbau geändert, bleibt die alte Datei stehen
+          # und der Lauf schlägt fehl. Fehlt nur V-ZUG Panel in einer sonst gültigen Liste, meldet keine Installation
+          # die Integration: dann 0.
+          python3 - <<'PY'
+          import json
+          domain = json.load(open("custom_components/vzug_panel/manifest.json"))["domain"]
+          data = json.load(open("/tmp/ci.json"))
+          assert isinstance(data, dict) and len(data) > 100, "unexpected format"
+          total = data[domain]["total"] if domain in data else 0
+          assert isinstance(total, int) and total >= 0, total
+          json.dump({"schemaVersion": 1, "label": "active installs", "message": str(total), "color": "41BDF5"},
+                    open("badges/installs.json", "w"))
+          PY
+
+      - name: Commit if changed
+        id: commit
+        run: |
+          git diff --quiet -- badges/installs.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add badges/installs.json
+          git commit -m "Badge: active installs"
+          # Kam inzwischen ein Commit auf main, zuerst darauf setzen (die Datei gehört nur diesem Lauf, ein Konflikt ist nicht möglich)
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Run the checks on the new commit
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run tests.yml --ref main
+          gh workflow run validate.yml --ref main
