@@ -23,6 +23,7 @@ import pytest
 from homeassistant.components.websocket_api import DOMAIN as WS_DOMAIN
 from homeassistant.core import HomeAssistant
 
+from custom_components.vzug_panel.calls import _ADDRESS
 from custom_components.vzug_panel.const import DATA_MANAGER
 from custom_components.vzug_panel.settings import ROUTINE as ROUTINE_SCHEMA
 
@@ -165,6 +166,21 @@ def test_no_internals_of_other_integrations() -> None:
     # Nichts davon darf die Integration tun: Entitäten oder Einträge anderer ein- und ausschalten oder entfernen
     banned = r"disabled_by\s*=|hidden_by|async_set_disabled_by|er\.async_get\(\w+\)\.async_(?:update|remove)|config_entries/|config/entity_registry/update"
     assert not [name for name, text in code.items() if re.search(banned, text)]
+
+
+@pytest.mark.parametrize("text", [
+    "fe80::1", "[fe80::1]:80", "::1", "[::1]", "2001:db8::8a2e:370:7334", "2001:0db8:85a3:0000:0000:8a2e:0370:7334", "fe80::1%eth0", "[fe80::1%25eth0]:8009", "::ffff:192.0.2.1", "2001:db8::",
+    "192.0.2.1:80", "fc:1b:ff:00:00:01", "http://tv.local:8009/x",
+])
+def test_addresses_are_blacked_out(text: str) -> None:
+    assert _ADDRESS.sub("<address>", f"to {text} failed") == "to <address> failed"
+
+
+@pytest.mark.parametrize("text", [
+    "at 12:30:00", "12:30", "[12:30:00] x", "std::foo", "Class::method", "x::y", "a:b:c", "media_player.play_media", "timeout: 10", "error::", "ratio 1:2:3:4", "2026-12-24T10:11:12", "00:00:00:00",
+])
+def test_other_text_stays(text: str) -> None:
+    assert _ADDRESS.sub("<address>", text) == text
 
 
 async def test_credentials_never_leave_the_entry(hass: HomeAssistant, setup, hass_ws_client, caplog: pytest.LogCaptureFixture) -> None:

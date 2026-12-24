@@ -18,7 +18,12 @@ problems: ContextVar[list[tuple[str, str | None]] | None] = ContextVar("vzug_pan
 
 
 # Der Text eines Fehlers kann signierte Adressen enthalten: davon bleibt nichts im Protokoll
-_ADDRESS = re.compile(r"\w+://\S+|\S*/api/\S+|\S*authSig\S*|\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}", re.IGNORECASE)
+_ADDRESS = re.compile(
+    r"\w+://\S+|\S*/api/\S+|\S*authSig\S*|\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}"
+    # IPv6 nur mit "::" oder allen acht Gruppen: sonst träfe es auch Uhrzeiten
+    r"|\[?(?<![\w:.])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?)(?:(?:\.\d{1,3}){3})?(?:%\w+)?(?:\](?::\d+)?)?",
+    re.IGNORECASE,
+)
 
 
 def note_problem(key: str, action: str | None = None) -> None:
