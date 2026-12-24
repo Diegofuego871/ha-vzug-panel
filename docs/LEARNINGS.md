@@ -88,7 +88,10 @@ Alarmageddon 1 fragt nach weiteren Sprachen: Texte von Anfang an in einer Datei 
 | Entitäten fielen zeitweise auf `unknown`, Energiewerte auf 0 | `unknown` und `unavailable` sind "keine Daten" |
 | Schweizer Waschküche: Maschine am Wandschalter aus, stundenlang nicht im Netz. Start von Home Assistant 26 bis 55 s verzögert | "Ausgeschaltet" ist normal, kein Fehler. Entitäten können erst nach dem Start erscheinen. Beim Start nur ein kurzer Versuch (`START_CONNECT`), den nächsten macht Home Assistant gleich danach, weitere in wachsenden Abständen bis 10 Minuten. Ein Gerät, das die Verbindung annimmt, aber nie antwortet, hält den Start weiterhin bis 20 s auf |
 | Sensor "Errors" meldet interne Fehler, obwohl das Gerät keine anzeigt. Offen | Keine Fehler-Pushmeldung ab Werk, bis das behoben ist |
-| Programmwahl und Start werden vom Gerät abgelehnt. Offen | Kein Startknopf |
+| Programmwahl und Start werden vom Gerät abgelehnt. Offen | Knopf "Programm starten" ab Werk deaktiviert |
+
+## Aus der eigenen Arbeit
+
 - `backdrop-filter` über das ganze Fenster lässt in Chromium bei doppelter Auflösung den rechten und unteren Rand scharf. Stattdessen den Inhalt mit `filter: blur()` mattieren (`panel/egg.js`).
 - Textfeld mit Bausteinen (`contenteditable` im Shadow DOM, `panel/content.js`): `execCommand("insertHTML")` meldet dort `false`, obwohl es einfügt. Den Cursor liefert `getComposedRanges()`, gesetzt wird er mit `setBaseAndExtent()`. Chromium macht aus Enter neue `<div>` und löscht mit der Rücktaste an einer Zeilengrenze den Baustein daneben mit. Darum beides selbst behandeln.
 - Ziehen in diesem Textfeld: Der gezogene Baustein bleibt bis zum Loslassen im Dokument an seinem Platz, sonst endet das Ziehen mit dem Finger. Ein Abbild in der obersten Ebene folgt dem Zeiger, leicht darüber, damit der Strich an der Einfügestelle sichtbar bleibt. Tests messen Positionen erst nach der Öffnungsanimation des Fensters.

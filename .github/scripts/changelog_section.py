@@ -4,7 +4,7 @@ Aufruf:
     python3 .github/scripts/changelog_section.py 0.1.0      # Englisch, CHANGELOG.md
     python3 .github/scripts/changelog_section.py 0.1.0 de   # Deutsch, CHANGELOG.de.md
 
-Übernommen aus Alarmageddon. Grundlage der Release Notes (siehe CLAUDE.md, "Git und Releases").
+Übernommen aus Alarmageddon. Grundlage der Release Notes (siehe CLAUDE.md, "Arbeitsweise").
 Endet mit Fehler, wenn die Version fehlt oder ihr Abschnitt leer ist.
 """
 

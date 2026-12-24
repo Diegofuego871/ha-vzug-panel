@@ -1,6 +1,6 @@
 # Konzept
 
-Stand 2026-12-23. "Offen" heisst: der Nutzer hat noch nicht entschieden.
+Stand 2026-12-24. "Offen" heisst: der Nutzer hat noch nicht entschieden.
 
 ## Aufbau
 
@@ -16,11 +16,14 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 | `devices.py` | Geräte und ihre Bereiche für den Rest der Integration |
 | `tracker.py`, `visits.py` | Lauf je Maschine beurteilen, speichern, Ereignisse melden; Tür und Bewegung seit dem Ende |
 | `settings.py` | Optionen und Routinen: Schema, eigener Speicher (kein Neuladen beim Speichern) |
+| `log.py` | Protokoll je Maschine, ein Jahr lang |
 | `notifier.py`, `texts.py` | Pushmeldung, Erinnerung, Ruhezeit, Live-Aktivität |
-| `live_tokens.py` | Wegwischen der Live-Aktivität auf dem iPhone erkennen, liest als einzige Stelle von `mobile_app` |
+| `content.py` | Inhalt einer Pushmeldung in Routinen aus Text und Bausteinen |
+| `live_tokens.py` | Wegwischen der Live-Aktivität auf dem iPhone erkennen, liest als einzige Stelle aus den internen Daten von `mobile_app` |
 | `routines.py`, `sounds.py`, `calls.py` | Schritte ausführen, Töne, Aufrufe mit Zeitlimit |
 | `media_source.py` | Dieselben Töne als Medienquelle, für Medienplayer, die eine blosse Adresse ablehnen |
 | `manager.py`, `websocket_api.py` | Stand für offene Panels, Befehle |
+| `panel.py` | Seitenpanel und Karte anmelden, ihre Dateien ausliefern |
 
 - **Entscheid des Nutzers (2026-12-23):** eigene Verbindung, unabhängig von anderen Integrationen. Lizenzhinweise zu übernommenem Code stehen nur in `THIRD-PARTY-LICENSES.txt`.
 - **Nachteil:** Verbindungsprobleme müssen wir selbst lösen und Neuerungen der Geräte selbst nachführen.
@@ -112,6 +115,6 @@ Regeln:
 ## Panel
 
 - **Anzeigename:** eigene Einstellung (`name`), nur für Panel, Meldungen und Protokoll. Das Panel bekommt dazu `ha_name`; Home Assistant wird nie umbenannt.
-- **Einstellungen (Wunsch des Nutzers, 2026-12-23):** Vorschau nur unter "Anzeige", zuunterst. Die Leiste der Reiter klebt oben links, höchstens 540 px breit.
+- **Einstellungen (Wunsch des Nutzers, 2026-12-23):** Vorschau nur unter "Anzeige", zuunterst. Die Leiste der Reiter steht fest über dem Inhalt, links, höchstens 540 px breit.
 
 `panel_custom` mit `embed_iframe=True` und `handle_safe_area=True`, wie Alarmageddon ab 2.0.0. Es ist nicht das eingebaute iframe-Panel, Home Assistant bettet das Element aber technisch in ein iframe ein. Ganz ohne iframe ginge `embed_iframe=False`; laut Alarmageddon scheiterten solche Varianten an Kopfzeile, Scrollen und Safe Area. **Offen.**

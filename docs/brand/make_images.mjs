@@ -1,5 +1,5 @@
 // Bilder für README und Handbuch aus dem echten Panel im Nachbau (tests/panel), alle Daten erfunden, das Telefon im Titelbild ist gezeichnet:
-//   cd tests/panel && npm ci && CHROMIUM_PATH=<Chromium> node ../../docs/brand/make_images.mjs [hero|routine|message|group|phones] [de|en]
+//   cd tests/panel && npm ci && CHROMIUM_PATH=<Chromium> node ../../docs/brand/make_images.mjs [hero|routine|message|phones] [de|en]
 // Schreibt nach docs/images/<Name>-<Sprache>.png oder .gif. Das Titelbild braucht ffmpeg.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";

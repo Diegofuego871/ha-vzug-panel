@@ -14,4 +14,4 @@ Wunsch des Nutzers: das Fenster etwas grösser und leicht eingefärbt, damit man
 - **Gilt für** Einstellungen, Protokoll, Geräteeinstellungen und den Editor einer Routine. Fenster ohne einzelnes Gerät bleiben neutral.
 - **C:** Weisse Schrift ist auf Orange schlecht lesbar (Kontrast etwa 3,2:1, nötig sind 4,5:1).
 
-Neu zeichnen: `node src/build.mjs`. Symbole: Material Design Icons (Apache 2.0).
+Neu zeichnen: `node src/build.mjs`. Nur am Stand 527bd8d: mit dem späteren Panel steht der Kopf doppelt, und `heute-desktop.png` zeigt nicht mehr 0.6.0. Symbole: Material Design Icons (Apache 2.0).

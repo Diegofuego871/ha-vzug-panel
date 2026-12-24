@@ -18,4 +18,4 @@ Wunsch des Nutzers: Im Protokoll jede der vier Summen antippen. Darüber öffnet
 
 **Entscheid des Nutzers (2026-12-23): A (Balken).** Gebaut in `panel/stats.js`, Version 0.9.0.
 
-Neu zeichnen: `FRAMES=/tmp/bilder node docs/mockups/statistik-v1/src/build.mjs`
+Neu zeichnen: `FRAMES=/tmp/bilder node docs/mockups/statistik-v1/src/build.mjs`. Nur am Stand ff68117: mit dem späteren Panel überschreibt das Skript `mockup.html` mit einer Seite, die nicht startet.
