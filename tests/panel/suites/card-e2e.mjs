@@ -61,6 +61,28 @@ for (const mobile of devices) {
   check(`${where}: nicht erreichbar`, (await card(0).locator(".vz-state").textContent()) === "Nicht erreichbar", await card(0).locator(".vz-state").textContent());
   check(`${where}: zuletzt gesehen, mit Datum`, /Zuletzt gesehen \d+\. .+, \d\d:\d\d/.test(await card(0).locator(".vz-info").textContent()), await card(0).locator(".vz-info").textContent());
 
+  // Home Assistant ruft die Karten bei jeder Änderung im ganzen Haus: das Verzeichnis nur durchsuchen, wenn es ein anderes ist
+  const searches = await page.evaluate(() => {
+    const s = window.__server; const kept = s.entities; let count = 0;
+    s.entities = new Proxy(kept, { ownKeys: (all) => { count += 1; return Reflect.ownKeys(all); } });
+    for (let i = 0; i < 10; i += 1) { s.states = { ...s.states, "light.x": { ...s.states["light.x"], state: String(i) } }; window.__push(); }
+    s.entities = kept; window.__push();
+    return count;
+  });
+  check(`${where}: sucht nicht bei jeder Änderung im Haus`, searches <= 3, String(searches));
+  const dish = async (change) => { await page.evaluate(change); return (await card(2).locator(".vz-none").isVisible()) ? "leer" : card(2).locator("h3").textContent(); };
+  const found = [
+    // Umbenannt: neue Kennung, der alte Zustand ist weg
+    await dish(() => { const s = window.__server; const { "sensor.m2": entry, ...rest } = s.entities; const { "sensor.m2": state, ...states } = s.states; window.__dish = [entry, state]; s.entities = { ...rest, "sensor.anders": { ...entry, entity_id: "sensor.anders" } }; s.states = { ...states, "sensor.anders": { ...state, entity_id: "sensor.anders" } }; window.__push(); }),
+    await dish(() => { const s = window.__server; const { "sensor.anders": entry, ...rest } = s.entities; s.entities = rest; window.__push(); }),
+    await dish(() => { const s = window.__server; const [entry, state] = window.__dish; const { "sensor.anders": old, ...states } = s.states; s.entities = { ...s.entities, "sensor.m2": entry }; s.states = { ...states, "sensor.m2": state }; window.__push(); }),
+    // Andere Maschine gewählt, auch solange Home Assistant noch kein Verzeichnis hat
+    await dish(() => { document.querySelectorAll("vzug-panel-card")[2].setConfig({ device_id: D[1] }); }),
+    await dish(() => { const el = document.querySelectorAll("vzug-panel-card")[2]; el.hass = { ...el.hass, entities: null }; el.setConfig({ device_id: D[2] }); }),
+    await dish(() => window.__push()),
+  ].join("|");
+  check(`${where}: umbenannt, entfernt, neu dazu, andere Maschine`, found === "Geschirrspüler|leer|Geschirrspüler|Tumbler|leer|Geschirrspüler", found);
+
   // Neues Gerät ohne neues Laden der Seite, andere Sprache, fehlende Maschine
   await page.evaluate(() => {
     const s = window.__server; const id = "d".repeat(32);

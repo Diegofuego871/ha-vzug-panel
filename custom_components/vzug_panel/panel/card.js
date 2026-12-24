@@ -41,7 +41,7 @@ class VZugCard extends HTMLElement {
 
   setConfig(config) {
     this._config = { ...config };
-    this._seen = null;
+    this._seen = this._known = this._entity = null;
     if (this._hass) this._draw();
   }
 
@@ -59,7 +59,12 @@ class VZugCard extends HTMLElement {
   _draw(force = false) {
     const hass = this._hass;
     if (!hass || !this._config) return;
-    const id = entityOf(hass, this._config.device_id);
+    // Das Verzeichnis bleibt dasselbe Objekt, bis sich darin etwas ändert: nur dann neu suchen
+    if (hass.entities !== this._known) {
+      this._known = hass.entities;
+      this._entity = entityOf(hass, this._config.device_id);
+    }
+    const id = this._entity;
     const state = id && hass.states[id];
     const seen = [state, hass.locale, hass.language];
     if (!force && this._seen?.every((value, i) => value === seen[i])) return;
