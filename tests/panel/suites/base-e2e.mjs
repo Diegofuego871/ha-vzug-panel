@@ -74,7 +74,7 @@ for (const mobile of devices) {
   await tile(1).getByText("Ausgeräumt").click();
   await tile(1).getByText("Ausgeschaltet").waitFor();
   check(`${where}: "Ausgeräumt" geht an den Server`, (await calls(p.page, "acknowledge"))[0]?.device_id === "d2");
-  await p.page.evaluate(() => { Object.assign(window.__server.devices[0], { reachable: false }); Object.assign(window.__server.devices[2], { phase: "running", start: null, end: null, status: null }); window.__publish(); });
+  await p.page.evaluate(() => { Object.assign(window.__server.devices[0], { reachable: false, contact: new Date().toISOString() }); Object.assign(window.__server.devices[2], { phase: "running", start: null, end: null, status: null }); window.__publish(); });
   check(`${where}: nicht erreichbar behält die Restzeit`, (await text(0, ".vz-state")) === "Nicht erreichbar" && (await text(0, ".vz-big")).startsWith("0:4"));
   check(`${where}: Lauf ohne bekanntes Ende`, (await text(2, ".vz-big")) === "Läuft");
   check(`${where}: keine Fehler in der Konsole`, !p.errors.length, p.errors.join("; "));

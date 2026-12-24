@@ -20,7 +20,7 @@
   document.documentElement.classList.toggle("dark", dark);
   const at = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
   const display = { color: "#0d9488", symbol: "auto", animation: true, show_end: true, show_usage: true, paused: false };
-  const base = { reachable: true, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null, display };
+  const base = { reachable: true, contact: null, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null, display };
   // Home Assistant gibt die möglichen Werte des Sensors als "options" mit, auch wenn er nicht verfügbar ist
   const ENUM = ["idle", "running", "crease", "done"];
   const D = ["a", "b", "c"].map((x) => x.repeat(32));

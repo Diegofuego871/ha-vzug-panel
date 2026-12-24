@@ -57,8 +57,9 @@ for (const mobile of devices) {
   await page.evaluate(() => window.__set(0, { name: "Neue Maschine", display: { color: "#2563eb", symbol: "snowflake", animation: false, show_end: false, show_usage: false, paused: true } }));
   const now = await card(0).locator(".vz-tile").evaluate((el) => [el.querySelector("h3").textContent, el.style.getPropertyValue("--c"), el.classList.contains("vz-still"), el.querySelector(".vz-info").innerText.includes("Fertig um"), el.querySelector(".vz-info").innerText.includes("kWh"), el.querySelector(".vz-tx").innerText.includes("pausiert"), el.querySelector(".vz-drum svg").dataset.same].join("|"));
   check(`${where}: Name, Farbe, Animation und Anzeige folgen dem Panel`, now === "Neue Maschine|#2563eb|true|false|false|true|1", now);
-  await page.evaluate(() => window.__set(0, { reachable: false, phase: "idle", program: null, start: null, end: null }, "idle"));
+  await page.evaluate(() => window.__set(0, { reachable: false, contact: new Date(Date.now() - 2 * 86400000).toISOString(), phase: "idle", program: null, start: null, end: null }, "idle"));
   check(`${where}: nicht erreichbar`, (await card(0).locator(".vz-state").textContent()) === "Nicht erreichbar", await card(0).locator(".vz-state").textContent());
+  check(`${where}: zuletzt gesehen, mit Datum`, /Zuletzt gesehen \d+\. .+, \d\d:\d\d/.test(await card(0).locator(".vz-info").textContent()), await card(0).locator(".vz-info").textContent());
 
   // Neues Gerät ohne neues Laden der Seite, andere Sprache, fehlende Maschine
   await page.evaluate(() => {

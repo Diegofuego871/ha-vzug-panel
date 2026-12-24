@@ -2,6 +2,22 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.13.0] - 2026-12-24
+
+### Neu
+
+- Routinen gehen nach einem Neustart von Home Assistant dort weiter, wo sie standen: Warten, Erinnern, Wiederholen und "nach X Minuten". Was schon erledigt war, geschieht nicht nochmals. Ein Schritt, der über eine Stunde überfällig ist, entfällt.
+- Neue Entität "Verbindung" je Gerät: sagt, ob es erreichbar ist, und sonst, wann es zuletzt geantwortet hat.
+- Ist ein Gerät nicht erreichbar, zeigen Kachel, Dashboard-Karte und Fenster "Gerät", wann es zuletzt gesehen wurde.
+
+### Geändert
+
+- Verbrauch und letzte Meldung behalten ihren Wert, wenn das Gerät ausgeschaltet ist, auch über einen Neustart. Bisher waren sie "nicht verfügbar".
+
+### Behoben
+
+- Ein Gerät, das beim Start von Home Assistant ausgeschaltet war, erschien nach dem Einschalten erst nach bis zu 10 Minuten. Jetzt dauert es höchstens rund eine Minute. Beim ersten Start mit dieser Version muss das Gerät dafür einmal erreichbar gewesen sein.
+
 ## [0.12.4] - 2026-12-24
 
 ### Behoben

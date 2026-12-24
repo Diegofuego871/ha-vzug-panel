@@ -2,6 +2,22 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.13.0] - 2026-12-24
+
+### Added
+
+- Routines continue where they were after a restart of Home Assistant: waiting, reminding, repeating and "after X minutes". What was already done does not happen again. A step that is more than an hour overdue is dropped.
+- New entity "Connection" per appliance: tells whether it is reachable and, if not, when it last answered.
+- If an appliance is not reachable, the tile, the dashboard card and the window "Appliance" show when it was last seen.
+
+### Changed
+
+- Consumption and last message keep their value while the appliance is switched off, also across a restart. Until now they were "unavailable".
+
+### Fixed
+
+- An appliance that was switched off when Home Assistant started took up to 10 minutes to appear after it was switched on. Now it takes about a minute at most. For this, the appliance must have been reachable once with this version.
+
 ## [0.12.4] - 2026-12-24
 
 ### Fixed

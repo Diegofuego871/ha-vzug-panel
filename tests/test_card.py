@@ -11,7 +11,7 @@ from custom_components.vzug_panel.const import DATA_MANAGER
 
 from .common import Appliance
 
-SHOWN = {"name", "kind", "reachable", "status", "phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished"}
+SHOWN = {"name", "kind", "reachable", "contact", "status", "phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished"}
 DISPLAY = {"color", "symbol", "animation", "show_end", "show_usage", "paused"}
 
 

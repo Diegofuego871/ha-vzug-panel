@@ -1,0 +1,246 @@
+"""Routinen über einen Neustart hinweg: weiter, wo sie standen, nichts doppelt, nichts Veraltetes."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+import pytest
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import async_fire_time_changed
+
+from custom_components.vzug_panel.const import DATA_MANAGER, STORE_RUNS
+from custom_components.vzug_panel.settings import ROUTINE
+
+from .common import Appliance, record
+
+LAMP = {"type": "action", "entity_id": "light.kueche", "service": "turn_on"}
+SCENE = {"type": "action", "entity_id": "scene.abend", "service": "turn_on"}
+WAIT = {"type": "wait", "minutes": 20}
+MOTION = "binary_sensor.bewegung"
+QUIET = {"type": "quiet", "entities": [MOTION], "minutes": 0}
+
+
+class Clock:
+    """Pausen der Routinen enden, wenn die Uhr des Tests so weit ist."""
+
+    def __init__(self) -> None:
+        self.waiting: list[tuple[float, asyncio.Future[None]]] = []
+
+    async def sleep(self, seconds: float) -> None:
+        done = asyncio.get_running_loop().create_future()
+        self.waiting.append((dt_util.utcnow().timestamp() + seconds, done))
+        await done
+
+    async def go(self, hass: HomeAssistant, freezer, minutes: float) -> None:
+        for _ in range(int(minutes * 2)):
+            freezer.tick(30)
+            for item in [i for i in self.waiting if i[0] <= dt_util.utcnow().timestamp()]:
+                self.waiting.remove(item)
+                if not item[1].done():
+                    item[1].set_result(None)
+            await hass.async_block_till_done()
+            for _ in range(5):
+                await asyncio.sleep(0)
+            await hass.async_block_till_done()
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
+    found = Clock()
+    monkeypatch.setattr("custom_components.vzug_panel.routines._sleep", found.sleep)
+    return found
+
+
+@pytest.fixture
+async def washer(hass: HomeAssistant, freezer, setup, clock: Clock) -> Appliance:
+    freezer.move_to("2026-12-23T08:00:00+00:00")
+    await hass.config.async_update(time_zone="UTC", language="de")
+    machine = Appliance(hass)
+    machine.sent, machine.lamp, machine.scene = record(hass, "notify", "ben"), record(hass, "light", "turn_on"), record(hass, "scene", "turn_on")
+    hass.states.async_set(MOTION, "off", {"device_class": "motion"})
+    await setup()
+    await machine.note("Programm 30°C beendet")
+    await machine.standby()
+    return machine
+
+
+async def begin(hass: HomeAssistant, machine: Appliance, freezer, clock: Clock, steps: list[dict[str, Any]], **values: Any) -> None:
+    settings = hass.data[DATA_MANAGER].settings
+    await settings.async_save_routine(ROUTINE({"name": "Test", "device_id": machine.id, "event": "done", "steps": steps, **values}), settings.rev)
+    await machine.run(5)
+    freezer.tick(60)
+    await machine.note()
+    await machine.standby()
+    await clock.go(hass, freezer, 1)
+
+
+async def restart(hass: HomeAssistant, machine: Appliance, freezer, clock: Clock, minutes: float = 1, *, starting: bool = False) -> None:
+    assert await hass.config_entries.async_unload(machine.entry.entry_id)
+    clock.waiting.clear()
+    freezer.tick(minutes * 60)
+    if starting:
+        hass.set_state(CoreState.not_running)
+    assert await hass.config_entries.async_setup(machine.entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_wait_goes_on(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    """Was vor dem Neustart geschah, geschieht nicht nochmals; die Wartezeit läuft weiter, statt neu zu beginnen."""
+    await begin(hass, washer, freezer, clock, [LAMP, WAIT, SCENE])
+    assert len(washer.lamp) == 1
+    await clock.go(hass, freezer, 9)
+    await restart(hass, washer, freezer, clock)
+    await clock.go(hass, freezer, 7)
+    assert not washer.scene
+    await clock.go(hass, freezer, 3)
+    assert len(washer.lamp) == len(washer.scene) == 1
+    assert hass.data[DATA_MANAGER].routines._runs == {} == hass.data[DATA_MANAGER].routines._records
+
+
+async def test_twice_in_a_row(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    await begin(hass, washer, freezer, clock, [LAMP, WAIT, SCENE])
+    for _ in range(3):
+        await clock.go(hass, freezer, 3)
+        await restart(hass, washer, freezer, clock)
+    await clock.go(hass, freezer, 12)
+    assert len(washer.lamp) == len(washer.scene) == 1
+
+
+async def test_reminders_are_counted_on(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    remind = {"type": "remind", "targets": ["notify.ben"], "minutes": 10, "times": 3, "unless": []}
+    await begin(hass, washer, freezer, clock, [remind])
+    await clock.go(hass, freezer, 12)
+    assert len(washer.sent) == 1
+    await restart(hass, washer, freezer, clock)
+    await clock.go(hass, freezer, 60)
+    assert len(washer.sent) == 3
+
+
+@pytest.mark.parametrize("visit", [False, True])
+async def test_group_goes_on(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock, visit: bool) -> None:
+    await begin(hass, washer, freezer, clock, [{"type": "group", "minutes": 10, "times": 3, "conditions": [QUIET], "steps": [LAMP]}, SCENE])
+    await clock.go(hass, freezer, 12)
+    assert len(washer.lamp) == 2
+    if visit:
+        for state in ("on", "off"):
+            hass.states.async_set(MOTION, state, {"device_class": "motion"})
+        await hass.async_block_till_done()
+    await restart(hass, washer, freezer, clock)
+    await clock.go(hass, freezer, 60)
+    assert len(washer.lamp) == (2 if visit else 4) and len(washer.scene) == 1
+
+
+async def test_in_the_middle_of_a_round(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    await begin(hass, washer, freezer, clock, [{"type": "group", "minutes": 30, "times": 1, "steps": [LAMP, {"type": "wait", "minutes": 5}, SCENE]}])
+    await restart(hass, washer, freezer, clock)
+    await clock.go(hass, freezer, 6)
+    assert len(washer.lamp) == len(washer.scene) == 1
+    await clock.go(hass, freezer, 60)
+    assert len(washer.lamp) == len(washer.scene) == 2
+
+
+async def test_visit_while_running_is_remembered(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    settings = hass.data[DATA_MANAGER].settings
+    group = {"type": "group", "minutes": 10, "times": 3, "conditions": [QUIET], "steps": [LAMP]}
+    await settings.async_save_routine(ROUTINE({"name": "Test", "device_id": washer.id, "event": "start", "steps": [group]}), settings.rev)
+    await washer.run(300)
+    await clock.go(hass, freezer, 2)
+    for state in ("on", "off"):
+        hass.states.async_set(MOTION, state, {"device_class": "motion"})
+    await clock.go(hass, freezer, 1)
+    await restart(hass, washer, freezer, clock)
+    await clock.go(hass, freezer, 30)
+    assert len(washer.lamp) == 1
+
+
+async def test_minutes_after_the_end(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    await begin(hass, washer, freezer, clock, [LAMP], conditions=[{"type": "after", "minutes": 20}])
+    await clock.go(hass, freezer, 5)
+    await restart(hass, washer, freezer, clock)
+    await clock.go(hass, freezer, 10)
+    assert not washer.lamp
+    await clock.go(hass, freezer, 5)
+    assert len(washer.lamp) == 1
+
+
+async def test_waits_until_home_assistant_is_ready(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    """Telefone, Medienplayer und Melder sind beim Start noch nicht da; danach bekommen sie noch eine Minute."""
+    await begin(hass, washer, freezer, clock, [WAIT, SCENE])
+    await restart(hass, washer, freezer, clock, 25, starting=True)
+    await clock.go(hass, freezer, 3)
+    assert not washer.scene
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await clock.go(hass, freezer, 0.5)
+    assert not washer.scene
+    await clock.go(hass, freezer, 1)
+    assert len(washer.scene) == 1
+
+
+@pytest.mark.parametrize("steps", [[WAIT, SCENE], [{"type": "group", "minutes": 20, "times": 2, "steps": [SCENE]}]])
+async def test_long_gone(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock, steps: list[dict[str, Any]]) -> None:
+    """Stundenlang aus: ein Schritt für damals verfällt, eine Erinnerung nicht, solange die Wäsche noch wartet."""
+    await begin(hass, washer, freezer, clock, steps)
+    before = len(washer.scene)
+    await restart(hass, washer, freezer, clock, 5 * 60)
+    await clock.go(hass, freezer, 60)
+    assert len(washer.scene) - before == (0 if steps[0] is WAIT else 2)
+
+
+@pytest.mark.parametrize("change", ["unloaded", "steps", "disabled", "deleted"])
+async def test_no_longer_wanted(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock, change: str) -> None:
+    await begin(hass, washer, freezer, clock, [{"type": "group", "minutes": 10, "times": 2, "steps": [LAMP]}])
+    manager = hass.data[DATA_MANAGER]
+    (saved,) = manager.settings.routines
+    if change == "unloaded":
+        manager.tracker.async_acknowledge(washer.id)
+    elif change == "deleted":
+        await manager.settings.async_delete_routine(saved["id"], manager.settings.rev)
+    else:
+        await manager.settings.async_save_routine(ROUTINE({**saved, **({"enabled": False} if change == "disabled" else {"steps": [SCENE, LAMP]})}), manager.settings.rev)
+    await restart(hass, washer, freezer, clock)
+    await clock.go(hass, freezer, 60)
+    assert len(washer.lamp) == 1 and not washer.scene and hass.data[DATA_MANAGER].routines._records == {}
+
+
+async def test_next_run_wins(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    """War während des Neustarts schon die nächste Wäsche fertig, gilt nur noch deren Ablauf."""
+    await begin(hass, washer, freezer, clock, [LAMP, WAIT, SCENE])
+    await washer.run(5)
+    assert await hass.config_entries.async_unload(washer.entry.entry_id)
+    clock.waiting.clear()
+    freezer.tick(300)
+    washer.notes.insert(0, {"date": dt_util.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "message": "Programm 60°C beendet"})
+    washer.program, washer.end = "standby", None
+    assert await hass.config_entries.async_setup(washer.entry.entry_id)
+    await clock.go(hass, freezer, 40)
+    assert len(washer.lamp) == 2 and len(washer.scene) == 1
+
+
+async def test_written_when_home_assistant_stops(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock, hass_storage) -> None:
+    await begin(hass, washer, freezer, clock, [LAMP, WAIT, SCENE])
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    freezer.tick(5)
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    (run,) = hass_storage[STORE_RUNS]["data"]["runs"].values()
+    assert run["step"] == 1 and run["until"].startswith("2026-12-23T08:2")
+
+
+@pytest.mark.parametrize("damage", ["kaputt", {"runs": {"x": 5}}, {"runs": {"x": {"step": "a"}}, "visits": 3}])
+async def test_damaged_store(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock, hass_storage, damage: Any) -> None:
+    await begin(hass, washer, freezer, clock, [LAMP, WAIT, SCENE])
+    assert await hass.config_entries.async_unload(washer.entry.entry_id)
+    hass_storage[STORE_RUNS]["data"] = damage
+    assert await hass.config_entries.async_setup(washer.entry.entry_id)
+    await clock.go(hass, freezer, 30)
+    assert not washer.scene
+
+
+async def test_a_trial_is_not_continued(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    manager = hass.data[DATA_MANAGER]
+    manager.routines.async_run(ROUTINE({"name": "x", "device_id": washer.id, "event": "done", "steps": [LAMP]}), manager.tracker.machines[washer.id], washer.cycle, test=True)
+    assert manager.routines._records == {}

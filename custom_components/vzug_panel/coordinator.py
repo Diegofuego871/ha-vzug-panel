@@ -13,6 +13,7 @@ import logging
 import re
 from typing import Any
 
+import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -22,6 +23,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, parse_version
 from .const import DOMAIN
+from .memory import Memory
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,6 +38,27 @@ UPDATE_WINDOW = timedelta(minutes=30)
 # Die Restzeit kommt in ganzen Minuten: kleinere Sprünge des Endes sind Rundung
 END_TOLERANCE = timedelta(minutes=2)
 DURATION = re.compile(r"(\d+)h(\d+)", re.IGNORECASE)
+
+
+def _version(value: Any) -> tuple[int, ...] | None:
+    return tuple(vol.Schema([int])(value)) if value is not None else None
+
+
+def _time(value: Any) -> datetime:
+    found = dt_util.parse_datetime(value) if isinstance(value, str) else None
+    if found is None or found.tzinfo is None:
+        raise vol.Invalid("invalid time")
+    return found
+
+
+# Was `Appliance.async_keep` ablegt
+KEPT = vol.Schema(
+    {
+        **{vol.Required(key): str for key in ("name", "model", "kind")}, **{vol.Required(key): vol.Any(None, str) for key in ("version", "note")},
+        **{vol.Required(key): _version for key in ("api", "hh", "ai")}, vol.Required("eco"): {str: dict},
+        vol.Required("note_at"): vol.Any(None, _time), vol.Required("contact"): _time,
+    }
+)
 
 type VZugConfigEntry = ConfigEntry[Appliance]
 
@@ -84,9 +107,9 @@ def remaining(status: dict[str, Any]) -> timedelta | None:
 class Appliance(DataUpdateCoordinator[Readings]):
     config_entry: ConfigEntry
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, client: Client) -> None:
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, client: Client, memory: Memory) -> None:
         super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} appliance", update_interval=ACTIVE)
-        self.client = client
+        self.client, self.memory = client, memory
         self.meta: Meta | None = None
         self.version: str | None = None
         self.programs: dict[int, str] | None = None
@@ -101,31 +124,79 @@ class Appliance(DataUpdateCoordinator[Readings]):
         self._probed: datetime | None = None
         self._failures = 0
         self._program_failures = 0
+        self.contact: datetime | None = None
+        """Letzte Antwort des Geräts"""
+        self._present = False
+        """Seit dem Start oder dem letzten Ausfall schon nach seinen Angaben gefragt"""
+        self._was_away = False
 
-    async def _async_setup(self) -> None:
+    async def _identify(self) -> None:
+        """Beginnt jede Verbindung. Ist das Gerät aus, kostet das nur einen kurzen Versuch; beim Start wartet Home Assistant darauf."""
+        brief = self.last_exception is not None or not self.hass.is_running
         try:
-            # Antwortet es beim Start nicht, versucht es Home Assistant gleich danach erneut, dann mit der üblichen Geduld
-            self.meta = await self.client.meta(attempts=1, connect=TIMEOUT if self.hass.is_running else START_CONNECT)
-            await self.client.versions(self.meta)
+            meta = await self.client.meta(attempts=1, connect=START_CONNECT if brief else TIMEOUT)
+            await self.client.versions(meta)
             firmware = await self.client.firmware()
-            self.version = str(firmware["SW"]) if firmware.get("SW") else None
-            self.meta.api = self.meta.api or parse_version(firmware.get("apiVersion"))
+            self.version = str(firmware["SW"]) if firmware.get("SW") else self.version
+            meta.api = meta.api or parse_version(firmware.get("apiVersion"))
+            self.meta = meta
         except AuthFailed as err:
             raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="auth_failed") from err
         except ApiError as err:
             raise UpdateFailed(str(err)) from err
 
+    @callback
+    def async_keep(self) -> None:
+        """Den Stand fürs Einrichten ohne Gerät merken (memory.py)."""
+        if self.meta and self.data and self.contact:
+            versions = {"api": self.meta.api, "hh": self.client.hh, "ai": self.client.ai}
+            self.memory.async_keep(self.config_entry.entry_id, {
+                "name": self.meta.name, "model": self.meta.model, "kind": self.meta.kind, "version": self.version, "eco": self.data.eco, "note": self.data.note,
+                "note_at": self.data.note_at.isoformat() if self.data.note_at else None, "contact": self.contact.isoformat(),
+                **{key: list(value) if value else None for key, value in versions.items()},
+            })
+
+    def recall(self) -> bool:
+        """Das ausgeschaltete Gerät so einrichten, wie es zuletzt war. False, wenn darüber nichts Brauchbares bekannt ist."""
+        mac = self.config_entry.unique_id
+        try:
+            kept = KEPT(self.memory.get(self.config_entry.entry_id))
+        except vol.Invalid:
+            return False
+        if not mac:
+            return False
+        self.meta = Meta(mac, kept["name"], kept["model"], kept["kind"], kept["api"])
+        self.client.hh, self.client.ai, self.version, self.contact = kept["hh"], kept["ai"], kept["version"], kept["contact"]
+        self.data = Readings(eco=kept["eco"], note=kept["note"], note_at=kept["note_at"])
+        self._was_away = True
+        return True
+
+    async def async_load_rest(self) -> None:
+        """Alles, worauf beim Einrichten niemand warten soll. Die Entitäten kommen dazu, sobald sie bekannt sind."""
+        await self.updates.async_refresh()
+        await self.options.async_refresh()
+
     async def _async_update_data(self) -> Readings:
+        if not self._present:
+            await self._identify()
+            self._present, self._probed = True, None
         try:
             data = await self._read()
         except AuthFailed as err:
             raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="auth_failed") from err
         except ApiError as err:
             self._failures += 1
-            if self.data is None or self._failures >= MAX_FAILURES:
+            if self.data is None or not self.last_update_success or self._failures >= MAX_FAILURES:
+                if self.last_update_success:
+                    self.async_keep()
+                # Ab jetzt nur noch kurz nachsehen, dafür oft: so ist es nach dem Einschalten bald wieder da
+                self._present, self._was_away, self.update_interval = False, True, ACTIVE
                 raise UpdateFailed(str(err)) from err
             return self.data
-        self._failures = 0
+        self._failures, self.contact = 0, dt_util.utcnow()
+        if self._was_away:
+            self._was_away = False
+            self.config_entry.async_create_background_task(self.hass, self.async_load_rest(), f"{DOMAIN} options")
         return data
 
     async def _read(self) -> Readings:

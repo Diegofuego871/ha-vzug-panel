@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](MANUAL.de.md) · [Back to the README](../README.md)
 
-Everything the README keeps short. As of version 0.12.4.
+Everything the README keeps short. As of version 0.13.0.
 
 ## Supported appliances
 
@@ -109,7 +109,9 @@ Which ones exist is decided by the appliance. They appear by themselves, their n
 - **Programme:** select, start delay, send to the appliance, stop. Only on appliances that offer it
 - **Consumption:** energy and water in total, for the last programme and on average, reset counters
 - **Display:** dashboard card (holds the data of the card), unloaded
-- **Appliance:** status, end of programme, message, error, V-ZUG-Home, cloud connection, software with update
+- **Appliance:** connection, status, end of programme, message, error, V-ZUG-Home, cloud connection, software with update
+
+While the appliance is switched off, consumption and message keep their last value. "Connection" then shows "Disconnected" and names the last contact. Everything else is unavailable until the appliance is back, which takes about a minute at most after switching it on.
 
 The button "Start programme" is disabled by default, because it starts the appliance without anyone standing in front of it. You can enable it in the entity settings.
 
@@ -119,7 +121,8 @@ The button "Start programme" is disabled by default, because it starts the appli
 - **Setting up Wi-Fi:** The appliance must already be on your home network. Adding it over Bluetooth is not available here.
 - **Delay:** The appliances are polled. "Finished" arrives about 30 to 60 seconds late, a run started by hand is noticed up to 5 minutes later.
 - **Language of the appliance:** Its message that a programme is finished is only recognised in German. In other languages a run counts as finished once the appliance has been in standby for two minutes.
-- **Restart:** A running routine is not continued after a restart of Home Assistant, nor is a group "Repeat".
+- **Restart:** A running routine continues about a minute after Home Assistant has started. A step that was just being carried out is not repeated, even if it did not finish. What is more than an hour overdue is dropped; reminders and repetitions still apply as long as the laundry is waiting. Anyone who passed a sensor during the restart goes unnoticed. If the steps of the routine were changed in the meantime, it ends.
+- **Never reached:** If an appliance has not been reachable since it was added or since the update to 0.13.0, it takes up to 10 minutes to appear after switching it on.
 - **Repeat:** The first round always runs; the conditions of the group only apply before each repetition. 12 hours after the end an appliance counts as unloaded, after that nothing is repeated. A sensor without connection counts as quiet.
 - **Remaining time in messages:** It applies to the moment of the message and does not count down there. The time of day is therefore next to it.
 - **Log and statistics:** They start with version 0.4.0, so long periods fill up over time. From earlier runs only those the appliance still reports are taken over. The duration is missing if the start was not observed.

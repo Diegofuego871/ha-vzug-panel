@@ -18,7 +18,7 @@ PANEL_STATIC_URL_PATH = "/vzug_panel_files"
 PANEL_TITLE = "V-ZUG"
 PANEL_URL_PATH = "vzug-panel"
 # Cache-Buster: erhöhen, sobald sich eine Datei unter panel/ ändert
-PANEL_VERSION = "22"
+PANEL_VERSION = "23"
 
 DATA_STATIC = f"{DOMAIN}_static"
 DATA_LOCK = f"{DOMAIN}_lock"
@@ -30,6 +30,8 @@ SIGNAL_CHANGED = f"{DOMAIN}_changed"
 STORE_SETTINGS = f"{DOMAIN}.settings"
 STORE_CYCLES = f"{DOMAIN}.cycles"
 STORE_LOG = f"{DOMAIN}.log"
+STORE_DEVICES = f"{DOMAIN}.devices"
+STORE_RUNS = f"{DOMAIN}.runs"
 # So lange bleibt ein Lauf im Protokoll
 LOG_DAYS = 365
 

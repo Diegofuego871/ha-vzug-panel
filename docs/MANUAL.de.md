@@ -2,7 +2,7 @@
 
 [English](MANUAL.md) · **Deutsch** · [Zurück zum README](../README.de.md)
 
-Alles, was das README kurz hält. Stand Version 0.12.4.
+Alles, was das README kurz hält. Stand Version 0.13.0.
 
 ## Unterstützte Geräte
 
@@ -109,7 +109,9 @@ Welche es gibt, bestimmt das Gerät. Sie erscheinen von selbst, ihre Namen komme
 - **Programm:** wählen, Startaufschub, an das Gerät senden, stoppen. Nur bei Geräten, die das anbieten
 - **Verbrauch:** Energie und Wasser gesamt, im letzten Programm und im Durchschnitt, Zähler löschen
 - **Anzeige:** Dashboard-Karte (trägt die Daten der Karte), Ausgeräumt
-- **Gerät:** Status, Programmende, Meldung, Fehler, V-ZUG-Home, Cloud-Verbindung, Software mit Aktualisierung
+- **Gerät:** Verbindung, Status, Programmende, Meldung, Fehler, V-ZUG-Home, Cloud-Verbindung, Software mit Aktualisierung
+
+Ist das Gerät ausgeschaltet, behalten Verbrauch und Meldung ihren letzten Wert. "Verbindung" zeigt dann "Getrennt" und nennt die letzte Antwort. Alles andere ist nicht verfügbar, bis das Gerät wieder da ist; das dauert nach dem Einschalten höchstens rund eine Minute.
 
 Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet, ohne dass jemand davorsteht. In den Einstellungen der Entität lässt er sich aktivieren.
 
@@ -119,7 +121,8 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 - **WLAN einrichten:** Das Gerät muss schon im Heimnetz sein. Die Aufnahme über Bluetooth gibt es hier nicht.
 - **Verzögerung:** Die Geräte werden abgefragt. "Fertig" kommt rund 30 bis 60 Sekunden später an, ein von Hand gestarteter Lauf wird bis zu 5 Minuten später bemerkt.
 - **Sprache des Geräts:** Die Fertig-Meldung der Maschine wird nur auf Deutsch erkannt. In anderen Sprachen gilt der Lauf als fertig, wenn die Maschine zwei Minuten im Standby ist.
-- **Neustart:** Eine laufende Routine wird nach einem Neustart von Home Assistant nicht fortgesetzt, auch keine Gruppe "Wiederholen".
+- **Neustart:** Eine laufende Routine geht rund eine Minute nach dem Start von Home Assistant weiter. Ein Schritt, der gerade ausgeführt wurde, wird nicht wiederholt, auch wenn er nicht mehr zu Ende kam. Was über eine Stunde überfällig ist, entfällt; Erinnerungen und Wiederholungen gelten weiter, solange die Wäsche wartet. Wer während des Neustarts an einem Melder vorbeiging, wird nicht bemerkt. Wurden die Schritte der Routine inzwischen geändert, endet sie.
+- **Nie erreicht:** War ein Gerät seit dem Hinzufügen oder dem Update auf 0.13.0 noch nie erreichbar, erscheint es nach dem Einschalten erst nach bis zu 10 Minuten.
 - **Wiederholen:** Der erste Durchgang läuft immer, die Bedingungen der Gruppe gelten erst vor jeder Wiederholung. 12 Stunden nach dem Ende gilt eine Maschine als ausgeräumt, danach wiederholt sich nichts mehr. Ein Melder ohne Verbindung zählt als ruhig.
 - **Restlaufzeit in Meldungen:** Sie gilt für den Moment der Meldung und zählt dort nicht weiter. Darum steht die Uhrzeit dabei.
 - **Protokoll und Statistik:** Sie beginnen mit Version 0.4.0, lange Zeiträume füllen sich also mit der Zeit. Von früheren Läufen kommen nur jene dazu, die das Gerät noch meldet. Die Dauer fehlt, wenn der Beginn nicht beobachtet wurde.

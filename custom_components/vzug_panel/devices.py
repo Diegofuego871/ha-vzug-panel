@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
@@ -25,6 +26,12 @@ class Machine:
     area_id: str | None
     kind: str
     entry: ConfigEntry
+
+    @property
+    def contact(self) -> datetime | None:
+        """Letzte Antwort des Geräts."""
+        appliance: Appliance | None = getattr(self.entry, "runtime_data", None)
+        return appliance.contact if appliance else None
 
     @property
     def readings(self) -> Readings | None:

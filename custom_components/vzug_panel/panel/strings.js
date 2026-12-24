@@ -48,6 +48,7 @@ export const STRINGS = {
     // Kachel
     idle: "Off",
     unreachable: "Not reachable",
+    seenAt: "Last seen {time}",
     running: "Running",
     runningBig: "Running",
     soonDone: "Almost done",
@@ -554,6 +555,7 @@ export const STRINGS = {
     err_unknown: "Das hat nicht geklappt. Ist Home Assistant erreichbar?",
     idle: "Ausgeschaltet",
     unreachable: "Nicht erreichbar",
+    seenAt: "Zuletzt gesehen {time}",
     running: "Läuft",
     runningBig: "Läuft",
     soonDone: "Gleich fertig",

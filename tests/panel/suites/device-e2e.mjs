@@ -11,7 +11,7 @@ for (const mobile of devices) {
   await p.frame.locator('[aria-label="Tumbler: Gerät"]').click();
   await dlg.waitFor();
   const groups = await dlg.locator(".vz-cols").evaluate((el) => [...el.querySelectorAll("h3")].map((title) => `${title.textContent}: ${title.nextElementSibling.children.length}`).join());
-  check(`${where}: Gruppen`, groups === "Einstellungen am Gerät: 8,Programm: 3,Verbrauch: 4,Gerät: 4", groups);
+  check(`${where}: Gruppen`, groups === "Einstellungen am Gerät: 8,Programm: 3,Verbrauch: 4,Gerät: 5", groups);
   check(`${where}: Name nie als HTML`, (await row("switch.neu").locator("b").textContent()) === "Etwas <i>Neues</i>");
   check(`${where}: Werte wie in Home Assistant`, (await row("sensor.energie").locator(".vz-val").textContent()) === "312.4 kWh" && (await row("sensor.home").locator(".vz-val").textContent()) === "Bedienen und anzeigen");
   check(`${where}: kein Hinweis ohne Grund`, !(await dlg.locator(".vz-notice").isVisible()));
@@ -62,10 +62,11 @@ for (const mobile of devices) {
   check(`${where}: Hinweis, wenn das Gerät nichts annimmt`, (await dlg.locator(".vz-notice").textContent()).startsWith("V-ZUG-Home steht am Gerät nicht auf"));
   await p.page.evaluate(() => {
     for (const id of Object.keys(window.__server.registry)) window.__state(id, "unavailable");
-    window.__server.devices[1].reachable = false;
+    Object.assign(window.__server.devices[1], { reachable: false, contact: new Date().toISOString() });
     window.__publish();
   });
   check(`${where}: nicht erreichbar sperrt alles`, (await dlg.locator(".vz-notice").textContent()).startsWith("Das Gerät ist nicht erreichbar") && !(await dlg.locator(".vz-set :is(button, input, select):enabled:visible").count()));
+  check(`${where}: sagt, seit wann`, /Zuletzt gesehen \d\d:\d\d\.$/.test(await dlg.locator(".vz-notice").textContent()), await dlg.locator(".vz-notice").textContent());
   check(`${where}: Verweis auf Home Assistant`, (await dlg.locator(".vz-more").getAttribute("href")) === "/config/devices/device/d2");
   await dlg.getByText("Schliessen", { exact: true }).click();
 

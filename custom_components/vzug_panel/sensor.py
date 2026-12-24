@@ -31,6 +31,8 @@ class Description(SensorEntityDescription):
     value: Callable[[dict[str, Any], Readings], Value]
     part: tuple[str, str] | None = None
     """Teil von "getEcoInfo": den Sensor gibt es erst, wenn das Gerät ihn meldet"""
+    lasting: bool = False
+    """Stimmt auch noch, wenn das Gerät ausgeschaltet ist"""
 
 
 def _usage(key: str, part: str, item: str) -> Description:
@@ -40,7 +42,7 @@ def _usage(key: str, part: str, item: str) -> Description:
 
     energy = part == "energy"
     return Description(
-        key=key, translation_key=key, part=(part, item), value=read,
+        key=key, translation_key=key, part=(part, item), value=read, lasting=True,
         device_class=SensorDeviceClass.ENERGY if energy else SensorDeviceClass.WATER,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR if energy else UnitOfVolume.LITERS,
         # Nur der Zähler gehört in die Langzeitstatistik; Durchschnitt und letztes Programm sind keine Zähler
@@ -71,7 +73,7 @@ SENSORS = (
     Description(key="status", translation_key="status", device_class=SensorDeviceClass.ENUM, options=[IDLE, RUNNING, CREASING, DONE], value=lambda c, r: c["phase"]),
     Description(key="program", translation_key="program", value=lambda c, r: c["program"] if c["phase"] != IDLE else None),
     Description(key="end", translation_key="end", device_class=SensorDeviceClass.TIMESTAMP, value=lambda c, r: parse(c["end"]) if c["phase"] == RUNNING else None),
-    Description(key="message", translation_key="message", entity_category=DIAGNOSTIC, value=lambda c, r: r.note[:255] if r.note else None),
+    Description(key="message", translation_key="message", entity_category=DIAGNOSTIC, lasting=True, value=lambda c, r: r.note[:255] if r.note else None),
     Description(
         key="zh_mode", translation_key="zh_mode", device_class=SensorDeviceClass.ENUM, options=list(ZH_MODES), entity_category=DIAGNOSTIC,
         value=lambda c, r: ZH_MODES[r.zh_mode] if r.zh_mode is not None else None,
@@ -126,6 +128,10 @@ class Sensor(VZugEntity[Appliance], SensorEntity):
     def __init__(self, appliance: Appliance, description: Description) -> None:
         super().__init__(appliance, appliance, description.key)
         self.entity_description = description
+
+    @property
+    def available(self) -> bool:
+        return self.entity_description.lasting or super().available
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

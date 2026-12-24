@@ -75,6 +75,14 @@
   },
   "entity": {
     "binary_sensor": {
+      "connection": {
+        "name": "Connection",
+        "state_attributes": {
+          "last_contact": {
+            "name": "Last contact"
+          }
+        }
+      },
       "errors": {
         "name": "Error"
       },

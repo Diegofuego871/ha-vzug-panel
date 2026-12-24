@@ -26,10 +26,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: VZugConfigEntry, async_a
     appliance = entry.runtime_data
     assert appliance.meta
     flags = FLAGS.get(appliance.meta.kind, {})
+    async_add_entities([Connection(appliance)])
     if appliance.client.hh_supports(1, 5):
         async_add_entities([Errors(appliance)])
     async_add_when(entry, appliance.options, lambda: bool(appliance.programs), lambda: async_add_entities(Flag(appliance, key, name) for key, name in flags.items()))
     async_add_options(entry, async_add_entities, lambda option: option.type == "boolean" and not option.alterable, OptionBinarySensor)
+
+
+class Connection(VZugEntity[Appliance], BinarySensorEntity):
+    """Antwortet das Gerät? Der Zeitpunkt der letzten Antwort steht nur dabei, solange es weg ist: sonst änderte er sich alle 30 Sekunden."""
+
+    _attr_translation_key = "connection"
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, appliance: Appliance) -> None:
+        super().__init__(appliance, appliance, "connection")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        return self.appliance.last_update_success
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str] | None:
+        contact = self.appliance.contact
+        return {"last_contact": contact.isoformat()} if contact and not self.is_on else None
 
 
 class Errors(VZugEntity[Appliance], BinarySensorEntity):

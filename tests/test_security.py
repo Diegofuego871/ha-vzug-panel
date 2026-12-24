@@ -79,7 +79,7 @@ async def test_other_users_only_read_what_the_tile_shows(hass: HomeAssistant, se
     for data in (first, later):
         assert set(data) == {"devices", "version", "admin"} and data["admin"] is False
         (tile,) = data["devices"]
-        assert set(tile) == {"id", "area_id", "area", "name", "kind", "reachable", "status", "phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished", "options"}
+        assert set(tile) == {"id", "area_id", "area", "name", "kind", "reachable", "contact", "status", "phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished", "options"}
         assert set(tile["options"]) == {"color", "symbol", "animation", "show_end", "show_usage", "paused"}
         assert not [secret for secret in ("anna", "Geheime", washer.host, washer.mac) if secret in json.dumps(data)]
     await client.send_json_auto_id({"type": "vzug_panel/log", "device_id": washer.id})

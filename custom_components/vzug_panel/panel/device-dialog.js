@@ -1,11 +1,11 @@
 // Fenster "Gerät": alles, was das Gerät anbietet. Zeigt und bedient die Entitäten von Home Assistant, dieselben wie Automatisierungen und Dashboards.
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, badge, toggle, openDialog, confirm }, { ICONS }, { lookOf }] = await Promise.all(["ui", "icons", "tiles"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, badge, toggle, openDialog, confirm }, { ICONS }, { lookOf, timeText }] = await Promise.all(["ui", "icons", "tiles"].map((name) => import(`./${name}.js${V}`)));
 
 const OFFLINE = ["unavailable", "unknown"];
 // Steht schon auf der Kachel
 const ON_TILE = ["status", "program", "end"];
-const ABOUT = ["errors", "zh_mode", "cloud", "firmware", "refresh", "check_update", "message"];
+const ABOUT = ["connection", "errors", "zh_mode", "cloud", "firmware", "refresh", "check_update", "message"];
 const EDITABLE = ["switch", "number", "select"];
 
 function groupOf(entry, state) {
@@ -164,7 +164,7 @@ export function openDevice(ctx, deviceId) {
     key = next;
     for (const row of rows) row.sync();
     const mode = here.find((e) => e.translation_key === "zh_mode");
-    const text = !device().reachable ? t("unreachableText") : mode && ["off", "display"].includes(stateOf(mode.entity_id).state) ? t("displayOnly") : "";
+    const text = !device().reachable ? [t("unreachableText"), device().contact && `${t("seenAt", { time: timeText(ctx, device().contact) })}.`].filter(Boolean).join(" ") : mode && ["off", "display"].includes(stateOf(mode.entity_id).state) ? t("displayOnly") : "";
     if (notice.dataset.text !== text) notice.replaceChildren(icon("alert", 18), h("span", {}, text));
     notice.dataset.text = text;
     notice.hidden = !text;

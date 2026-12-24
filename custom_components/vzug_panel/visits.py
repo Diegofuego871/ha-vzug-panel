@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, State, callback
@@ -10,7 +11,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
 from .settings import Settings, flat_steps
-from .tracker import CREASING, DONE, Tracker
+from .tracker import CREASING, DONE, Tracker, parse
 
 ACTIVE = ("on", "open", "opening")
 MOTION_CLASSES = ("motion", "moving", "occupancy", "presence", "vibration")
@@ -34,6 +35,13 @@ class Visits:
 
     def anyone_since(self, entities: list[str], since: datetime) -> bool:
         return self.anyone_now(entities) or any(entity in self._last and self._last[entity] > since for entity in entities)
+
+    def kept(self) -> dict[str, str]:
+        return {entity: at.isoformat() for entity, at in self._last.items()}
+
+    def recall(self, kept: Any) -> None:
+        """Wer vor dem Neustart da war, zählt danach noch."""
+        self._last = {entity: at for entity, value in kept.items() if (at := parse(value))} if isinstance(kept, dict) else {}
 
     @callback
     def async_start(self) -> None:

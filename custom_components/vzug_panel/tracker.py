@@ -128,6 +128,11 @@ class Tracker:
     def reachable(self, key: str) -> bool:
         return self.machines[key].readings is not None
 
+    def contact(self, key: str) -> str | None:
+        """Letzte Antwort eines Geräts, das nicht erreichbar ist."""
+        contact = None if self.reachable(key) else self.machines[key].contact
+        return contact.isoformat() if contact else None
+
     def status(self, key: str) -> str | None:
         readings = self.machines[key].readings
         return readings.status if readings else None

@@ -7,11 +7,12 @@ import asyncio
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import log, settings, tracker, websocket_api
+from . import log, memory, routines, settings, tracker, websocket_api
 from .api import Client
 from .const import CONF_BASE_URL, DATA_LOCK, DATA_MANAGER, DOMAIN, OLD_DOMAIN
 from .coordinator import Appliance, VZugConfigEntry
@@ -67,20 +68,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: VZugConfigEntry) -> bool
 
     client = Client(entry.data[CONF_BASE_URL], entry.data.get(CONF_USERNAME), entry.data.get(CONF_PASSWORD))
     entry.async_on_unload(client.aclose)
-    appliance = Appliance(hass, entry, client)
-    await appliance.async_config_entry_first_refresh()
+    appliance = Appliance(hass, entry, client, manager.memory)
+    try:
+        await appliance.async_config_entry_first_refresh()
+    except ConfigEntryNotReady:
+        # Am Wandschalter aus: mit den letzten Werten einrichten, die Abfrage sieht weiter nach
+        if not appliance.recall():
+            raise
     entry.runtime_data = appliance
     await _async_register_device(hass, entry, appliance, manager)
     manager.tracker.async_rebuild()
     entry.async_on_unload(appliance.async_add_listener(lambda: manager.tracker.async_evaluate(appliance.device_id)))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-
-    async def load_rest() -> None:
-        # Im Hintergrund: Home Assistant soll beim Start nicht darauf warten. Die Entitäten kommen dazu, sobald sie bekannt sind
-        await appliance.updates.async_refresh()
-        await appliance.options.async_refresh()
-
-    entry.async_create_background_task(hass, load_rest(), f"{DOMAIN} options")
+    if appliance.last_update_success:
+        appliance.async_keep()
+        entry.async_create_background_task(hass, appliance.async_load_rest(), f"{DOMAIN} options")
     _drop_old_entry(hass)
     return True
 
@@ -120,6 +122,8 @@ async def _async_register_device(hass: HomeAssistant, entry: ConfigEntry, applia
 async def async_unload_entry(hass: HomeAssistant, entry: VZugConfigEntry) -> bool:
     if CONF_BASE_URL in entry.data and not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
+    if CONF_BASE_URL in entry.data:
+        entry.runtime_data.async_keep()
     await _async_stop_manager(hass, entry)
     return True
 
@@ -133,3 +137,5 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await settings.async_remove(hass)
     await tracker.async_remove(hass)
     await log.async_remove(hass)
+    await memory.async_remove(hass)
+    await routines.async_remove(hass)

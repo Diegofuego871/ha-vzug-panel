@@ -11,6 +11,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from .const import DATA_PANELS_OPEN, SIGNAL_CHANGED
 from .devices import as_dict
 from .log import Log
+from .memory import Memory
 from .notifier import Notifier
 from .routines import Routines
 from .settings import Settings
@@ -24,7 +25,7 @@ _CARD_OPTIONS = ("color", "symbol", "animation", "show_end", "show_usage", "paus
 class Manager:
     def __init__(self, hass: HomeAssistant, version: str) -> None:
         self.hass, self.version = hass, version
-        self.settings = Settings(hass)
+        self.settings, self.memory = Settings(hass), Memory(hass)
         self.tracker = Tracker(hass, self.async_changed)
         self.log = Log(hass, self.tracker)
         self.notifier = Notifier(hass, self.tracker, self.settings)
@@ -36,12 +37,14 @@ class Manager:
 
     async def async_start(self) -> None:
         await self.settings.async_load()
+        await self.memory.async_start()
         # Zuerst zuhören, dann verfolgen: der erste Stand nach einem Neustart kann schon ein Ende sein
         await self.log.async_start()
         self.notifier.async_start()
-        self.routines.async_start()
+        await self.routines.async_start()
         self.visits.async_start()
         await self.tracker.async_start()
+        self.routines.async_resume()
         self.async_changed()
 
     async def async_stop(self) -> None:
@@ -50,6 +53,7 @@ class Manager:
         await self.routines.async_stop()
         await self.tracker.async_stop()
         await self.log.async_stop()
+        await self.memory.async_stop()
 
     @callback
     def async_subscribe(self, send: Callable[[dict[str, Any]], None]) -> Callable[[], None]:
@@ -83,6 +87,7 @@ class Manager:
             "kind": self.notifier.kind(machine),
             "guess": machine.kind,
             "reachable": self.tracker.reachable(key),
+            "contact": self.tracker.contact(key),
             "status": self.tracker.status(key),
             **{name: cycle[name] for name in _CYCLE_KEYS},
             "options": self.settings.device(key),
@@ -91,7 +96,7 @@ class Manager:
     @staticmethod
     def _visible(device: dict[str, Any], options: str) -> dict[str, Any]:
         """Was die Kachel zeigt. Jeder Benutzer kann es lesen: darum eine feste Auswahl, ohne Empfänger und ohne Angaben zum Gerät."""
-        return {**{name: device[name] for name in ("name", "kind", "reachable", "status", *_CYCLE_KEYS)}, options: {name: device["options"][name] for name in _CARD_OPTIONS}}
+        return {**{name: device[name] for name in ("name", "kind", "reachable", "contact", "status", *_CYCLE_KEYS)}, options: {name: device["options"][name] for name in _CARD_OPTIONS}}
 
     @callback
     def card(self, key: str) -> dict[str, Any]:

@@ -25,7 +25,7 @@
   const at = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
   const OPTIONS = { name: "", kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", symbol: "auto", push: false, recipients: [], push_details: ["program", "energy", "water"], remind: false, remind_minutes: 30, remind_times: 3, remind_unless: [], quiet: false,
     quiet_from: "22:00", quiet_to: "07:00", others: false, others_all: true, others_devices: [], live: false, live_recipients: [], live_style: "bar", live_keep: "for", live_minutes: 10, paused: false };
-  const base = { area: "Waschküche", area_id: "waschkueche", sw_version: null, reachable: true, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null };
+  const base = { area: "Waschküche", area_id: "waschkueche", sw_version: null, reachable: true, contact: null, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null };
   const devices = [
     { ...base, id: "d1", name: "Waschmaschine <b>EG</b>", model: "AdoraWash V6000", kind: "wash", guess: "wash", phase: "running", program: "40 °C Buntwäsche", start: at(-75), end: at(41.5), energy: "0.5", water: "46", last_finished: at(-1500), options: { ...OPTIONS } },
     { ...base, id: "d2", name: "Tumbler", model: "AdoraDry V6000", kind: "dry", guess: "dry", phase: "crease", status: "Auflockern", program: "Normal trocken", finished: at(-12), energy: "0.4", options: { ...OPTIONS, color: "#d97706", push: true, recipients: ["notify.mobile_app_ben", "notify.weg"] } },
@@ -42,7 +42,7 @@
     ["sensor.energie", "Energie", "312.4", { device_class: "energy", unit_of_measurement: "kWh" }, "energy"], ["sensor.energie_programm", "Energie letztes Programm", "0.4", { device_class: "energy", unit_of_measurement: "kWh" }, "energy_program"],
     ["sensor.gesamt", "Gesamtverbrauch", "312 kWh", { icon: "mdi:leaf" }], ["button.gesamt", "Gesamtverbrauch: Löschen", "unknown", { icon: "mdi:leaf" }],
     ["select.programm", "Programm wählen", "unknown", { options: ["Baumwolle", "Feines"] }, "program_select"], ["number.aufschub", "Startaufschub", "0", { min: 0, max: 24, step: 1, mode: "box", unit_of_measurement: "h" }, "start_delay"], ["button.senden", "An Gerät senden", "unknown", {}, "send_program"],
-    ["sensor.status", "Status", "crease", {}, "status"], ["binary_sensor.fehler", "Fehler", "off", { codes: [] }, "errors"], ["sensor.home", "V-ZUG-Home", "operate", {}, "zh_mode"], ["sensor.cloud", "Cloud-Verbindung", "connected", {}, "cloud"],
+    ["sensor.status", "Status", "crease", {}, "status"], ["binary_sensor.verbindung", "Verbindung", "on", {}, "connection"], ["binary_sensor.fehler", "Fehler", "off", { codes: [] }, "errors"], ["sensor.home", "V-ZUG-Home", "operate", {}, "zh_mode"], ["sensor.cloud", "Cloud-Verbindung", "connected", {}, "cloud"],
     ["update.software", "Software", "off", { installed_version: "1.2.3", in_progress: false }, "firmware"], ["button.suchen", "Nach Updates suchen", "unknown", {}, "check_update"], ["button.neu", "Jetzt aktualisieren", "unknown", {}, "refresh"],
   ];
   const SHOWN = { on: "Ein", off: "Aus", operate: "Bedienen und anzeigen", display: "Nur anzeigen", connected: "Verbunden" };
@@ -67,7 +67,7 @@
     const full = structuredClone({ devices: none ? [] : server.devices.map((d) => ({ ...d, ha_name: d.name, name: d.options.name || d.name })), routines: server.routines, rev: server.rev, version: "9.8.7", admin: true });
     // Ohne Administratorrechte schickt der Server nur, was die Kachel zeigt
     const pick = (from, keys) => Object.fromEntries(keys.map((key) => [key, from[key]]));
-    const seen = server.admin ? full : { version: full.version, admin: false, devices: full.devices.map((d) => ({ ...pick(d, ["id", "area_id", "area", "name", "kind", "reachable", "status", "phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished"]), options: pick(d.options, ["color", "symbol", "animation", "show_end", "show_usage", "paused"]) })) };
+    const seen = server.admin ? full : { version: full.version, admin: false, devices: full.devices.map((d) => ({ ...pick(d, ["id", "area_id", "area", "name", "kind", "reachable", "contact", "status", "phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished"]), options: pick(d.options, ["color", "symbol", "animation", "show_end", "show_usage", "paused"]) })) };
     for (const send of server.subscribers) send(structuredClone(seen));
   };
   const entity = (domain, names) => names.map((name) => ({ id: `${domain}.${name.toLowerCase().replaceAll(" ", "_")}`, name }));
