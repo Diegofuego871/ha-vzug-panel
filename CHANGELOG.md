@@ -2,6 +2,12 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.12.1] - 2026-12-24
+
+### Changed
+
+- A small surprise in the panel now also moves if "Reduce motion" is switched on in the operating system.
+
 ## [0.12.0] - 2026-12-24
 
 ### Added

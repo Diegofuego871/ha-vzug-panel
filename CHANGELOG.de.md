@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.12.1] - 2026-12-24
+
+### Geändert
+
+- Eine kleine Überraschung im Panel bewegt sich jetzt auch, wenn im Betriebssystem "Bewegung reduzieren" eingeschaltet ist.
+
 ## [0.12.0] - 2026-12-24
 
 ### Hinzugefügt

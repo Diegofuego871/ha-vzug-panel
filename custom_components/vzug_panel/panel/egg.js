@@ -1,5 +1,6 @@
 // Easter Egg (Entscheid des Nutzers, "easteregg-v1", Variante C): dreimal auf den Schriftzug tippen, alle Maschinen schleudern, danach fällt eine Karte mit
 // Name und Version vor Mattglas. Alles hängt an der Zeit seit dem dritten Tippen; nichts davon rührt Daten oder Maschinen an.
+// Es läuft auch bei "Bewegung reduzieren" ganz (Entscheid des Nutzers, 2026-12-24): man löst es bewusst aus, und es endet nach Sekunden
 const V = new URL(import.meta.url).search;
 const [{ h }, { drum }] = await Promise.all(["ui", "drum"].map((name) => import(`./${name}.js${V}`)));
 
@@ -31,8 +32,7 @@ const spinner = (el) => {
 };
 
 export function startEgg({ root, content, name, version, onEnd }) {
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const tiles = calm ? [] : [...content.querySelectorAll(".vz-tile")];
+  const tiles = [...content.querySelectorAll(".vz-tile")];
   const extras = tiles.flatMap((el) => [...el.querySelectorAll(".vz-spin")]).map(spinner);
   // Wäsche, Wasser und Blasen haben eigene Animationen: sie laufen nur schneller
   const own = tiles.flatMap((el) => el.getAnimations({ subtree: true })).filter((a) => !extras.includes(a) && a.effect.target.matches(".vz-cloth, .vz-water, .vz-bubble"));
@@ -64,8 +64,8 @@ export function startEgg({ root, content, name, version, onEnd }) {
     if (closing) return;
     closing = true;
     const { transform, opacity } = getComputedStyle(box);
-    const how = { duration: calm ? 160 : 260, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" };
-    const away = box.animate([{ transform, opacity }, { transform: calm ? transform : "translateY(-60vh) rotate(-5deg)", opacity: 0 }], how);
+    const how = { duration: 260, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" };
+    const away = box.animate([{ transform, opacity }, { transform: "translateY(-60vh) rotate(-5deg)", opacity: 0 }], how);
     scrim.animate([{ opacity: getComputedStyle(scrim).opacity }, { opacity: 0 }], how);
     const clear = behind.map((el) => el.animate([{ filter: getComputedStyle(el).filter }, { filter: "blur(0) saturate(1)" }], how));
     await away.finished.catch(() => {});
@@ -80,7 +80,7 @@ export function startEgg({ root, content, name, version, onEnd }) {
     card = h("span", { class: "vz-aboutdrum" });
     card.innerHTML = drum("wash", false); // feste Grafik ohne Text, wie auf den Kacheln
     box.append(card, h("div", {}, h("div", { class: "vz-aboutname" }, name), h("div", { class: "vz-aboutversion" }, version)));
-    if (!calm) extras.push(...[...card.querySelectorAll(".vz-spin")].map(spinner));
+    extras.push(...[...card.querySelectorAll(".vz-spin")].map(spinner));
     root.append(dialog);
     dialog.showModal();
     dialog.focus();
@@ -102,9 +102,9 @@ export function startEgg({ root, content, name, version, onEnd }) {
       el.style.rotate = `${(x * 0.16).toFixed(3)}deg`;
     });
     if (card && !closing) {
-      frost(calm ? clamp(p * 5) : spring(p, 1, 0.55));
+      frost(spring(p, 1, 0.55));
       box.style.opacity = clamp(p * 5);
-      if (!calm) box.style.transform = `translateY(${((spring(p, 0.62, 0.5) - 1) * 420).toFixed(2)}px) rotate(${((spring(p - 0.05, 0.45, 0.55) - 1) * 7).toFixed(3)}deg)`;
+      box.style.transform = `translateY(${((spring(p, 0.62, 0.5) - 1) * 420).toFixed(2)}px) rotate(${((spring(p - 0.05, 0.45, 0.55) - 1) * 7).toFixed(3)}deg)`;
     }
     if (p < 2.4) frame = requestAnimationFrame(draw);
     else {

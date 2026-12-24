@@ -191,8 +191,14 @@ for (const [where, options] of [["Desktop", {}], ["Handy", { mobile: true, theme
   await p.page.emulateMedia({ reducedMotion: "reduce" });
   const logo = p.frame.locator(".vz-logo");
   await logo.click(); await logo.click(); await logo.click();
-  await p.frame.locator(".vz-about").waitFor({ timeout: 1500 });
-  check("Easter Egg ohne Bewegung: Karte sofort, nichts dreht oder rüttelt", await p.frame.locator(".vz-tile").evaluateAll((all) => all.every((el) => !el.style.translate && !el.querySelector(".vz-spin").getAnimations().some((a) => a.effect.composite === "add"))));
+  await p.page.waitForTimeout(2200);
+  const moves = await p.frame.locator(".vz-tile").evaluateAll((all) => all.map((el) => !!el.style.translate && el.style.translate !== "0px 0px" && el.querySelector(".vz-spin").getAnimations().some((a) => a.effect.composite === "add")).join());
+  check("Easter Egg auch bei reduzierter Bewegung: alle schleudern und rütteln", moves === "true,true,true" && !(await p.frame.locator(".vz-egg").count()), moves);
+  await p.frame.locator(".vz-egg").waitFor({ timeout: 2500 });
+  await p.page.waitForTimeout(150);
+  check("Easter Egg auch bei reduzierter Bewegung: Karte fällt", (await p.frame.locator(".vz-about").evaluate((el) => el.style.transform)).includes("translateY"));
+  await p.page.keyboard.press("Escape");
+  await p.frame.locator(".vz-egg").waitFor({ state: "detached" });
   await p.page.close();
 }
 
