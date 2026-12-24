@@ -169,7 +169,11 @@ export function openStats(ctx, { title, look, entries, since, filtered, metric, 
       const at = Math.round(y(i * step)) + 0.5;
       grid.append(svg("line", { x1: left, x2: width - right, y1: at, y2: at, class: i ? "" : "vz-floor" }), label(width, at + 4, "end", metric === "duration" ? clock(i * step) : number(i * step, step < 1 ? 1 : 0)));
     }
-    bins.forEach((bin, i) => bin.tick && grid.append(label(Math.max(left + 12, bin.tick.length * 3.3, left + slot * (i + 0.5)), height - 6, "middle", bin.tick)));
+    // Was am linken Rand nicht sicher Platz hat, beginnt dort: wie breit die Schrift ist, weiss nur das Gerät
+    bins.forEach((bin, i) => {
+      const x = Math.max(left + 12, left + slot * (i + 0.5));
+      if (bin.tick) grid.append(x < bin.tick.length * 6 ? label(0, height - 6, "start", bin.tick) : label(x, height - 6, "middle", bin.tick));
+    });
     const thick = Math.min(24, Math.max(3, slot * 0.72));
     const bars = svg("g", { class: "vz-bars" }, ...bins.map(() => svg("path")));
     const paint = (now) => now.forEach((tall, i) => {

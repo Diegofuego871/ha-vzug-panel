@@ -78,6 +78,7 @@ for (const mobile of devices) {
 
   // Je nach Uhrzeit steht "18 Uhr" ganz am Rand
   const now = Date.now();
+  await dlg.locator(".vz-plot").evaluate((el) => { el.style.letterSpacing = "1.5px"; }); // breite Schrift, wie auf manchem Telefon
   await pick("runs");
   for (const time of ["05:30", "11:30", "17:30", "23:30"]) {
     await p.page.clock.setFixedTime(`${new Date(now).toISOString().slice(0, 10)}T${time}:00Z`);
@@ -87,6 +88,7 @@ for (const mobile of devices) {
     check(`${where}: Beschriftung um ${time} UTC ganz sichtbar`, !clash, clash);
   }
   await p.page.clock.setFixedTime(now);
+  await dlg.locator(".vz-plot").evaluate((el) => { el.style.letterSpacing = ""; });
   await pick(30);
   await pick("energy");
   check(`${where}: Vergleich mit dem Zeitraum davor`, /^\d+\u0020% weniger$/.test(await dlg.locator(".vz-delta strong").textContent()) && (await dlg.locator(".vz-delta span").textContent()) === "als davor", await dlg.locator(".vz-hero").textContent());
