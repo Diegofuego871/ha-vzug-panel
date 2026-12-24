@@ -64,10 +64,10 @@ async def test_view_itself_rejects_other_paths(hass: HomeAssistant) -> None:
 
 
 def test_preload_list_is_complete() -> None:
-    """Jedes Modul ausser den zwei Dateien des Einstiegs und der Dashboard-Karte steht in MODULES."""
+    """Jedes Modul ausser den zwei Dateien des Einstiegs und den zwei der Dashboard-Karte steht in MODULES."""
     listed = re.search(r"MODULES = \[(.*?)\]", (PANEL / "frame.js").read_text(encoding="utf-8"), re.S)
     assert listed
-    assert set(re.findall(r'"([\w-]+)"', listed[1])) == {f.stem for f in PANEL.glob("*.js")} - {"entry", "frame", "card"}
+    assert set(re.findall(r'"([\w-]+)"', listed[1])) == {f.stem for f in PANEL.glob("*.js")} - {"entry", "frame", "card", "window"}
 
 
 def test_every_theme_variable_is_used() -> None:

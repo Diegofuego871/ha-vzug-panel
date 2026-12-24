@@ -67,7 +67,8 @@ Regeln:
 - **Routinen:** sie führen beliebige Aktionen aus. Darum speichern und testen nur Administratoren.
 - **Sperrbildschirm:** Push und Live-Aktivität zeigen dort Gerät und Programm. Live-Aktivität ist ab Werk aus.
 - **Diagnose:** falls es sie gibt, mit Positivliste statt Schwärzen.
-- **Dashboard-Karte (Entscheid 2026-12-23):** Jede Maschine gibt es auch als Karte im Dashboard. Die Karte (`panel/card.js`, für alle geladen über `add_extra_js_url`) ruft keinen Befehl des Panels: sie liest den Sensor `card` und drückt den Knopf `unloaded`. `Manager.card()` gibt wie `Manager.view()` eine feste Auswahl dessen weiter, was die Kachel zeigt; Empfänger, Modell, Raum und Adresse gehören nicht dazu.
+- **Dashboard-Karte (Entscheid 2026-12-23):** Jede Maschine gibt es auch als Karte im Dashboard. Die Karte (`panel/card.js`, für alle geladen über `add_extra_js_url`) ruft selbst keinen Befehl des Panels: sie liest den Sensor `card` und drückt den Knopf `unloaded`. `Manager.card()` gibt wie `Manager.view()` eine feste Auswahl dessen weiter, was die Kachel zeigt; Empfänger, Modell, Raum und Adresse gehören nicht dazu.
+- **Tipp auf die Karte (Wunsch des Nutzers 2026-12-24):** Er öffnet das Protokoll, auf der Kachel im Panel wie auf der Dashboard-Karte. Dort lädt erst der Tipp `panel/window.js`; es ruft `subscribe` und `log`, die jeder Benutzer lesen darf. Das Zahnrad zu den Einstellungen erscheint nur Administratoren, jeden Befehl dahinter prüft der Server. Einen Knopf zum Fenster "Gerät" gibt es im Protokoll bewusst nicht.
 
 ## Laufverfolgung
 

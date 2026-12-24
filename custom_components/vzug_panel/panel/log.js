@@ -1,6 +1,6 @@
 // Protokoll einer Maschine: Summen des Filters, darunter die Läufe als Tabelle (Entscheid "Protokoll A"). Unbekanntes bleibt "–".
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, openDialog, toast }, { lookOf, timeText }, { openStats, within }] = await Promise.all(["ui", "tiles", "stats"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, iconButton, openDialog, toast }, { lookOf, timeText }, { openStats, within }] = await Promise.all(["ui", "tiles", "stats"].map((name) => import(`./${name}.js${V}`)));
 
 const MINUTE = 60000;
 const PAGE = 100;
@@ -13,7 +13,7 @@ const minutes = (from, to) => (from && to ? Math.max(0, Math.round((Date.parse(t
 const amount = (value) => (value ? Number(value.replace("<", "")) : null);
 const clock = (count) => (count === null ? "–" : `${Math.floor(count / 60)}:${String(count % 60).padStart(2, "0")}`);
 
-export async function openLog(ctx, deviceId) {
+export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
   const { t, root } = ctx;
   const device = () => ctx.data().devices.find((d) => d.id === deviceId);
   const load = async () => (await ctx.call("log", { device_id: deviceId })).entries.map((e) => ({
@@ -121,6 +121,7 @@ export async function openLog(ctx, deviceId) {
   const mark = () => { const d = device(); return d && `${d.phase}|${d.finished}|${d.energy}`; };
   let last = mark();
   const stop = ctx.onData(async () => {
+    paintHead();
     if (mark() === last) return;
     last = mark();
     try {
@@ -132,12 +133,22 @@ export async function openLog(ctx, deviceId) {
     draw();
     stats?.draw();
   });
+  // Zu den Einstellungen dieser Maschine im Panel; sie öffnen sich über dem Protokoll
+  const gear = iconButton("cog", t("settingsOf", { name: device()?.name || "" }), () => ctx.busy(gear, async () => (await import(`./settings-dialog.js${V}`)).openSettings(ctx, deviceId)), { extra: "vz-gear", title: t("settings") });
+  const paintHead = () => {
+    const now = device();
+    gear.hidden = !now || !ctx.data().admin;
+    if (!now) return;
+    dialog.heading.textContent = now.name;
+    dialog.paintLook(lookOf(now, t("log")));
+  };
   drawPrograms();
   draw();
   const dialog = openDialog(root, t, {
-    title: device()?.name || "", label: t("logOf", { name: device()?.name || "" }), look: lookOf(device(), t("log")), onClose: stop,
+    title: device()?.name || "", label: t("logOf", { name: device()?.name || "" }), look: lookOf(device(), t("log")), tools: gear, onClose: () => { stop(); onClose(); },
     body: h("div", {}, sums, bar, table, none, more, h("p", { class: "vz-sub vz-lead" }, t("logKept"))),
     footer: [button(t("close"), { iconName: "close", onclick: () => dialog.ask() })],
   });
+  paintHead();
   return dialog;
 }

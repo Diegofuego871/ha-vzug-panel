@@ -40,7 +40,7 @@ for (const mobile of devices) {
     check(`${where}: Karte ${n + 1} zeigt dasselbe wie das Panel`, here.text === there.text, `${here.text} ≠ ${there.text}`);
     check(`${where}: Karte ${n + 1} sieht aus wie im Panel`, here.look === there.look, `${here.look} ≠ ${there.look}`);
   }
-  check(`${where}: ohne Knöpfe des Panels`, (await page.locator(".vz-ib").count()) === 0);
+  check(`${where}: ohne Knöpfe des Panels, und ohne Tipp kein Befehl`, (await page.locator(".vz-ib").count()) === 0 && (await page.evaluate(() => window.__server.ws.length)) === 0);
   check(`${where}: Hinweis der Maschine`, (await card(2).locator(".vz-notice").textContent()) === "Bitte Glanzmittel nachfüllen");
   const wide = await page.evaluate(() => [...document.querySelectorAll("vzug-panel-card")].map((el) => el.shadowRoot.querySelector(".vz-tile")).filter((el) => el.scrollWidth > el.clientWidth || el.getBoundingClientRect().right > innerWidth).length);
   check(`${where}: nichts ragt hinaus`, wide === 0);
@@ -55,6 +55,42 @@ for (const mobile of devices) {
   await ack.click();
   await page.waitForTimeout(100);
   check(`${where}: nach einer Ablehnung wieder bedienbar`, await ack.isEnabled());
+
+  check(`${where}: "Ausgeräumt" öffnet kein Fenster`, (await page.locator(".vz-dlg").count()) === 0);
+
+  // Ein Tipp irgendwo auf die Karte öffnet das Protokoll über dem Dashboard
+  const dlg = page.locator(".vz-dlg");
+  const spots = { Trommel: ".vz-ring", Name: "h3", Zeit: ".vz-big", Rand: null };
+  for (const [name, spot] of Object.entries(spots)) {
+    const box = await (spot ? card(0).locator(spot) : card(0).locator(".vz-tile")).boundingBox();
+    const [x, y] = spot ? [box.x + box.width / 2, box.y + box.height / 2] : [box.x + 6, box.y + box.height - 24];
+    await (mobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    await dlg.waitFor();
+    check(`${where}: Tipp auf ${name} öffnet das Protokoll`, (await dlg.locator(".vz-log tbody tr").count()) === 3 && (await dlg.locator(".vz-where").textContent()) === "Protokoll · Waschküche");
+    if (name === "Trommel") {
+      check(`${where}: ohne Administratorrechte kein Zahnrad`, (await dlg.locator(".vz-dh button:visible").count()) === 1);
+      const size = await dlg.evaluate(async (el) => { await Promise.all(el.getAnimations().map((a) => a.finished)); const r = el.getBoundingClientRect(); return [r.width, r.height, innerWidth, innerHeight].join(); });
+      check(`${where}: Fenster so gross wie im Panel`, size === (mobile ? "390,844,390,844" : "1080,660,1200,700"), size);
+      await dlg.locator(".vz-sums button").first().click();
+      check(`${where}: auch die Statistik`, (await dlg.count()) === 2);
+      await page.keyboard.press("Escape");
+    }
+    await dlg.locator(".vz-dh button:visible").last().click();
+    await dlg.waitFor({ state: "detached" });
+  }
+  check(`${where}: danach bleibt nichts zurück`, (await page.evaluate(() => [window.__server.subscribers.size, document.body.children.length, [...new Set(window.__server.ws)].join()].join("|"))) === "0|3|vzug_panel/subscribe,vzug_panel/log", await page.evaluate(() => [window.__server.subscribers.size, document.body.children.length, [...new Set(window.__server.ws)].join()].join("|")));
+  const opener = card(0).locator(".vz-open");
+  check(`${where}: Fläche ist ein benannter Knopf`, (await opener.evaluate((el) => `${el.tagName}|${el.getAttribute("aria-label")}`)).startsWith("BUTTON|") && (await opener.getAttribute("aria-label")).includes("Waschmaschine <b>EG</b>"));
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  await dlg.waitFor();
+  await page.evaluate(() => window.dispatchEvent(new Event("popstate")));
+  check(`${where}: Tastatur öffnet, "Zurück" schliesst`, (await dlg.count()) === 0 && (await page.evaluate(() => window.__server.subscribers.size)) === 0);
+  await page.evaluate(() => { window.__server.fail.subscribe = "not_loaded"; });
+  await opener.press("Enter");
+  await page.locator(".vz-toast").getByText("läuft gerade nicht").waitFor();
+  check(`${where}: Fehler als Hinweis, danach wieder bedienbar`, (await dlg.count()) === 0 && (await opener.isEnabled()));
+  await page.evaluate(() => { delete window.__server.fail.subscribe; });
 
   // Einstellungen aus dem Panel wirken sofort, ohne dass die Trommel neu entsteht
   await card(0).locator(".vz-drum svg").evaluate((el) => { el.dataset.same = "1"; });
@@ -102,6 +138,28 @@ for (const mobile of devices) {
   check(`${where}: ohne Daten ein Satz statt eines Fehlers`, (await card(1).locator(".vz-none").isVisible()) && (await card(1).locator(".vz-tile").count()) === 0);
   check(`${where}: keine Fehler in der Konsole`, !errors.length, errors.join(" | "));
   await page.close();
+
+  // Administrator: vom Protokoll zu den Einstellungen und zurück
+  const boss = await start("&admin=1");
+  await boss.page.evaluate(() => window.__add({ type: "custom:vzug-panel-card", device_id: D[0] }));
+  await boss.page.locator("vzug-panel-card .vz-ring").waitFor();
+  const at = await boss.page.locator("vzug-panel-card .vz-ring").boundingBox();
+  await (mobile ? boss.page.touchscreen.tap(at.x + 60, at.y + 60) : boss.page.mouse.click(at.x + 60, at.y + 60));
+  const windows = boss.page.locator(".vz-dlg");
+  await windows.waitFor();
+  await boss.page.waitForTimeout(350);
+  await boss.page.screenshot({ path: `${outDir}card-log-${mobile ? "mobile" : "desktop"}.png` });
+  await windows.locator(".vz-gear").click();
+  await windows.nth(1).waitFor();
+  check(`${where}: Zahnrad öffnet die Einstellungen`, (await windows.nth(1).locator(".vz-where").textContent()) === "Einstellungen · Waschküche");
+  await boss.page.waitForTimeout(350);
+  await boss.page.screenshot({ path: `${outDir}card-settings-${mobile ? "mobile" : "desktop"}.png` });
+  await windows.nth(1).locator('[data-key="show_end"]').click();
+  await windows.nth(1).getByText("Speichern", { exact: true }).click();
+  await windows.nth(1).waitFor({ state: "detached" });
+  check(`${where}: gespeichert, das Protokoll ist noch da`, (await windows.count()) === 1 && (await boss.page.evaluate(() => window.__server.options[D[0]].show_end)) === false);
+  check(`${where}: ohne Fehler`, !boss.errors.length, boss.errors.join(" | "));
+  await boss.page.close();
 
   // Das Modul lädt vor der Oberfläche
   const late = await start("&late=1");

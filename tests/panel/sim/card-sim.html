@@ -14,7 +14,7 @@
 <body>
 <home-assistant></home-assistant><div id="board"></div>
 <script type="module">
-  // Nachbau der Oberfläche von Home Assistant mit einem Benutzer ohne Administratorrechte. ?lang=de|en, ?theme=dark, ?late=1 (hass kommt erst später)
+  // Nachbau der Oberfläche von Home Assistant mit einem Benutzer ohne Administratorrechte. ?admin=1, ?lang=de|en, ?theme=dark, ?late=1 (hass kommt erst später)
   const params = new URLSearchParams(location.search);
   const dark = params.get("theme") === "dark";
   document.documentElement.classList.toggle("dark", dark);
@@ -39,10 +39,33 @@
   window.D = D;
   const devices = Object.fromEntries(D.map((id, i) => [id, { id, name: `Gerät ${i}`, name_by_user: null }]));
   const locales = {};
+  // Was das Fenster hinter der Karte braucht: Abonnement, Protokoll, Einstellungen
+  const OPTIONS = { name: "", kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", symbol: "auto", push: false, recipients: [], push_details: ["program", "energy", "water"], remind: false, remind_minutes: 30, remind_times: 3, remind_unless: [], quiet: false,
+    quiet_from: "22:00", quiet_to: "07:00", others: false, others_all: true, others_devices: [], live: false, live_recipients: [], live_style: "bar", live_keep: "for", live_minutes: 10, paused: false };
+  Object.assign(server, { admin: params.has("admin"), ws: [], subscribers: new Set(), fail: {}, options: Object.fromEntries(D.map((id) => [id, { ...OPTIONS, color: machines[id].display.color }])) });
+  const run = (days, program, minutes, energy, water) => ({ id: String(days), start: minutes ? at(-days * 1440 - minutes) : null, finished: at(-days * 1440), emptied: null, program, energy, water, result: "done" });
+  const LOG = { [D[0]]: [run(1, "40 °C Buntwäsche", 84, "0.6", "89"), run(2, "40 °C Buntwäsche", null, "0.7", "83"), run(5, "Sprint 20", 22, "0.2", "34")] };
+  window.__publish = () => {
+    const list = D.map((id) => { const { display: shown, ...rest } = machines[id]; const o = server.options[id]; return { ...rest, id, area: "Waschküche", area_id: "w", name: o.name || rest.name, options: server.admin ? o : { ...shown, color: o.color }, ...(server.admin ? { guess: rest.kind, ha_name: rest.name, model: "Beispiel" } : {}) }; });
+    for (const send of server.subscribers) send(structuredClone({ devices: list, version: "9.8.7", admin: server.admin, ...(server.admin ? { routines: [], rev: 1 } : {}) }));
+  };
+  const answers = { log: (m) => ({ entries: LOG[m.device_id] || [] }), choices: () => ({ notify: [], players: [], visits: [], persons: [], contacts: [], actions: {} }), save_device: (m) => { server.options[m.device_id] = m.options; window.__publish(); } };
+  const connection = { async subscribeMessage(send, msg) {
+    server.ws.push(msg.type);
+    if (server.fail.subscribe) throw { code: server.fail.subscribe };
+    server.subscribers.add(send);
+    window.__publish();
+    return () => server.subscribers.delete(send);
+  } };
   const make = () => ({
     states: server.states, entities: server.entities, devices, language: server.language, locale: (locales[server.language] ||= { language: server.language, time_format: "language", time_zone: "local" }),
-    user: { is_admin: false }, themes: { darkMode: dark }, config: { time_zone: "Europe/Zurich" },
-    callWS: () => { throw new Error("Die Karte darf keinen Befehl des Panels rufen"); },
+    connection, user: { is_admin: server.admin }, themes: { darkMode: dark }, config: { time_zone: "Europe/Zurich" },
+    async callWS(msg) {
+      const name = msg.type.replace("vzug_panel/", "");
+      server.ws.push(msg.type);
+      if (!server.admin && name !== "log") throw { code: "unauthorized", message: "Unauthorized" };
+      return answers[name](msg);
+    },
     callService: async (...call) => { server.calls.push(call); if (server.refuse) throw { code: "unauthorized", message: "Unauthorized" }; },
   });
   const app = document.querySelector("home-assistant");

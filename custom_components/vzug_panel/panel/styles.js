@@ -60,6 +60,13 @@ b { font-weight: 600; }
 /* Kacheln */
 .vz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 18px; }
 .vz-tile { --c: #0d9488; --ct: color-mix(in srgb, var(--c) 72%, var(--vz-text)); min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 14px; border: 1px solid var(--vz-line); border-radius: 22px; background: var(--vz-card); overflow-wrap: anywhere; }
+.vz-tile { position: relative; }
+.vz-open { position: absolute; inset: 0; padding: 0; border: 0; border-radius: 21px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .12s; }
+.vz-open:active { background: color-mix(in srgb, var(--vz-text) 6%, transparent); }
+.vz-open:disabled { opacity: 1; }
+.vz-ordering .vz-open { display: none; }
+.vz-tile > .vz-btn { position: relative; }
+.vz-tile > .vz-ringrow { pointer-events: none; }
 .vz-tl { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .vz-tile h3 { font-size: 17px; font-weight: 600; }
 .vz-ringrow { display: flex; align-items: center; gap: 16px; }
@@ -173,6 +180,8 @@ b { font-weight: 600; }
 
 /* Ablauf aller Routinen und Meldungen: jede Zeile nennt ihre Herkunft */
 .vz-dh .vz-eyes { margin-right: 6px; }
+/* Genug Abstand zum X (Wunsch des Nutzers) */
+.vz-dh .vz-gear { margin-right: 18px; }
 .vz-dh .vz-eyes svg { width: 24px; height: 24px; }
 .vz-asks { display: grid; gap: 8px; margin-bottom: 18px; }
 .vz-asks .vz-ask { margin: 0; }

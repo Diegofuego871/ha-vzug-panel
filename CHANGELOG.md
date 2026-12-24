@@ -2,7 +2,12 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
-## [0.13.1] - 2026-12-24
+## [0.14.0] - 2026-12-24
+
+### Added
+
+- Tapping anywhere on a dashboard card or a tile opens the log with the statistics. On a dashboard it opens right there, for every user.
+- The window of the log has a gear at the top that leads to the settings of the appliance in the panel, for administrators.
 
 ### Changed
 
@@ -285,7 +290,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
-[0.13.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.13.1
+[0.14.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.14.0
 [0.13.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.13.0
 [0.12.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.3
 [0.12.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.12.2

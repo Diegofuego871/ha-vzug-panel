@@ -1,7 +1,7 @@
 // Panel: Kopf, Kacheln und die Verbindung zum Server. Der Server schickt bei jeder Änderung den ganzen Stand.
 const V = new URL(import.meta.url).search;
-const [{ STRINGS }, { STYLES }, { h, icon, button, iconButton, toast }, { createTile, localContext }, { openSettings }, { openRoutines }, { openDevice }, { openLog }, { sorter }] = await Promise.all(
-  ["strings", "styles", "ui", "tiles", "settings-dialog", "routines", "device-dialog", "log", "order"].map((name) => import(`./${name}.js${V}`)));
+const [{ STYLES }, { h, icon, button, iconButton }, { createTile }, { panelContext }, { openSettings }, { openRoutines }, { openDevice }, { openLog }, { sorter }] = await Promise.all(
+  ["styles", "ui", "tiles", "context", "settings-dialog", "routines", "device-dialog", "log", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const RETRY = 5000;
 // Hinzufügen geschieht im Dialog von Home Assistant: Zugangsdaten kommen so nie ins Panel
@@ -13,8 +13,6 @@ class VZugPanel extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._tiles = new Map();
     this._frames = new Map();
-    this._listeners = new Set();
-    this._watchers = new Set();
     this._headed = null; // Sprache, in der der Kopf beschriftet ist
     this._menu = iconButton("menu", "", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })), { extra: "vz-menu", hidden: true });
     this._routines = iconButton("flow", "", () => openRoutines(this._ctx), { extra: "vz-routines", hidden: true });
@@ -29,36 +27,7 @@ class VZugPanel extends HTMLElement {
     const style = document.createElement("style");
     style.textContent = STYLES;
     this.shadowRoot.append(style, h("header", { class: "vz-head" }, this._menu, this._title, h("span", { class: "vz-headacts" }, this._order, this._add, this._routines, this._ready)), this._content);
-    const local = localContext(() => this._hass);
-    const { t } = local;
-    this._ctx = {
-      ...local,
-      root: this.shadowRoot,
-      hass: () => this._hass,
-      data: () => this._data,
-      call: (type, values = {}) => this._hass.callWS({ type: `vzug_panel/${type}`, ...values }),
-      // Eigene Fehler einer Entität kommen als "home_assistant_error" mit ihrem Schlüssel
-      errorText: (err) => {
-        const key = `err_${err?.translation_domain === "vzug_panel" ? err.translation_key : err?.code}`;
-        return t(key in STRINGS.en ? key : "err_unknown", err?.translation_placeholders || {});
-      },
-      onData: (listener) => { this._listeners.add(listener); return () => this._listeners.delete(listener); },
-      onHass: (listener) => { this._watchers.add(listener); return () => this._watchers.delete(listener); },
-      // Knopf während eines Aufrufs sperren (kein doppeltes Speichern), Fehler anzeigen; true bei Erfolg
-      busy: async (el, action) => {
-        if (el?.disabled) return false;
-        if (el) el.disabled = true;
-        try {
-          await action();
-          return true;
-        } catch (err) {
-          toast(this.shadowRoot, this._ctx.errorText(err), true);
-          return false;
-        } finally {
-          if (el) el.disabled = false;
-        }
-      },
-    };
+    this._ctx = panelContext({ root: this.shadowRoot, hass: () => this._hass, data: () => this._data });
   }
 
   connectedCallback() {
@@ -107,7 +76,7 @@ class VZugPanel extends HTMLElement {
       this._tiles.clear();
       this._draw();
     }
-    for (const listener of this._watchers) listener();
+    this._ctx.hassChanged();
   }
 
   get hass() {
@@ -166,7 +135,7 @@ class VZugPanel extends HTMLElement {
     if (!this._data) return;
     if (!this._data.devices.length) return void this._empty("noDevicesTitle", t(this._data.admin ? "noDevicesText" : "noDevicesReader"), this._data.admin && h("a", { class: "vz-btn vz-primary", href: ADD_URL, target: "_top" }, t("connect")));
     this._patch();
-    for (const listener of this._listeners) listener();
+    this._ctx.changed();
   }
 
   // Rahmen sind die Bereiche von Home Assistant; der Server schickt die Geräte schon in deren Reihenfolge

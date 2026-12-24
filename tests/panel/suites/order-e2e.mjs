@@ -46,6 +46,10 @@ for (const mobile of devices) {
   check(`${where}: nie in einen anderen Bereich`, (await names(1)) === "Gesc" && (await frames.first().locator(".vz-tile").count()) === 3, `${await names()} / ${await names(1)}`);
 
   await p.page.evaluate(() => { window.__server.devices.sort((a, b) => a.id.localeCompare(b.id)); window.__server.devices.splice(2, 0, window.__server.devices.pop()); window.__publish(); });
+  const tap = await at(frames.first().locator(".vz-tile").first().locator(".vz-ring"));
+  await (mobile ? p.page.touchscreen.tap(tap.x, tap.y) : p.page.mouse.click(tap.x, tap.y));
+  await p.page.waitForTimeout(150);
+  check(`${where}: beim Ordnen öffnet ein Tipp nichts`, (await p.frame.locator(".vz-dlg").count()) === 0);
   await grip(0).focus();
   await p.page.keyboard.press("ArrowRight");
   await p.page.keyboard.press("ArrowDown");

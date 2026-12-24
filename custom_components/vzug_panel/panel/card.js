@@ -1,6 +1,6 @@
 // Dashboard-Karte: eine Maschine genau so, wie sie im Panel steht. Home Assistant lädt dieses Modul in seiner eigenen Oberfläche, für jeden Benutzer.
-// Sie liest nur den Sensor "Dashboard-Karte" der Maschine und drückt den Knopf "Ausgeräumt": sie ruft keinen Befehl des
-// Panels. Farbe, Symbol und Anzeige kommen aus den Einstellungen im Panel, die Karte selbst kennt nur die Maschine.
+// Sie liest nur den Sensor "Dashboard-Karte" der Maschine und drückt den Knopf "Ausgeräumt". Befehle des Panels ruft erst das Fenster, das sich beim
+// Antippen öffnet (window.js). Farbe, Symbol und Anzeige kommen aus den Einstellungen im Panel, die Karte selbst kennt nur die Maschine.
 const V = new URL(import.meta.url).search;
 const { translate } = await import(`./strings.js${V}`);
 
@@ -97,7 +97,7 @@ class VZugCard extends HTMLElement {
       return;
     }
     if (!this._tile) {
-      this._tile = this._create(this._ctx, { panel: false, onAcknowledge: (el) => this._unloaded(el) });
+      this._tile = this._create(this._ctx, { panel: false, onAcknowledge: (el) => this._unloaded(el), onLog: (el) => this._open(el) });
       this.shadowRoot.append(this._tile.el);
     }
     this._tile.update({ ...state.attributes, options: state.attributes.display });
@@ -106,6 +106,20 @@ class VZugCard extends HTMLElement {
   _drop() {
     this._tile?.el.remove();
     this._tile = null;
+  }
+
+  async _open(el) {
+    // In der Vorschau des Karteneditors nicht
+    if (this.preview || el.disabled) return;
+    el.disabled = true;
+    try {
+      const { openWindow } = await import(`./window.js${V}`);
+      await openWindow(() => home() || this._hass, this._config.device_id);
+    } catch (err) {
+      // Ohne Verbindung: der nächste Tipp versucht es nochmals
+    } finally {
+      el.disabled = false;
+    }
   }
 
   async _unloaded(el) {

@@ -2,7 +2,7 @@
 
 [English](MANUAL.md) · **Deutsch** · [Zurück zum README](../README.de.md)
 
-Alles, was das README kurz hält. Stand Version 0.13.1.
+Alles, was das README kurz hält. Stand Version 0.14.0.
 
 ## Unterstützte Geräte
 
@@ -87,7 +87,7 @@ Deren Entitäten verschwinden damit. Automationen und Karten, die sie verwenden,
 
 ## Dashboard-Karten
 
-Jedes Gerät hat eine Karte für die Dashboards von Home Assistant. Sie zeigt dasselbe wie seine Kachel im Panel: Restzeit, Programm, Verbrauch, Hinweise und nach dem Ende den Knopf "Ausgeräumt".
+Jedes Gerät hat eine Karte für die Dashboards von Home Assistant. Sie zeigt dasselbe wie seine Kachel im Panel: Restzeit, Programm, Verbrauch, Hinweise und nach dem Ende den Knopf "Ausgeräumt". Ein Tipp irgendwo darauf öffnet das Protokoll mit der Statistik; das Zahnrad darin führt Administratoren zu den Einstellungen des Geräts.
 
 1. Dashboard bearbeiten, "Karte hinzufügen" wählen und nach dem Namen des Geräts oder nach "V-ZUG" suchen.
 2. Die Karte des Geräts wählen. Einzustellen gibt es dort nur das Gerät.
@@ -136,7 +136,7 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 ## Sicherheit
 
 - Das Panel sieht jeder Benutzer. Ohne Administratorrechte zeigt es nur die Kacheln, das Protokoll und die Statistik, rein lesend. Ändern, testen und auslösen dürfen nur Administratoren; das prüft der Server, und Empfänger und Routinen schickt er anderen gar nicht.
-- Die Dashboard-Karte liest nur den Sensor "Dashboard-Karte". Wie jeden Zustand kann ihn jeder angemeldete Benutzer lesen. Er enthält, was die Kachel zeigt, keine Empfänger und keine Adresse.
+- Die Dashboard-Karte selbst liest nur den Sensor "Dashboard-Karte". Wie jeden Zustand kann ihn jeder angemeldete Benutzer lesen. Er enthält, was die Kachel zeigt, keine Empfänger und keine Adresse. Erst das Fenster, das ein Tipp öffnet, ruft Befehle des Panels, mit denselben Rechten wie dort.
 - Für die Entitäten eines Geräts gelten die Rechte von Home Assistant. In der Regel darf sie jeder Benutzer bedienen, auch Kindersicherung, Programmstopp und Software-Aktualisierung.
 - Benutzername und Passwort eines Geräts gibst du im Dialog von Home Assistant ein. Sie stehen nur in dessen Konfiguration, nie im Panel oder im Log.
 - Ohne Anmeldung erreichbar ist nur der Quelltext des Panels, weil Browser Module ohne Token laden. Er enthält keine Daten des Nutzers.

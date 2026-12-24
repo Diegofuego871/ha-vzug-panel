@@ -82,6 +82,7 @@ export function view(ctx, device, options) {
 }
 
 // preview: Vorschau in den Einstellungen. panel: mit den Knöpfen des Panels, auf einer Dashboard-Karte ohne. readonly: nur das Protokoll
+// Ein Tipp irgendwo auf die Kachel öffnet das Protokoll (Wunsch des Nutzers), ausser auf einen Knopf
 export function createTile(ctx, { preview = false, panel = !preview, readonly = false, onSettings, onDevice, onLog, onAcknowledge, onGrab, onKey } = {}) {
   const { t } = ctx;
   const p = Object.fromEntries(["title", "place", "stateText", "bigText", "smallText", "when", "program", "usage", "notice"].map((name) => [name, h("span")]));
@@ -99,7 +100,9 @@ export function createTile(ctx, { preview = false, panel = !preview, readonly = 
   const log = panel && iconButton("history", "", (e) => onLog(e.currentTarget));
   const tune = edit && iconButton("tune", "", () => onDevice());
   const grip = edit && iconButton("drag", "", null, { extra: "vz-move", onpointerdown: (e) => onGrab(e, el), onkeydown: (e) => onKey(e, el) });
-  const el = h("article", { class: "vz-tile" },
+  // Liegt unter den Knöpfen. Im Panel gibt es für Tastatur und Vorlesen schon den Knopf "Protokoll", auf der Karte ist diese Fläche der Knopf
+  const open = !preview && h(panel ? "div" : "button", { class: "vz-open", type: panel ? undefined : "button", onclick: (e) => onLog(e.currentTarget) });
+  const el = h("article", { class: "vz-tile" }, open,
     h("div", { class: `vz-tl${edit ? " vz-knobs" : ""}` }, p.symbol, h("div", { class: "vz-tx" }, p.title, p.place), log, tune, gear, grip),
     h("div", { class: "vz-ringrow" }, p.ring, h("div", { class: "vz-info" }, h("span", { class: "vz-state" }, h("i"), p.stateText), h("div", { class: "vz-big" }, p.bigText, p.smallText), p.when, p.program, p.usage)),
     p.notice, ack);
@@ -135,6 +138,7 @@ export function createTile(ctx, { preview = false, panel = !preview, readonly = 
       p.notice.replaceChildren(...(notice ? [icon("alert", 18), h("span", {}, notice)] : []));
       p.notice.hidden = !notice;
       if (ack) ack.hidden = !v.done;
+      if (open && !panel) open.setAttribute("aria-label", t("logOf", { name: device.name }));
       if (log) {
         log.setAttribute("aria-label", t("logOf", { name: device.name }));
         log.title = t("log");

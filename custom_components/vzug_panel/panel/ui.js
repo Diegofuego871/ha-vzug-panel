@@ -263,7 +263,7 @@ export function openDialog(root, t, { title, label = title, look, tools = [], ba
       if (ok && el.isConnected) api.close();
     },
   };
-  el.append(h("header", { class: "vz-dh" }, symbol, h("div", { class: "vz-headtx" }, heading, where), tools, iconButton("close", t("close"), api.ask)), bar || "", content, h("footer", { class: "vz-df" }, footer));
+  el.append(h("header", { class: "vz-dh" }, symbol, h("div", { class: "vz-headtx" }, heading, where), tools, iconButton("close", t("close"), api.ask, { autofocus: true })), bar || "", content, h("footer", { class: "vz-df" }, footer));
   if (!footer.length) el.lastChild.remove();
   api.paintLook(look);
   el.addEventListener("cancel", (e) => { e.preventDefault(); api.ask(); });

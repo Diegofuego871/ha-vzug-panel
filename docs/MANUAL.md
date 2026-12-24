@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](MANUAL.de.md) · [Back to the README](../README.md)
 
-Everything the README keeps short. As of version 0.13.1.
+Everything the README keeps short. As of version 0.14.0.
 
 ## Supported appliances
 
@@ -87,7 +87,7 @@ Its entities disappear with it. Automations and cards that use them have to be c
 
 ## Dashboard cards
 
-Every appliance has a card for the dashboards of Home Assistant. It shows the same as its tile in the panel: remaining time, programme, consumption, hints and, once finished, the button "Unloaded".
+Every appliance has a card for the dashboards of Home Assistant. It shows the same as its tile in the panel: remaining time, programme, consumption, hints and, once finished, the button "Unloaded". Tapping anywhere on it opens the log and the statistics; the gear there leads administrators to the settings of the appliance.
 
 1. Edit the dashboard, choose "Add card" and search for the name of the appliance or for "V-ZUG".
 2. Choose the card of the appliance. The only setting is the appliance itself.
@@ -136,7 +136,7 @@ The button "Start programme" is disabled by default, because it starts the appli
 ## Security
 
 - Every user sees the panel. Without administrator rights it only shows the tiles, the log and the statistics, read-only. Only administrators may change, test or trigger anything; the server checks this and does not even send recipients and routines to others.
-- The dashboard card only reads the sensor "Dashboard card". Like any state, every signed-in user can read it. It holds what the tile shows, no recipients and no address.
+- The dashboard card itself only reads the sensor "Dashboard card". Like any state, every signed-in user can read it. It holds what the tile shows, no recipients and no address. Only the window that opens on a tap calls commands of the panel, with the same rights as there.
 - The entities of an appliance follow the rights of Home Assistant. By default every user may operate them, also child lock, stopping a programme and software updates.
 - You enter user name and password of an appliance in the dialog of Home Assistant. They are only in its configuration, never in the panel or the log.
 - Only the source code of the panel is reachable without login, because browsers load modules without a token. It contains no user data.

@@ -54,6 +54,28 @@ for (const mobile of devices) {
   await show(1);
   await dlg.waitFor();
   check(`${where}: Tumbler ohne Wasser`, !(await dlg.locator(".vz-c-water").first().isVisible()) && (await sums()) === "1,0,9 kWh,1:35 Std.", await sums());
+  // Ein Tipp irgendwo auf die Kachel öffnet dasselbe; oben das Zahnrad zu den Einstellungen, weit genug vom X, und kein Knopf zum Gerät
+  await dlg.locator(".vz-df button").click();
+  await dlg.waitFor({ state: "detached" });
+  const ring = await p.frame.locator(".vz-tile").first().locator(".vz-ring").boundingBox();
+  await (mobile ? p.page.touchscreen.tap(ring.x + 60, ring.y + 60) : p.page.mouse.click(ring.x + 60, ring.y + 60));
+  await dlg.waitFor();
+  check(`${where}: Tipp auf die Kachel öffnet das Protokoll`, (await dlg.locator(".vz-where").textContent()).startsWith("Protokoll"));
+  const head = await dlg.locator(".vz-dh button:visible").evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return [el.title, Math.round(r.left), Math.round(r.right)]; }));
+  check(`${where}: Zahnrad mit Abstand zum X`, head.map(([title]) => title).join() === "Einstellungen,Schliessen" && head[1][1] - head[0][2] >= 24, JSON.stringify(head));
+  await p.page.waitForTimeout(350);
+  await p.page.screenshot({ path: `${outDir}log-gear-${mobile ? "mobile" : "desktop"}.png` });
+  await dlg.locator(".vz-gear").click();
+  const settings = p.frame.locator(".vz-dlg").nth(1);
+  await settings.waitFor();
+  check(`${where}: Zahnrad öffnet die Einstellungen darüber`, (await settings.locator(".vz-where").textContent()).startsWith("Einstellungen"));
+  await p.page.evaluate(() => { const d = window.__server.devices[0]; d.options = { ...d.options, name: "Anders", color: "#9333ea" }; window.__publish(); });
+  await settings.locator('.vz-dh [title="Schliessen"]').click();
+  await settings.waitFor({ state: "detached" });
+  check(`${where}: Name und Farbe folgen im offenen Protokoll`, (await dlg.evaluate((el) => `${el.querySelector("h2").textContent}|${el.style.getPropertyValue("--c")}`)) === "Anders|#9333ea");
+  await p.page.evaluate(() => { window.__server.admin = false; window.__publish(); });
+  check(`${where}: ohne Administratorrechte kein Zahnrad`, !(await dlg.locator(".vz-gear").isVisible()));
+  await p.page.evaluate(() => { const s = window.__server; s.admin = true; s.devices[0].options = { ...s.devices[0].options, name: "" }; window.__publish(); });
   await dlg.locator(".vz-df button").click();
   await dlg.waitFor({ state: "detached" });
   await show(2);
