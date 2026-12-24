@@ -10,6 +10,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from pytest_homeassistant.common import async_capture_events
 
 from .common import Appliance, advance
 
@@ -287,6 +288,28 @@ async def test_update(hass: HomeAssistant, dryer: Appliance) -> None:
     await dryer.appliance.updates.async_refresh()
     await hass.async_block_till_done()
     assert value(hass, "update.tumbler_software") == "off" and dr.async_get(hass).async_get(dryer.id).sw_version == "1.3.0"
+
+
+@pytest.mark.parametrize(("answer", "version", "changes"), [({"SW": "2.0.0"}, "2.0.0", 1), ({}, "1.2.3", 0)])
+async def test_new_software_after_an_outage(hass: HomeAssistant, dryer: Appliance, answer: dict[str, str], version: str, changes: int) -> None:
+    """Das Wiederverbinden liest die Fassung schon; die Geräteliste muss sie trotzdem bekommen, genau einmal."""
+    events = async_capture_events(hass, dr.EVENT_DEVICE_REGISTRY_UPDATED)
+    dryer.reachable = False
+    await dryer.poll(3)
+    dryer.reachable, dryer.answers["ai getFWVersion"] = True, httpx2.Response(200, json=answer)
+    await dryer.poll()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await dryer.appliance.updates.async_refresh()
+    await hass.async_block_till_done()
+    assert dr.async_get(hass).async_get(dryer.id).sw_version == version and len(events) == changes
+
+
+async def test_new_software_without_a_device(hass: HomeAssistant, dryer: Appliance) -> None:
+    dr.async_get(hass).async_remove_device(dryer.id)
+    await hass.async_block_till_done()
+    dryer.answers["ai getFWVersion"] = httpx2.Response(200, json={"SW": "2.0.0"})
+    await dryer.appliance.updates.async_refresh()
+    assert dryer.appliance.updates.last_update_success and dryer.appliance.updates.data.installed == "2.0.0"
 
 
 @pytest.mark.parametrize(("download", "percentage"), [('"50%"', None), ("[1]", None), ("1e999", None), ('"55"', 27), ("55.5", 27), ("null", 0)])

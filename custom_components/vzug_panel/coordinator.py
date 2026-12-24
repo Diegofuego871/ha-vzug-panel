@@ -359,7 +359,9 @@ class Updates(DataUpdateCoordinator[Firmware]):
             self.update_interval = UPDATE_SETTLE
         else:
             self.update_interval = UPDATE_IDLE
-        if installed != appliance.version and appliance.device_id:
-            appliance.version = installed
-            dr.async_get(self.hass).async_update_device(appliance.device_id, sw_version=installed)
+        appliance.version = installed
+        # Mit der Geräteliste vergleichen: `_identify` kennt die neue Fassung schon
+        registry = dr.async_get(self.hass)
+        if installed and (device := registry.async_get(appliance.device_id)) and device.sw_version != installed:
+            registry.async_update_device(device.id, sw_version=installed)
         return data
