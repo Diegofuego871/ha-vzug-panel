@@ -68,3 +68,11 @@ def test_preload_list_is_complete() -> None:
     listed = re.search(r"MODULES = \[(.*?)\]", (PANEL / "frame.js").read_text(encoding="utf-8"), re.S)
     assert listed
     assert set(re.findall(r'"([\w-]+)"', listed[1])) == {f.stem for f in PANEL.glob("*.js")} - {"entry", "frame", "card"}
+
+
+def test_every_theme_variable_is_used() -> None:
+    """Was frame.js von Home Assistant ins Dokument des Panels überträgt, kommt dort auch vor."""
+    listed = re.search(r"THEME_VARS = \[(.*?)\]", (PANEL / "frame.js").read_text(encoding="utf-8"), re.S)
+    assert listed
+    used = {name for file in PANEL.glob("*.js") for name in re.findall(r"var\((--[\w-]+)", file.read_text(encoding="utf-8"))}
+    assert not set(re.findall(r'"(--[\w-]+)"', listed[1])) - used

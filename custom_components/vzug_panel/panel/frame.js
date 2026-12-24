@@ -4,19 +4,11 @@
 // das Panel auch im dunklen Design hell.
 export const THEME_VARS = [
   "--primary-background-color",
-  "--secondary-background-color",
   "--card-background-color",
   "--primary-text-color",
   "--secondary-text-color",
-  "--disabled-text-color",
   "--divider-color",
-  "--error-color",
-  "--warning-color",
-  "--primary-color",
-  "--accent-color",
-  "--success-color",
   "--ha-font-family-body",
-  "--paper-font-body1_-_font-family",
 ];
 
 // Alle Module gleichzeitig anfordern: sie importieren einander der Reihe nach, sonst holte der Browser eine Datei nach der anderen.

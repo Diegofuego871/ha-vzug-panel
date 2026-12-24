@@ -141,13 +141,11 @@ export const phoneItems = (services) => services.map((id) => {
 export const field = (label, control) => h("label", { class: "vz-field" }, h("span", { class: "vz-ch" }, label), control);
 export const section = (title, ...content) => h("div", { class: "vz-section" }, h("div", { class: "vz-ch" }, title), ...content);
 
-// Türkontakte und Bewegungsmelder, nach denen eine Erinnerung entfällt
 // Melder und Türen, wie sie der Server für "jemand war da" liefert
 export const visitChoice = (t, items) => ({ items: items.map((i) => ({ ...i, iconName: i.kind, group: i.kind })), groups: ["motion", "door"].map((id) => ({ id, label: t(`filter_${id}`), iconName: id })) });
 export const visitPicker = (t, items, value, onChange) => section(t("unless"), h("p", { class: "vz-sub vz-why" }, t("unlessText")),
   picker(t, { label: t("unless"), multi: true, ...visitChoice(t, items), value, onChange }));
 
-// Reiter mit gleitender Marke
 // Reiterleiste mit gleitender Kapsel, gleiche Werte und Gesten wie in Alarmageddon (seg.js): sie steht sofort beim Öffnen, gleitet mit leichtem
 // Nachschwingen, und mit Finger oder Stift lässt sich der gewählte Reiter greifen und ziehen. Die Maus klickt nur.
 const DRAG_MIN = 8;

@@ -1,6 +1,6 @@
 // Einstellungen einer Maschine: vier Reiter, die Vorschau nur unter "Anzeige" und dort zuunterst (Wunsch des Nutzers).
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf, timeText }, { routineList }, { openFlowAll }, { silenced }, { samples }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "flow", "content", "order"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf }, { routineList }, { openFlowAll }, { silenced }, { samples }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "flow", "content", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 // Dieselben wie SYMBOLS in settings.py (Test)
@@ -34,7 +34,7 @@ export async function openSettings(ctx, deviceId) {
     const live = device();
     if (!live || live.phase !== "idle") return live && { ...live, name: shownName() };
     const at = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
-    return { ...live, name: shownName(), tracked: true, reachable: true, phase: "running", program: t("demoProgram"), start: at(-75), end: at(42), energy: live.energy || "0.5", water: live.water || "46", status: null };
+    return { ...live, name: shownName(), reachable: true, phase: "running", program: t("demoProgram"), start: at(-75), end: at(42), energy: live.energy || "0.5", water: live.water || "46", status: null };
   };
   const paint = () => {
     const shown = demo();

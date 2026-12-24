@@ -12,7 +12,7 @@ export const STYLES = `
   --vz-px: max(20px, calc((100vw - 1680px) / 2));
   --vz-soft: color-mix(in srgb, var(--vz-text) 7%, var(--vz-card));
   display: flex; flex-direction: column; box-sizing: border-box; color: var(--vz-text); font-size: 14px; line-height: 1.4;
-  font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, Roboto, system-ui, sans-serif)); -webkit-font-smoothing: antialiased;
+  font-family: var(--ha-font-family-body, Roboto, system-ui, sans-serif); -webkit-font-smoothing: antialiased;
   /* handle_safe_area: Home Assistant schreibt die Abstände in dieses Dokument, das Panel hält sie selbst frei */
   padding: var(--safe-area-inset-top, 0px) var(--safe-area-inset-right, 0px) 0 var(--safe-area-inset-left, 0px);
 }
@@ -310,7 +310,7 @@ section + .vz-frame { margin-top: 18px; }
 .vz-left { margin-right: auto; }
 .vz-prev { max-width: 360px; }
 .vz-pane .vz-flow { max-width: none; margin: 0; }
-/* Reiter kleben oben; der Innenabstand des Dialogs läge sonst offen darüber */
+/* Reiter stehen fest zwischen Kopf und Inhalt, nur der Inhalt rollt */
 .vz-tabs { flex: none; padding: 6px 22px 8px; }
 .vz-seg { position: relative; max-width: 540px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 14px; background: var(--vz-soft); isolation: isolate; user-select: none; -webkit-user-select: none; }
 .vz-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 6px; border: 0; border-radius: 11px; background: none; color: color-mix(in srgb, var(--vz-text) 72%, transparent); font-size: 13.5px; transition: color .22s ease; }
