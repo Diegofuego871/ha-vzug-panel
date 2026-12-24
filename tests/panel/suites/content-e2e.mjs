@@ -5,6 +5,8 @@ const BEN = "notify.mobile_app_ben";
 const push = (content = []) => ({ type: "push", targets: [BEN], content, hours: null });
 // Baustein ziehen, mit Maus oder Finger; at: Stelle im Fenster, ohne drop bleibt er in der Luft
 const drag = async (p, mobile, from, at, drop = true) => {
+  // Ein eben abgelegter Baustein fliegt noch an seinen Platz
+  await from.evaluate((el) => Promise.all(el.parentNode.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
   const a = await from.boundingBox();
   const [x, y] = [a.x + a.width / 2, a.y + a.height / 2];
   const cdp = mobile && (await p.page.context().newCDPSession(p.page));
@@ -63,6 +65,8 @@ for (const mobile of devices) {
   check(`${where}: der gezogene Baustein verdeckt den Strich nicht`, ghost.y + ghost.height <= stroke.y + 6, JSON.stringify([stroke, ghost]));
   await p.page.screenshot({ path: `${outDir}content-ziehen-${mobile ? "mobile" : "desktop"}.png` });
   await p.page.keyboard.press("Escape");
+  // Losgelassen wird erst später: auch dieser Klick darf nichts öffnen
+  await p.page.waitForTimeout(300);
   await release();
   check(`${where}: Escape bricht nur das Ziehen ab`, (await popup.isVisible()) && !(await p.frame.locator(".vz-ghost").count()) && !(await popup.locator(".vz-caret").isVisible()) && (await text(popup)).startsWith("Die Wäsche ist fertig. 89 l, Bunt"), await text(popup));
   check(`${where}: nach dem Ziehen öffnet sich keine Option`, !(await popup.locator(".vz-opt").count()));

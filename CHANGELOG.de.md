@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.12.3] - 2026-12-24
+
+### Geändert
+
+- README: neu und kürzer, mit neuen Bildern. Die Einzelheiten stehen jetzt im [Handbuch](docs/MANUAL.de.md).
+
+### Behoben
+
+- Inhalt einer Meldung: Wurde das Ziehen eines Bausteins mit Escape abgebrochen und die Maus erst danach losgelassen, gingen die Optionen des Bausteins auf.
+
 ## [0.12.2] - 2026-12-24
 
 ### Geändert

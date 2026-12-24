@@ -367,8 +367,8 @@ function openContent(ctx, content, about, onSave) {
     stop();
     if (!ghost) return;
     cancelAnimationFrame(frame);
+    // Bis zum nächsten Drücken: nach Escape ist die Maus noch unten, ihr Klick kommt erst beim Loslassen
     skip = true;
-    setTimeout(() => { skip = false; });
     line.hidden = true;
     el.classList.remove("vz-away");
     const from = ghost.getBoundingClientRect();
@@ -389,7 +389,7 @@ function openContent(ctx, content, about, onSave) {
   };
   field.addEventListener("pointerdown", (e) => {
     const el = e.target.closest(".vz-tok");
-    clicked = e.pointerType;
+    [clicked, skip] = [e.pointerType, false];
     if (!el || e.button || drag) return;
     const rect = el.getBoundingClientRect();
     const onMove = (m) => {

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](MANUAL.de.md) · [Back to the README](../README.md)
 
-Everything the README keeps short. As of version 0.12.2.
+Everything the README keeps short. As of version 0.12.3.
 
 ## Supported appliances
 

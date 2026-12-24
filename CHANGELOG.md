@@ -2,6 +2,16 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.12.3] - 2026-12-24
+
+### Changed
+
+- README: new and shorter, with new pictures. The details are now in the [manual](docs/MANUAL.md).
+
+### Fixed
+
+- Content of a message: cancelling the dragging of a block with Escape and only then releasing the mouse opened the options of the block.
+
 ## [0.12.2] - 2026-12-24
 
 ### Changed
