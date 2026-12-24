@@ -49,6 +49,22 @@ async def test_errors_never_name_the_address(hass: HomeAssistant, answer: httpx2
     assert device.host not in f"{caught.value}{gone.value}" and str(gone.value) == "getDeviceStatus: ConnectError"
 
 
+@pytest.mark.parametrize(
+    ("answer", "error"),
+    [
+        (httpx2.Response(200, text="[" * 200000 + "]" * 200000), "invalid JSON"),
+        (httpx2.Response(401, headers={"WWW-Authenticate": "Digest foo"}), "ValueError"),
+        (httpx2.Response(401, headers={"WWW-Authenticate": 'Digest realm="t", nonce="a", qop="auth-int"'}), "NotImplementedError"),
+    ],
+)
+async def test_unreadable_answers_are_an_ordinary_error(hass: HomeAssistant, answer: httpx2.Response, error: str) -> None:
+    device = Appliance(hass, add=False)
+    device.answers["ai getDeviceStatus"] = answer
+    with pytest.raises(ApiError) as caught:
+        await Client(f"http://{device.host}", "name", "wort").status()
+    assert str(caught.value) == f"getDeviceStatus: {error}"
+
+
 async def test_cut_off_messages(hass: HomeAssistant) -> None:
     device = Appliance(hass, add=False)
     device.answers["ai getLastPUSHNotifications"] = httpx2.Response(200, text='[{"date":"2026-01-01T10:00:00Z","message":"A"}\n,{"date":"2025-05-21T10:24:55Z","message"]')

@@ -119,7 +119,8 @@ def parse_url(host: str) -> URL | None:
 
 
 def _parse(text: str) -> Any:
-    data = json.loads(text)
+    # NaN und Infinity sind kein JSON, Python liest sie trotzdem
+    data = json.loads(text, parse_constant=lambda _: None)
     if SURROGATE.search(text):
         # Ein halbes Zeichenpaar kann Home Assistant nicht speichern; ganze bleiben, wie sie sind
         return json.loads(json.dumps(data, ensure_ascii=False).encode("utf-8", "replace"))
@@ -186,6 +187,10 @@ class Client:
                 # Nie den Text der Ausnahme: er enthält die Adresse
                 error = (Unreachable if isinstance(err, httpx2.ConnectError | httpx2.ConnectTimeout) else ApiError)(f"{command}: {type(err).__name__}")
                 continue
+            except (ValueError, NotImplementedError) as err:
+                # Eine Aufforderung zur Anmeldung, die httpx2 nicht versteht
+                error = ApiError(f"{command}: {type(err).__name__}")
+                continue
             if response.status_code == 401:
                 raise AuthFailed(f"{command}: login refused")
             if 400 <= response.status_code < 500:
@@ -195,7 +200,7 @@ class Client:
                 continue
             try:
                 data = _loads(response.text) if response.text.strip() else None
-            except ValueError:
+            except ValueError, RecursionError:
                 if kind is None:
                     return response.text
                 error = ApiError(f"{command}: invalid JSON")
@@ -361,7 +366,10 @@ class Client:
         if kind in ("status", "action"):
             option.value = clean(value)
         elif kind == "selection":
-            option.options = [str(item) for item in raw.get("options") or []]
+            try:
+                option.options = [str(item) for item in raw.get("options") or []]
+            except TypeError:
+                return None
         elif kind == "range":
             try:
                 option.low, option.high = sorted(float(item) for item in raw["minMax"])
@@ -369,13 +377,17 @@ class Client:
                 return None
         return option
 
+    async def _setting(self, name: str) -> dict[str, Any]:
+        value = (await self.optional("hh", "getUserSettings", compact({"id": name}))).get("value")
+        return value if isinstance(value, dict) else {}
+
     async def _optidos(self) -> dict[str, Option]:
         """Die Waschmittelfächer stehen nicht im Verzeichnis der Einstellungen, werden aber gleich geschrieben."""
         found: dict[str, Option] = {}
         for tray in ("A", "B"):
             detergent, dosage = f"detergent{tray}neutral", f"dosage{tray}"
             if self.hh_supports(1, 12):
-                kinds, amounts = [(await self.optional("hh", "getUserSettings", compact({"id": f"{name}_{tray}"}))).get("value") or {} for name in ("DETERGENT", "DOSAGE")]
+                kinds, amounts = [await self._setting(f"{name}_{tray}") for name in ("DETERGENT", "DOSAGE")]
                 product, amount, limits = OPTIDOS.get(str(kinds.get("set"))), amounts.get("set"), [amounts.get("min"), amounts.get("max")]
             else:
                 product = (await self.optional("hh", "getCommand", detergent)).get("value")
@@ -420,6 +432,8 @@ class Client:
             return {}
         names: dict[int, str] = {}
         for program in await self.command("hh", "getAllProgramIds", kind=list):
+            if isinstance(program, list | dict):
+                continue
             details = await self.optional("hh", "getProgram", compact({"id": program}), kind=list)
             name = clean(details[0].get("name")) if details and isinstance(details[0], dict) else ""
             if name and name not in names.values():

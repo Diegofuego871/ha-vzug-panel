@@ -116,6 +116,23 @@ async def test_one_refused_command_does_not_hide_the_others(hass: HomeAssistant)
     assert [item for item in device.appliance.options.data] == ["a-Ton"]
 
 
+@pytest.mark.parametrize(("given", "state"), [(5, None), (True, None), (["a"], "a"), ({"a": 1}, "a")])
+async def test_unusable_choices_do_not_hide_the_others(hass: HomeAssistant, given: Any, state: str | None) -> None:
+    device = Appliance(hass, "Tumbler", "AdoraDry")
+    device.options = {"a": {"Wahl": command("selection", "Wahl", "a", options=given), "Ton": command("boolean", "Tastenton", "true")}}
+    await start(device)
+    assert value(hass, "switch.tumbler_tastenton") == "on" and value(hass, "select.tumbler_wahl") == state
+
+
+@pytest.mark.parametrize("given", ["abc", 5, [1]])
+async def test_unusable_detergents_do_not_hide_the_others(hass: HomeAssistant, given: Any) -> None:
+    device = Appliance(hass)
+    device.api, device.options = "1.12.0", {"a": {"Ton": command("boolean", "Tastenton", "true")}}
+    device.answers["hh getUserSettings"] = httpx2.Response(200, json={"value": given})
+    await start(device)
+    assert value(hass, "switch.waschmaschine_tastenton") == "on" and value(hass, "select.waschmaschine_optidos_a") is None
+
+
 async def test_options_survive_a_busy_appliance(hass: HomeAssistant, dryer: Appliance) -> None:
     dryer.answers["hh getCategories"] = httpx2.Response(200, json=[])
     options = dryer.appliance.options
@@ -212,6 +229,28 @@ async def test_program_chosen_while_asleep(hass: HomeAssistant, dish: Appliance)
     await dish.standby()
     await call(hass, "select.spuler_select_programme", "select_option", option="Automatik")
     assert value(hass, "select.spuler_select_programme") == "Automatik"
+
+
+@pytest.mark.parametrize(("ids", "names"), [([[1], 50], {50: "Eco"}), ([{"a": 1}, 50], {50: "Eco"}), (["50"], {"50": "Eco"}), ([50.0], {50: "Eco"})])
+async def test_unusable_program_ids_do_not_hide_the_others(hass: HomeAssistant, ids: list[Any], names: dict[Any, str]) -> None:
+    device = Appliance(hass, "Spüler", "AdoraDish V6000")
+    device.kind, real = "GS", device.respond
+    answers = {"getAllProgramIds": ids, "getProgram": [{"id": 50, "name": "Eco", "status": "idle"}]}
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        found = answers.get(request.url.params["command"])
+        return httpx2.Response(200, json=found) if found else real(request)
+
+    device.respond = respond  # type: ignore[method-assign]
+    await start(device)
+    assert device.appliance.options.last_update_success and device.appliance.programs == names
+
+
+async def test_impossible_delay(hass: HomeAssistant, dish: Appliance, caplog: pytest.LogCaptureFixture) -> None:
+    """"NaN" ist kein JSON, Python liest es trotzdem. Home Assistant schrieb den Zustand damit endlos neu."""
+    dish.answers["hh getProgram"] = httpx2.Response(200, text='[{"id":50,"status":"selected","starttime":{"act":NaN,"max":NaN}}]')
+    await dish.poll()
+    assert hass.states.get("number.spuler_start_delay").attributes["max"] == 24 and "endless loop" not in caplog.text
 
 
 async def test_appliance_with_zones_offers_no_program(hass: HomeAssistant) -> None:
