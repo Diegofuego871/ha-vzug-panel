@@ -8,10 +8,11 @@ import httpx2
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.components.frontend import DATA_PANELS
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.vzug_panel.api import ApiError, Client, NotSupported
 from custom_components.vzug_panel.const import DATA_MANAGER, DOMAIN, PANEL_URL_PATH
@@ -212,3 +213,48 @@ async def test_message_with_an_impossible_date(hass: HomeAssistant, setup, freez
     await setup()
     assert machine.appliance.last_update_success and machine.cycle["last_program"] == "Eins"
     assert [text for _, text in machine.appliance.data.notes] == ["Programm Eins beendet", "Programm Zwei beendet"]
+
+
+@pytest.mark.parametrize("starting", [True, False])
+async def test_switched_off_does_not_hold_up_the_start(hass: HomeAssistant, starting: bool) -> None:
+    """Beim Start wartet Home Assistant auf jedes Gerät: ein ausgeschaltetes wird nur einmal und nur kurz gefragt, danach übernimmt der nächste Versuch."""
+    device, waits = Appliance(hass), []
+    real = device.respond
+
+    def silent(request: httpx2.Request) -> httpx2.Response:
+        waits.append(request.extensions["timeout"]["connect"])
+        raise httpx2.ConnectTimeout("no answer", request=request)
+
+    device.respond = silent
+    if starting:
+        hass.set_state(CoreState.not_running)
+    await hass.config_entries.async_setup(device.entry.entry_id)
+    assert device.entry.state is ConfigEntryState.SETUP_RETRY and waits == [3 if starting else 10]
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        waits.append(request.extensions["timeout"]["connect"])
+        return real(request)
+
+    device.respond = answer
+    waits.clear()
+    if starting:
+        hass.set_state(CoreState.running)
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    else:
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=30))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert device.entry.state is ConfigEntryState.LOADED and set(waits) == {10}
+
+
+async def test_short_wait_only_for_the_first_contact(hass: HomeAssistant) -> None:
+    device, waits = Appliance(hass), []
+    real = device.respond
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        waits.append(request.extensions["timeout"]["connect"])
+        return real(request)
+
+    device.respond = answer
+    hass.set_state(CoreState.not_running)
+    await device.setup()
+    assert device.entry.state is ConfigEntryState.LOADED and waits[0] == 3 and set(waits[1:]) == {10}

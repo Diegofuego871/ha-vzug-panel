@@ -2,6 +2,12 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [0.12.4] - 2026-12-24
+
+### Fixed
+
+- Start of Home Assistant: an appliance that is switched off held it up for as long as 20 seconds, now 3 at most. The appliance is tried again right after the start, then at growing intervals of up to 10 minutes.
+
 ## [0.12.3] - 2026-12-24
 
 ### Changed

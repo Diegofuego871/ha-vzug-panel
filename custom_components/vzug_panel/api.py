@@ -22,6 +22,8 @@ from homeassistant.util.ssl import get_default_no_verify_context
 
 RETRY_DELAY = 2.0
 TIMEOUT = 10.0
+# So lange darf der Aufbau der ersten Verbindung dauern, während Home Assistant startet: es wartet auf jedes Gerät
+START_CONNECT = 3.0
 # Kennung der Waschmittel ab hh 1.12 und der Text, den "setdetergent…" erwartet
 OPTIDOS = {
     "BABY": "Baby detergent", "UNIVERSAL": "Universal detergent", "MILD": "Delicates detergent", "SOFTENER": "Fabric conditioner", "COLOR": "Colour detergent",
@@ -31,6 +33,10 @@ OPTIDOS = {
 
 class ApiError(Exception):
     """Das Gerät ist nicht erreichbar oder antwortet nicht brauchbar. Der Text nennt nur den Befehl und die Art des Fehlers."""
+
+
+class Unreachable(ApiError):
+    """Es kam keine Verbindung zustande, etwa weil das Gerät am Wandschalter aus ist."""
 
 
 class AuthFailed(ApiError):
@@ -169,7 +175,7 @@ class Client:
                 response = await self._get(url)
             except httpx2.HTTPError as err:
                 # Nie den Text der Ausnahme: er enthält die Adresse
-                error = ApiError(f"{command}: {type(err).__name__}")
+                error = (Unreachable if isinstance(err, httpx2.ConnectError | httpx2.ConnectTimeout) else ApiError)(f"{command}: {type(err).__name__}")
                 continue
             if response.status_code == 401:
                 raise AuthFailed(f"{command}: login refused")
@@ -215,9 +221,20 @@ class Client:
 
     # ----- Lesen -----
 
-    async def meta(self, *, attempts: int = 3) -> Meta:
-        # Einige Geräte (AdoraWash V2000) beantworten "getDeviceStatus" erst, wenn jemand das hh-Modul geweckt hat
-        await self.optional("hh", "getZHMode", attempts=1)
+    async def meta(self, *, attempts: int = 3, connect: float = TIMEOUT) -> Meta:
+        """Wer das Gerät ist. `connect` begrenzt nur den Aufbau der ersten Verbindung."""
+        self._client.timeout = httpx2.Timeout(TIMEOUT, connect=connect)
+        try:
+            # Einige Geräte (AdoraWash V2000) beantworten "getDeviceStatus" erst, wenn jemand das hh-Modul geweckt hat
+            await self.command("hh", "getZHMode", attempts=1)
+        except AuthFailed:
+            raise
+        except ApiError as err:
+            # Ohne Verbindung wartete auch jede weitere Anfrage vergebens
+            if isinstance(err, Unreachable) and attempts == 1:
+                raise
+        finally:
+            self._client.timeout = httpx2.Timeout(TIMEOUT)
         mac = (await self.command("ai", "getMacAddress", kind=None, attempts=attempts)).strip()
         info = await self.optional("hh", "getDeviceInfo")
         if info:

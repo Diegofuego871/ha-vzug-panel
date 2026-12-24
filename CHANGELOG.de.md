@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [0.12.4] - 2026-12-24
+
+### Behoben
+
+- Start von Home Assistant: Ein ausgeschaltetes Gerät hielt ihn bis zu 20 Sekunden auf, jetzt höchstens 3. Gleich nach dem Start wird es erneut versucht, danach in wachsenden Abständen bis 10 Minuten.
+
 ## [0.12.3] - 2026-12-24
 
 ### Geändert

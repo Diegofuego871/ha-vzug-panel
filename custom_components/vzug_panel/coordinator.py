@@ -20,7 +20,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import ApiError, AuthFailed, Client, Meta, NotSupported, Option, parse_version
+from .api import START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, parse_version
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -104,7 +104,8 @@ class Appliance(DataUpdateCoordinator[Readings]):
 
     async def _async_setup(self) -> None:
         try:
-            self.meta = await self.client.meta(attempts=1)
+            # Antwortet es beim Start nicht, versucht es Home Assistant gleich danach erneut, dann mit der üblichen Geduld
+            self.meta = await self.client.meta(attempts=1, connect=TIMEOUT if self.hass.is_running else START_CONNECT)
             await self.client.versions(self.meta)
             firmware = await self.client.firmware()
             self.version = str(firmware["SW"]) if firmware.get("SW") else None

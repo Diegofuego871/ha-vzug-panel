@@ -86,7 +86,7 @@ Alarmageddon 1 fragt nach weiteren Sprachen: Texte von Anfang an in einer Datei 
 | `program_end` kam einige Minuten vor dem wirklichen Ende | Restzeit 0 heisst "gleich fertig", nicht "fertig" |
 | Knitterschutz erschien im Status als "Auflockern" (AdoraWash V4000) | Eigene Phase, nicht mehr "läuft" |
 | Entitäten fielen zeitweise auf `unknown`, Energiewerte auf 0 | `unknown` und `unavailable` sind "keine Daten" |
-| Schweizer Waschküche: Maschine am Wandschalter aus, stundenlang nicht im Netz. Start von Home Assistant 26 bis 55 s verzögert | "Ausgeschaltet" ist normal, kein Fehler. Entitäten können erst nach dem Start erscheinen |
+| Schweizer Waschküche: Maschine am Wandschalter aus, stundenlang nicht im Netz. Start von Home Assistant 26 bis 55 s verzögert | "Ausgeschaltet" ist normal, kein Fehler. Entitäten können erst nach dem Start erscheinen. Beim Start nur ein kurzer Versuch (`START_CONNECT`), den nächsten macht Home Assistant gleich danach, weitere in wachsenden Abständen bis 10 Minuten. Ein Gerät, das die Verbindung annimmt, aber nie antwortet, hält den Start weiterhin bis 20 s auf |
 | Sensor "Errors" meldet interne Fehler, obwohl das Gerät keine anzeigt. Offen | Keine Fehler-Pushmeldung ab Werk, bis das behoben ist |
 | Programmwahl und Start werden vom Gerät abgelehnt. Offen | Kein Startknopf |
 - `backdrop-filter` über das ganze Fenster lässt in Chromium bei doppelter Auflösung den rechten und unteren Rand scharf. Stattdessen den Inhalt mit `filter: blur()` mattieren (`panel/egg.js`).
