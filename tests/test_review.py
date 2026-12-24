@@ -4,16 +4,22 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+import json
 from typing import Any
 
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant.common import async_capture_events
+from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 
+from custom_components.vzug_panel.button import _start
 from custom_components.vzug_panel.const import DATA_MANAGER
+from custom_components.vzug_panel.settings import DEVICE, ROUTINE
+from custom_components.vzug_panel.sounds import SOUNDS
 
-from .common import Appliance, advance
+from .common import Appliance, advance, record
+from .test_notifier import finish, shown
 from .test_options import command
 
 
@@ -186,3 +192,159 @@ async def test_open_panel_hears_only_of_changes(hass: HomeAssistant, setup, hass
     manager.async_changed()
     (event,) = await heard()
     assert event["admin"] is False and "routines" not in event
+
+
+# ----- Meldungen -----
+
+PHONE = "notify.mobile_app_ben"
+ROUTINE_PUSH = [{"type": "push", "targets": [PHONE]}]
+
+
+@pytest.fixture
+async def washer(hass: HomeAssistant, freezer, setup) -> Appliance:
+    await hass.config.async_update(time_zone="Europe/Zurich", language="de", country="CH")
+    freezer.move_to("2026-12-23T08:00:00+00:00")
+    MockConfigEntry(domain="mobile_app", data={"device_name": "Ben", "user_id": "ben"}).add_to_hass(hass)
+    machine = Appliance(hass)
+    machine.sent, machine.anna = record(hass, "notify", "mobile_app_ben"), record(hass, "notify", "mobile_app_anna")
+    await setup()
+    await machine.note("Programm 30°C beendet")
+    await machine.standby()
+    return machine
+
+
+async def routine(hass: HomeAssistant, machine: Appliance, event: str, steps: list[dict[str, Any]], **values: Any) -> None:
+    settings = hass.data[DATA_MANAGER].settings
+    await settings.async_save_routine(ROUTINE({"name": event, "device_id": machine.id, "event": event, "steps": steps, **values}), settings.rev)
+
+
+async def later(hass: HomeAssistant, machine: Appliance) -> None:
+    hass.bus.async_fire("mobile_app_notification_action", {"action": f"VZUG_PANEL_LATER_{machine.id}"}, context=Context(user_id="ben"))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {},
+        {"push": True, "recipients": ["notify.mobile_app_anna"]},
+        {"push": True, "recipients": [PHONE], "remind": True, "remind_minutes": 5},
+    ],
+)
+async def test_later_in_a_message_of_a_routine(hass: HomeAssistant, washer: Appliance, freezer, values: dict[str, Any]) -> None:
+    """Der Knopf hält sein Versprechen auf dem Telefon, das ihn gedrückt hat, auch wenn die allgemeine Meldung dort schweigt."""
+    await hass.data[DATA_MANAGER].settings.async_save_device(washer.id, DEVICE({"remind_minutes": 15, **values}))
+    # Eine zweite Routine entscheidet auch über das Erinnern, ihre Bedingung ist aber nie erfüllt
+    await routine(hass, washer, "done", ROUTINE_PUSH)
+    never = {"type": "remind", "targets": [PHONE], "minutes": 5, "times": 1, "unless": []}
+    await routine(hass, washer, "done", [never], conditions=[{"type": "state", "entity_id": "input_boolean.nie", "state": "on"}])
+    await finish(hass, washer, freezer)
+    assert len(shown(washer)) == 1
+    washer.anna.clear()
+    await later(hass, washer)
+    minutes = values.get("remind_minutes", 15)
+    await advance(hass, freezer, minutes * 60 - 30)
+    assert len(shown(washer)) == 1
+    await advance(hass, freezer, 60)
+    assert len(shown(washer)) == 2 and not washer.anna
+    await advance(hass, freezer, 3600)
+    assert len(shown(washer)) == 2
+    await later(hass, washer)
+    await washer.run(60)
+    await advance(hass, freezer, 3600)
+    assert len(shown(washer)) == 2
+
+
+async def test_later_ends_with_unloading(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await routine(hass, washer, "done", ROUTINE_PUSH)
+    await finish(hass, washer, freezer)
+    await later(hass, washer)
+    hass.data[DATA_MANAGER].tracker.async_acknowledge(washer.id)
+    await advance(hass, freezer, 7200)
+    assert len(shown(washer)) == 1
+
+
+@pytest.mark.parametrize("greeting", [False, True])
+async def test_next_run_clears_the_message_of_a_routine(hass: HomeAssistant, washer: Appliance, freezer, greeting: bool) -> None:
+    """"Fertig" ist überholt. Schreibt eine Routine beim Start selbst, ersetzt ihre Meldung die alte und darf nicht mit verschwinden."""
+    await routine(hass, washer, "done", ROUTINE_PUSH)
+    if greeting:
+        await routine(hass, washer, "start", ROUTINE_PUSH)
+    await finish(hass, washer, freezer)
+    washer.sent.clear()
+    await washer.run(60)
+    await advance(hass, freezer, 30)
+    assert [call["message"] == "clear_notification" for call in washer.sent] == [not greeting]
+
+
+# ----- Programm senden -----
+
+
+@pytest.fixture
+async def dishwasher(hass: HomeAssistant) -> Appliance:
+    device = Appliance(hass, "Spüler", "AdoraDish V6000")
+    device.kind, device.programs = "GS", {50: {"id": 50, "name": "Eco", "status": "idle"}}
+    device.program, device.selected = "Eco", {"id": 50, "name": "Eco", "status": "selected", "starttime": {"act": 0, "min": 0, "max": 86400, "step": 1800}}
+    return await ready(hass, device)
+
+
+async def press(hass: HomeAssistant, device: Appliance, key: str) -> None:
+    entity = next(item for item in hass.data["entity_components"]["button"].entities if item.appliance is device.appliance and item.translation_key == key)
+    await entity.async_press()
+
+
+async def test_old_appliance_does_not_swallow_the_start(hass: HomeAssistant, dishwasher: Appliance) -> None:
+    """Vor hh 1.5 nimmt "setProgram" nur Kennung und Dauer: Startbefehl und Aufschub gingen still verloren."""
+    appliance = dishwasher.appliance
+    appliance.client.hh = (1, 4, 0)
+    with pytest.raises(HomeAssistantError) as error:
+        await _start(appliance)
+    assert error.value.translation_key == "start_not_supported"
+    appliance.start_delay = 2.0
+    with pytest.raises(HomeAssistantError) as error:
+        await press(hass, dishwasher, "send_program")
+    assert error.value.translation_key == "delay_not_supported" and appliance.start_delay == 2.0
+    assert not dishwasher.writes
+    appliance.start_delay = 0
+    await press(hass, dishwasher, "send_program")
+    assert dishwasher.writes == [("setProgram", '{"id":50}')]
+
+
+@pytest.mark.parametrize(
+    ("limits", "seconds"),
+    [
+        ({"max": 86400, "step": 1800}, 7200), ({"max": 3600}, 3600), ({"max": 0}, None), ({"min": 10800, "max": 86400}, 10800),
+        ({"max": 10**400}, 7200), ({"max": "x"}, 7200), ({"max": 86400, "step": "x"}, 7200), ({"max": 86400, "step": -5}, 7200), ({"max": 86400, "min": []}, 7200),
+    ],
+)
+async def test_start_delay_with_unusable_limits(hass: HomeAssistant, dishwasher: Appliance, limits: dict[str, Any], seconds: int | None) -> None:
+    dishwasher.selected["starttime"] = {"act": 0, **limits}
+    dishwasher.appliance.start_delay = 2.0
+    await press(hass, dishwasher, "send_program")
+    assert json.loads(dishwasher.writes[0][1]).get("starttime") == seconds
+
+
+# ----- Töne -----
+
+
+async def test_stopped_while_waking_a_player(hass: HomeAssistant, entry, monkeypatch) -> None:
+    """Zum Lesen der Lautstärke eingeschaltet, dann abgebrochen: wieder ausschalten, aber keine laufende Musik anhalten."""
+    await hass.config.async_update(internal_url="http://192.0.2.1:8123")
+    for name, state in (("aus", "off"), ("musik", "playing")):
+        hass.states.async_set(f"media_player.{name}", state, {"supported_features": 128 | 256, **({"volume_level": 0.2} if state == "playing" else {})})
+    calls = {name: record(hass, "media_player", name) for name in ("turn_on", "turn_off", "volume_set", "volume_mute", "play_media", "media_stop")}
+    waiting = asyncio.Event()
+
+    async def sleep(_seconds: float) -> None:
+        waiting.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr("custom_components.vzug_panel.sounds._sleep", sleep)
+    step = {"type": "sound", "players": ["media_player.aus", "media_player.musik"], "sound": next(iter(SOUNDS)), "repeat": 1, "volume": 30}
+    task = hass.async_create_task(hass.data[DATA_MANAGER].routines.speakers.async_play(step))
+    await waiting.wait()
+    task.cancel()
+    await asyncio.wait([task])
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert {name: len(found) for name, found in calls.items() if found} == {"turn_on": 1, "turn_off": 1}
+    assert calls["turn_off"][0]["entity_id"] == ["media_player.aus"]

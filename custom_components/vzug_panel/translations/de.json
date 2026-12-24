@@ -251,6 +251,12 @@
     },
     "select_program_first": {
       "message": "Am Gerät ist kein Programm gewählt."
+    },
+    "start_not_supported": {
+      "message": "Dieses Gerät lässt sich nur direkt am Gerät starten."
+    },
+    "delay_not_supported": {
+      "message": "Dieses Gerät nimmt keinen Startaufschub an. Stelle \"Startaufschub\" auf 0 und wähle ihn am Gerät."
     }
   },
   "selector": {

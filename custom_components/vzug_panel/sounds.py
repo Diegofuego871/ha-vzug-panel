@@ -115,12 +115,13 @@ class Speakers:
                 break  # Keine Antwort: der erste Versuch läuft vielleicht noch
         return False
 
-    async def _before(self, player: str) -> Before:
+    async def _before(self, player: str, woken: list[str]) -> Before:
         state = self.hass.states.get(player)
         assert state is not None
         off = state.state == "off"
         if off and state.attributes.get("volume_level") is None and state.attributes.get("supported_features", 0) & MediaPlayerEntityFeature.TURN_ON:
             # Ausgeschaltet nennt er seine Lautstärke nicht. Ohne sie bliebe er nach dem Ton laut
+            woken.append(player)
             await self._call("media_player", "turn_on", {"entity_id": player})
             for _ in range(WAKE_TRIES):
                 state = self.hass.states.get(player) or state
@@ -145,12 +146,18 @@ class Speakers:
         path = async_sign_path(self.hass, f"{URL}/{step['repeat']}/{step['sound']}.mp3", timedelta(seconds=length + SIGNED_MARGIN), use_content_user=True)
         source = f"media-source://{DOMAIN}/{step['repeat']}/{step['sound']}"
         level = step["volume"] / 100
-        before = dict(zip(players, await asyncio.gather(*(self._before(p) for p in players)), strict=True))
-        registry = er.async_get(self.hass)
+        registry, woken = er.async_get(self.hass), []
         # Sonos kann auch die laufende Musik und die Gruppe festhalten
         whole = [p for p in players if (e := registry.async_get(p)) and e.platform == "sonos"] if self.hass.services.has_service("sonos", "snapshot") else []
-        if whole:
-            await self._call("sonos", "snapshot", {"entity_id": whole, "with_group": True})
+        try:
+            before = dict(zip(players, await asyncio.gather(*(self._before(p, woken) for p in players)), strict=True))
+            if whole:
+                await self._call("sonos", "snapshot", {"entity_id": whole, "with_group": True})
+        except asyncio.CancelledError:
+            # Noch spielt nichts: nur wieder ausschalten, was zum Lesen der Lautstärke eingeschaltet wurde
+            if off := [p for p in woken if (s := self.hass.states.get(p)) and s.attributes.get("supported_features", 0) & MediaPlayerEntityFeature.TURN_OFF]:
+                await asyncio.shield(self.hass.async_create_background_task(self._call("media_player", "turn_off", {"entity_id": off}), "vzug_panel restore speakers"))
+            raise
         try:
             await self._call("media_player", "volume_set", {"entity_id": players, "volume_level": level})
             if muted := [p for p in players if before[p].muted]:

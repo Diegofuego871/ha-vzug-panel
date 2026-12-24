@@ -51,7 +51,7 @@ def usage(text: str) -> dict[str, str | None]:
 def new_cycle() -> dict[str, Any]:
     return {
         "phase": IDLE, "program": None, "start": None, "start_known": False, "end": None, "finished": None, "note": None, "noted": False, "rearmed": True, "acked": False,
-        "energy": None, "water": None, "last_program": None, "last_finished": None, "soon": [], "seen": [], "remind": None, "push_at": None, "live": None,
+        "energy": None, "water": None, "last_program": None, "last_finished": None, "soon": [], "seen": [], "remind": None, "later": None, "push_at": None, "live": None, "told": [],
     }
 
 
@@ -209,7 +209,7 @@ class Tracker:
                 self._emit("update", key)
             return
         if running and cycle["rearmed"]:
-            keep = {k: cycle[k] for k in ("note", "energy", "water", "last_program", "last_finished", "live")}
+            keep = {k: cycle[k] for k in ("note", "energy", "water", "last_program", "last_finished", "live", "told")}
             cycle.clear()
             cycle.update(new_cycle(), **keep, phase=RUNNING, program=named, start=now.isoformat(), start_known=watched, end=end.isoformat() if end else None, rearmed=False)
             self.async_save()
@@ -280,7 +280,7 @@ class Tracker:
             unsub()
         if cycle["phase"] != RUNNING:
             cycle["start_known"] = False  # dieser Lauf wurde nie beobachtet, der Beginn gehört zum vorigen
-        cycle.update(phase=DONE, finished=now.isoformat(), noted=noted, acked=False, remind=None, push_at=None, soon=[], seen=[], rearmed=False)
+        cycle.update(phase=DONE, finished=now.isoformat(), noted=noted, acked=False, remind=None, later=None, push_at=None, soon=[], seen=[], rearmed=False)
         self.async_save()
         self._emit("done" if tell else "ended", key)
 
@@ -290,7 +290,7 @@ class Tracker:
         cycle = self.cycles.get(key)
         if cycle is None or cycle["phase"] not in (CREASING, DONE):
             return False
-        cycle.update(phase=IDLE, acked=True, remind=None, push_at=None)
+        cycle.update(phase=IDLE, acked=True, remind=None, later=None, push_at=None)
         self.async_save()
         self._emit("acknowledged", key)
         return True

@@ -63,9 +63,14 @@ class Routines:
         self._unsubs: list[CALLBACK_TYPE] = []
         notifier.routine_targets = self.targets
         notifier.decided_by_routine = self.decided
+        notifier.greeted_by_routine = self.greeted
 
     def targets(self, device_id: str) -> set[str]:
         return {t for r in self.settings.routines if r["device_id"] == device_id for s in flat_steps(r) if s["type"] in ("push", "remind") for t in s["targets"]}
+
+    def greeted(self, device_id: str) -> set[str]:
+        """Empfänger, denen eine eingeschaltete Routine den Start meldet."""
+        return {t for r in self.settings.routines if r["device_id"] == device_id and r["enabled"] and r["event"] == "start" for s in flat_steps(r) if s["type"] == "push" for t in s["targets"]}
 
     def decided(self, device_id: str, step_type: str) -> set[str]:
         """Empfänger, für die eine eingeschaltete Fertig-Routine entscheidet: ihre Bedingungen sollen gelten, also schweigt die allgemeine Meldung."""
@@ -297,7 +302,7 @@ class Routines:
                 return  # jemand war seither da
             self._move(run, round=count + 1)
             message = self._said(step, machine, routine["event"], run["finished"], run["cycle"], again=True, test=False) if step["content"] else text(self.hass, "remind")
-            await async_send(self.hass, step["targets"], self.notifier.push_payload(machine, message))
+            await self.notifier.async_tell(machine, step["targets"], message)
 
     async def _group(self, routine: dict[str, Any], group: dict[str, Any], machine: Machine, run: dict[str, Any], test: bool) -> None:
         """Einmal, danach immer wieder: nach jedem Abstand, solange die Bedingungen gelten und noch dieselbe Wäsche wartet. `inner` -1: in der Pause vor der Runde."""
@@ -351,6 +356,8 @@ class Routines:
                 message = self._said(step, machine, event, finished, cycle, again=again, test=test)
             elif event == "done" and not again:
                 message = self.notifier.with_others(machine, message)
+            if not test:
+                return await self.notifier.async_tell(machine, step["targets"], message)
             return await async_send(self.hass, step["targets"], self.notifier.push_payload(machine, message)) > 0
         if kind == "sound":
             return await self.speakers.async_play(step)

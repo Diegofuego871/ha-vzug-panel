@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .api import finite
 from .const import DATA_MANAGER, DOMAIN
 from .coordinator import Appliance, VZugConfigEntry
 from .entity import OptionEntity, VZugEntity, action, async_add_options, async_add_when
@@ -41,6 +42,10 @@ def _changeable(value: Any) -> bool:
     return isinstance(options, list) and True in options and False in options
 
 
+def _whole(value: Any, default: int) -> int:
+    return int(value) if finite(value) and value >= 0 else default
+
+
 async def _send(appliance: Appliance) -> None:
     """Das gewählte Programm übertragen, wie "An Gerät senden" in der App. Das Gerät startet erst, wenn jemand seine Tür schliesst."""
     await appliance.async_probe()  # am Gerät kann inzwischen etwas anderes gewählt sein
@@ -50,10 +55,12 @@ async def _send(appliance: Appliance) -> None:
     values: dict[str, Any] = {"id": selected["id"], **{key: bool(value.get("set")) for key, value in selected.items() if _changeable(value)}}
     limits = selected.get("starttime")
     if appliance.start_delay and isinstance(limits, dict):
-        step = int(limits.get("step") or 1)
-        seconds = min(round(appliance.start_delay * 3600 / step) * step, int(limits.get("max") or 0))
+        if not appliance.client.hh_supports(1, 5):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="delay_not_supported")
+        step, most = _whole(limits.get("step"), 0) or 1, _whole(limits.get("max"), 86400)
+        seconds = min(round(appliance.start_delay * 3600 / step) * step, most)
         if seconds > 0:
-            values["starttime"] = max(seconds, int(limits.get("min") or 0))
+            values["starttime"] = max(seconds, _whole(limits.get("min"), 0))
     await appliance.client.set_program(values)
     # Der Aufschub gilt nur für dieses eine Programm
     appliance.start_delay = 0
@@ -66,6 +73,8 @@ async def _stop(appliance: Appliance) -> None:
 
 
 async def _start(appliance: Appliance) -> None:
+    if not appliance.client.hh_supports(1, 5):
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="start_not_supported")
     await appliance.client.set_program({"status": "active"})
     await appliance.async_probe()
 

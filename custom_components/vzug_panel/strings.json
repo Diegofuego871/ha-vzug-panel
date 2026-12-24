@@ -251,6 +251,12 @@
     },
     "select_program_first": {
       "message": "No programme is selected on the appliance."
+    },
+    "start_not_supported": {
+      "message": "This appliance can only be started at the appliance itself."
+    },
+    "delay_not_supported": {
+      "message": "This appliance does not accept a start delay. Set \"Start delay\" to 0 and choose it at the appliance."
     }
   },
   "selector": {

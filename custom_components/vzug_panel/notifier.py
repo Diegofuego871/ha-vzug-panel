@@ -77,6 +77,7 @@ class Notifier:
         # Zusätzliche Empfänger, die eine Routine gerade anschreibt: ihre Knöpfe gelten auch
         self.routine_targets: Callable[[str], set[str]] = lambda device_id: set()
         self.decided_by_routine: Callable[[str, str], set[str]] = lambda device_id, step_type: set()
+        self.greeted_by_routine: Callable[[str], set[str]] = lambda device_id: set()
         # Reihenfolge der Meldungen je Kennung: ein Beenden darf den Start nie überholen
         self._locks: dict[str, asyncio.Lock] = {}
         self._live_tests: dict[str, asyncio.Task[None]] = {}
@@ -219,6 +220,14 @@ class Notifier:
         if targets := [target for target in options["recipients"] if target not in decided]:
             self._background(self.push_tag(machine.id), targets, self.push_payload(machine, message))
 
+    async def async_tell(self, machine: Machine, targets: list[str], message: str) -> bool:
+        """Meldung einer Routine. Wer sie bekommen hat, ist gemerkt: beim nächsten Lauf ist sie überholt."""
+        cycle = self.tracker.cycles.get(machine.id)
+        if cycle is not None and (new := [target for target in targets if target not in cycle["told"]]):
+            cycle["told"] = [*cycle["told"], *new]
+            self.tracker.async_save()
+        return await async_send(self.hass, targets, self.push_payload(machine, message)) > 0
+
     def _quiet_until(self, options: dict[str, Any]) -> datetime | None:
         now = dt_util.now()
         if options["quiet"] and in_window(now, options["quiet_from"], options["quiet_to"]):
@@ -232,16 +241,22 @@ class Notifier:
         options = self.settings.device(machine.id)
         self._live(event, machine, cycle, options)
         if event == "start":
-            # Neuer Lauf: die alte Fertig-Meldung ist überholt
-            if options["push"] and options["recipients"]:
-                self._background(self.push_tag(machine.id), options["recipients"], {"message": "clear_notification", "data": {"tag": self.push_tag(machine.id)}})
+            # Neuer Lauf: die alte Fertig-Meldung ist überholt. Meldet eine Routine den Start, ersetzt sie die alte; ein Entfernen könnte sie überholen
+            general, told = options["recipients"] if options["push"] else [], cycle["told"]
+            if targets := [*general, *(target for target in told if target not in self.greeted_by_routine(machine.id))]:
+                self._background(self.push_tag(machine.id), targets, {"message": "clear_notification", "data": {"tag": self.push_tag(machine.id)}})
         elif event == "acknowledged":
             targets = [*options["recipients"], *self.routine_targets(machine.id)]
             if targets:
                 self._background(self.push_tag(machine.id), targets, {"message": "clear_notification", "data": {"tag": self.push_tag(machine.id)}})
+        if event in ("start", "acknowledged") and cycle["told"]:
+            cycle["told"] = []
+            self.tracker.async_save()
+        now = dt_util.utcnow()
+        if event == "tick" and cycle["later"] and not options["paused"]:
+            self._later(machine, cycle, options, now)
         if not options["push"] or not options["recipients"] or options["paused"]:
             return
-        now = dt_util.utcnow()
         if event == "done":
             if until := self._quiet_until(options):
                 cycle["push_at"] = until.isoformat()
@@ -267,6 +282,19 @@ class Notifier:
                     cycle["remind"] = {"at": (now + timedelta(minutes=options["remind_minutes"])).isoformat(), "count": count} if again else None
                     self._push(machine, options, text(self.hass, "remind"), "remind")
                 self.tracker.async_save()
+
+    def _later(self, machine: Machine, cycle: dict[str, Any], options: dict[str, Any], now: datetime) -> None:
+        """Die Erinnerung für Telefone, die "Später" gedrückt haben und keine allgemeine Meldung bekommen."""
+        later = cycle["later"]
+        if (at := parse(later["at"])) and now < at:
+            return
+        if until := self._quiet_until(options):
+            later["at"] = until.isoformat()
+        else:
+            cycle["later"] = None
+            if not set(options["remind_unless"]) & set(cycle["seen"]):
+                self._background(self.push_tag(machine.id), later["targets"], self.push_payload(machine, text(self.hass, "remind")))
+        self.tracker.async_save()
 
     # ----- Live-Aktivität -----
 
@@ -428,8 +456,10 @@ class Notifier:
         prefix = next((p for p in (ACK, LATER) if action.startswith(p)), None)
         if prefix is None or (key := action.removeprefix(prefix)) not in self.tracker.machines:
             return
-        targets = {*self.settings.device(key)["recipients"], *self.routine_targets(key)}
-        if event.context.user_id not in {user for service, user in phone_owners(self.hass).items() if service in targets}:
+        options = self.settings.device(key)
+        targets = {*options["recipients"], *self.routine_targets(key)}
+        phones = {service for service, user in phone_owners(self.hass).items() if service in targets and user == event.context.user_id}
+        if not phones:
             _LOGGER.warning("A notification button was ignored: its user is not one of the recipients")
             return
         if prefix == ACK:
@@ -437,9 +467,13 @@ class Notifier:
             return
         cycle = self.tracker.cycles[key]
         if cycle["phase"] in (CREASING, DONE):
-            options = self.settings.device(key)
-            count = (cycle["remind"] or {}).get("count", 0)
-            cycle["remind"] = {"at": (dt_util.utcnow() + timedelta(minutes=options["remind_minutes"])).isoformat(), "count": count}
+            at = (dt_util.utcnow() + timedelta(minutes=options["remind_minutes"])).isoformat()
+            general = phones & set(options["recipients"]) - self.decided_by_routine(key, "remind") if options["push"] else set()
+            if general:
+                cycle["remind"] = {"at": at, "count": (cycle["remind"] or {}).get("count", 0)}
+            if others := phones - general:
+                # Dort schweigt die allgemeine Meldung, etwa weil die gedrückte von einer Routine kam
+                cycle["later"] = {"at": at, "targets": sorted({*others, *(cycle["later"] or {}).get("targets", ())})}
             cycle["seen"] = []  # ausdrücklich gewünscht: ein früherer Besuch zählt nicht mehr
             self.tracker.async_save()
 
