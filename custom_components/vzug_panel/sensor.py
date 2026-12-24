@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
@@ -53,16 +53,6 @@ def _usage(key: str, part: str, item: str) -> Description:
     )
 
 
-def _start(cycle: dict[str, Any], readings: Readings) -> datetime | None:
-    """Beginn eines vorgewählten Programms; das Gerät meldet Sekunden ab der Abfrage."""
-    delay = (readings.selected or {}).get("starttime")
-    seconds = (delay.get("act") or delay.get("set")) if isinstance(delay, dict) else None
-    try:
-        return (readings.read_at + timedelta(seconds=seconds)).replace(second=0, microsecond=0) if readings.read_at and finite(seconds) and seconds > 0 else None
-    except OverflowError:
-        return None
-
-
 def _level(key: str, item: str) -> Description:
     def read(cycle: dict[str, Any], readings: Readings) -> str | float | None:
         value = (readings.selected or {}).get(item)
@@ -96,7 +86,7 @@ PROGRAM = (
         key="program_state", translation_key="program_state", device_class=SensorDeviceClass.ENUM, options=list(PROGRAM_STATES), entity_category=DIAGNOSTIC,
         value=lambda c, r: r.state if r.state in PROGRAM_STATES else "idle",
     ),
-    Description(key="program_start", translation_key="program_start", device_class=SensorDeviceClass.TIMESTAMP, entity_category=DIAGNOSTIC, value=_start),
+    Description(key="program_start", translation_key="program_start", device_class=SensorDeviceClass.TIMESTAMP, entity_category=DIAGNOSTIC, value=lambda c, r: r.starts),
 )
 LEVELS = (
     _level("fill_level_a", "fillLevelA"), _level("fill_level_b", "fillLevelB"), _level("optidos_level_a", "optidosLevelA"), _level("optidos_level_b", "optidosLevelB"),
@@ -143,8 +133,9 @@ class Sensor(VZugEntity[Appliance], SensorEntity):
         self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_CHANGED, self._changed))
 
     @callback
-    def _changed(self) -> None:
-        self.async_write_ha_state()
+    def _changed(self, device_id: str | None) -> None:
+        if device_id in (None, self.appliance.device_id):
+            self.async_write_ha_state()
 
     @property
     def native_value(self) -> Value:
@@ -181,8 +172,9 @@ class Card(VZugEntity[Appliance], SensorEntity):
         self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_CHANGED, self._changed))
 
     @callback
-    def _changed(self) -> None:
-        self.async_write_ha_state()
+    def _changed(self, device_id: str | None) -> None:
+        if device_id in (None, self.appliance.device_id):
+            self.async_write_ha_state()
 
     @property
     def native_value(self) -> str | None:

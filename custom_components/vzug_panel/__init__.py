@@ -14,7 +14,7 @@ from homeassistant.loader import async_get_integration
 
 from . import log, memory, routines, settings, tracker, websocket_api
 from .api import Client
-from .const import CONF_BASE_URL, DATA_LOCK, DATA_MANAGER, DOMAIN, OLD_DOMAIN
+from .const import CONF_BASE_URL, DATA_LEFT, DATA_LOCK, DATA_MANAGER, DOMAIN, OLD_DOMAIN
 from .coordinator import Appliance, VZugConfigEntry
 from .devices import async_appliance_entries
 from .manager import Manager
@@ -27,6 +27,8 @@ PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NUMBER, Platform.
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.data[DATA_LOCK] = asyncio.Lock()
+    # Einträge, die schon entladen sind, auch wenn Home Assistant sie noch als "wird entladen" führt
+    hass.data[DATA_LEFT] = set()
     websocket_api.async_register(hass)
     hass.http.register_view(SoundView())
     return True
@@ -46,7 +48,9 @@ async def _async_manager(hass: HomeAssistant) -> Manager:
 async def _async_stop_manager(hass: HomeAssistant, leaving: ConfigEntry) -> None:
     """Mit dem letzten aktiven Eintrag gehen auch Verwalter und Panel."""
     async with hass.data[DATA_LOCK]:
-        others = [entry for entry in hass.config_entries.async_entries(DOMAIN) if entry.entry_id != leaving.entry_id and entry.state is not ConfigEntryState.NOT_LOADED]
+        left: set[str] = hass.data[DATA_LEFT]
+        left.add(leaving.entry_id)
+        others = [entry for entry in hass.config_entries.async_entries(DOMAIN) if entry.entry_id not in left and entry.state is not ConfigEntryState.NOT_LOADED]
         manager: Manager | None = hass.data.get(DATA_MANAGER)
         if manager is None:
             return
@@ -59,6 +63,7 @@ async def _async_stop_manager(hass: HomeAssistant, leaving: ConfigEntry) -> None
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: VZugConfigEntry) -> bool:
+    hass.data[DATA_LEFT].discard(entry.entry_id)
     # Zuerst das Panel: es soll auch da sein, wenn ein Gerät gerade nicht erreichbar ist
     manager = await _async_manager(hass)
     if CONF_BASE_URL not in entry.data:

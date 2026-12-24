@@ -53,10 +53,16 @@ def ws_subscribe(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
     if (manager := _manager(hass, connection, msg)) is None:
         return
 
+    last: dict[str, Any] | None = None
+
     @callback
     def send(data: dict[str, Any]) -> None:
-        # Bei jeder Nachricht neu entschieden: wer das Recht verliert, bekommt es sofort zu spüren
-        connection.send_message(websocket_api.event_message(msg["id"], data if connection.user.is_admin else manager.view(data)))
+        nonlocal last
+        # Bei jeder Abfrage neu entschieden: wer das Recht verliert, bekommt es sofort zu spüren. Sonst geht nur Neues ans Panel
+        data = data if connection.user.is_admin else manager.view(data)
+        if data != last:
+            last = data
+            connection.send_message(websocket_api.event_message(msg["id"], data))
 
     connection.subscriptions[msg["id"]] = manager.async_subscribe(send)
     connection.send_result(msg["id"])

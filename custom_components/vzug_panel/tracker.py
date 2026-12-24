@@ -61,7 +61,7 @@ def parse(value: Any) -> datetime | None:
 
 
 class Tracker:
-    def __init__(self, hass: HomeAssistant, on_change: CALLBACK_TYPE) -> None:
+    def __init__(self, hass: HomeAssistant, on_change: Callable[..., None]) -> None:
         self.hass = hass
         self.machines: dict[str, Machine] = {}
         self.cycles: dict[str, dict[str, Any]] = {}
@@ -158,7 +158,7 @@ class Tracker:
                 self._emit("notes", key)
         except Exception:
             _LOGGER.exception("The state of one V-ZUG appliance could not be evaluated")
-        self._on_change()
+        self._on_change(key)
 
     def _evaluate(self, key: str, machine: Machine, cycle: dict[str, Any]) -> None:
         now, readings = dt_util.utcnow(), machine.readings
@@ -300,7 +300,8 @@ class Tracker:
         for key in list(self.machines):
             cycle = self.cycles[key]
             finished, end = parse(cycle["finished"]), parse(cycle["end"])
-            if cycle["phase"] == DONE and finished and now - finished > timedelta(hours=12):
+            # Im Knitterschutz ausgeschaltet meldet sie dessen Ende nie
+            if (cycle["phase"] == DONE or (cycle["phase"] == CREASING and not self.reachable(key))) and finished and now - finished > timedelta(hours=12):
                 self.async_acknowledge(key)
             elif cycle["phase"] == RUNNING and end and now - end > timedelta(hours=6) and not self.reachable(key):
                 # Seit Stunden weg und längst vorbei (Wandschalter): still beenden

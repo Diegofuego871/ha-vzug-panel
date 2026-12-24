@@ -61,9 +61,9 @@ class Manager:
         return lambda: self._panels.discard(send)
 
     @callback
-    def async_changed(self) -> None:
-        """Mehrere Änderungen im selben Durchlauf ergeben eine Nachricht."""
-        async_dispatcher_send(self.hass, SIGNAL_CHANGED)
+    def async_changed(self, device_id: str | None = None) -> None:
+        """Mehrere Änderungen im selben Durchlauf ergeben eine Nachricht. `device_id`: es betrifft nur dieses Gerät."""
+        async_dispatcher_send(self.hass, SIGNAL_CHANGED, device_id)
         if self._panels and not self._scheduled:
             self._scheduled = True
             self.hass.loop.call_soon(self._publish)

@@ -22,6 +22,7 @@ PANEL_VERSION = "24"
 
 DATA_STATIC = f"{DOMAIN}_static"
 DATA_LOCK = f"{DOMAIN}_lock"
+DATA_LEFT = f"{DOMAIN}_left"
 DATA_MANAGER = f"{DOMAIN}_manager"
 DATA_PANELS_OPEN = f"{DOMAIN}_panels_open"
 

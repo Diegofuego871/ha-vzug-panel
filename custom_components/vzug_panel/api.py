@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
+import itertools
 import json
 import math
 import re
@@ -54,6 +55,7 @@ class NotSupported(Refused):
 
 
 type Version = tuple[int, ...]
+READS = itertools.count()
 # Sechs Hexpaare. Leerzeichen, Unterstrich und Gemischtes kennt `format_mac` nicht und lässt es, wie es ist
 MAC = re.compile(r"(?:[0-9a-f]{2}[:. _-]){5}[0-9a-f]{2}", re.IGNORECASE)
 SURROGATE = re.compile(r"\\ud[89a-f]", re.IGNORECASE)
@@ -83,6 +85,8 @@ class Option:
     options: list[str] = field(default_factory=list)
     low: float = 0
     high: float = 0
+    read: int = field(default_factory=lambda: next(READS), compare=False)
+    """Reihenfolge des Lesens und Schreibens: der jüngste Wert gilt"""
 
 
 def parse_version(raw: Any) -> Version | None:
@@ -399,9 +403,9 @@ class Client:
             option.low, option.high = limits
         return option
 
-    async def _setting(self, name: str) -> dict[str, Any]:
+    async def _setting(self, name: str) -> tuple[dict[str, Any], int]:
         value = (await self.optional("hh", "getUserSettings", compact({"id": name}))).get("value")
-        return value if isinstance(value, dict) else {}
+        return value if isinstance(value, dict) else {}, next(READS)
 
     async def _optidos(self) -> dict[str, Option]:
         """Die Waschmittelfächer stehen nicht im Verzeichnis der Einstellungen, werden aber gleich geschrieben."""
@@ -409,14 +413,14 @@ class Client:
         for tray in ("A", "B"):
             detergent, dosage = f"detergent{tray}neutral", f"dosage{tray}"
             if self.hh_supports(1, 12):
-                kinds, amounts = [await self._setting(f"{name}_{tray}") for name in ("DETERGENT", "DOSAGE")]
+                (kinds, read), (amounts, _) = [await self._setting(f"{name}_{tray}") for name in ("DETERGENT", "DOSAGE")]
                 product, amount, limits = OPTIDOS.get(str(kinds.get("set"))), amounts.get("set"), [amounts.get("min"), amounts.get("max")]
             else:
-                product = (await self.optional("hh", "getCommand", detergent)).get("value")
+                product, read = (await self.optional("hh", "getCommand", detergent)).get("value"), next(READS)
                 raw = await self.optional("hh", "getCommand", dosage)
                 amount, limits = raw.get("value"), raw.get("minMax")
             if product is not None:
-                found[f"optidos-{detergent}"] = Option(f"optidos-{detergent}", detergent, "selection", f"OptiDos {tray}", str(product), options=list(OPTIDOS.values()))
+                found[f"optidos-{detergent}"] = Option(f"optidos-{detergent}", detergent, "selection", f"OptiDos {tray}", str(product), options=list(OPTIDOS.values()), read=read)
             if amount is not None and (span := _limits(limits)):
                 found[f"optidos-{dosage}"] = Option(f"optidos-{dosage}", dosage, "range", f"OptiDos {tray} ml", str(amount), low=span[0], high=span[1])
         return found

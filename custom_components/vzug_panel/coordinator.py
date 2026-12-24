@@ -21,7 +21,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, parse_version
+from .api import READS, START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, finite, parse_version
 from .const import DOMAIN
 from .memory import Memory
 
@@ -35,7 +35,7 @@ OPTIONS, OPTIONS_RETRY = timedelta(hours=1), timedelta(minutes=5)
 UPDATE_IDLE, UPDATE_RUNNING, UPDATE_SETTLE = timedelta(hours=6), timedelta(seconds=10), timedelta(minutes=1)
 # So lange nach einer Aktualisierung genauer hinsehen: das Gerät startet neu und versucht es teils nach Minuten nochmals
 UPDATE_WINDOW = timedelta(minutes=30)
-# Die Restzeit kommt in ganzen Minuten: kleinere Sprünge des Endes sind Rundung
+# Die Restzeit kommt in ganzen Minuten: kleinere Sprünge des Endes oder des vorgewählten Beginns sind Rundung
 END_TOLERANCE = timedelta(minutes=2)
 # Mehr als drei Stellen sprengen jede Zeitrechnung
 DURATION = re.compile(r"(\d{1,3})h(\d{1,3})(?!\d)", re.IGNORECASE)
@@ -78,7 +78,8 @@ class Readings:
     eco: dict[str, Any] = field(default_factory=dict)
     selected: dict[str, Any] | None = None
     """Gewähltes oder laufendes Programm mit seinen Optionen, wie vom Gerät gemeldet"""
-    read_at: datetime | None = None
+    starts: datetime | None = None
+    """Beginn eines vorgewählten Programms"""
     errors: list[str] = field(default_factory=list)
     zh_mode: int | None = None
     notes: tuple[tuple[datetime, str], ...] = ()
@@ -105,6 +106,22 @@ def remaining(status: dict[str, Any]) -> timedelta | None:
     return timedelta(hours=int(found[1]), minutes=int(found[2])) or None if found else None
 
 
+def steady(at: datetime | None, before: datetime | None) -> datetime | None:
+    """Auf die Minute genau, ohne zwischen zwei Minuten zu pendeln."""
+    at = at.replace(second=0, microsecond=0) if at else None
+    return before if at and before and abs(at - before) < END_TOLERANCE else at
+
+
+def beginning(selected: dict[str, Any] | None, now: datetime) -> datetime | None:
+    """Das Gerät meldet Sekunden ab der Abfrage."""
+    delay = (selected or {}).get("starttime")
+    seconds = (delay.get("act") or delay.get("set")) if isinstance(delay, dict) else None
+    try:
+        return now + timedelta(seconds=seconds) if finite(seconds) and seconds > 0 else None
+    except OverflowError:
+        return None
+
+
 class Appliance(DataUpdateCoordinator[Readings]):
     config_entry: ConfigEntry
 
@@ -128,7 +145,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
         self._program_failures = 0
         self.contact: datetime | None = None
         """Letzte Antwort des Geräts"""
-        self._present = False
+        self.present = False
         """Seit dem Start oder dem letzten Ausfall schon nach seinen Angaben gefragt"""
         self._was_away = False
 
@@ -179,9 +196,9 @@ class Appliance(DataUpdateCoordinator[Readings]):
         await self.options.async_refresh()
 
     async def _async_update_data(self) -> Readings:
-        if not self._present:
+        if not self.present:
             await self._identify()
-            self._present, self._probed = True, None
+            self.present, self._probed = True, None
         try:
             data = await self._read()
         except AuthFailed as err:
@@ -192,7 +209,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
                 if self.last_update_success:
                     self.async_keep()
                 # Ab jetzt nur noch kurz nachsehen, dafür oft: so ist es nach dem Einschalten bald wieder da
-                self._present, self._was_away, self.update_interval = False, True, ACTIVE
+                self.present, self._was_away, self.update_interval = False, True, ACTIVE
                 raise UpdateFailed(str(err)) from err
             return self.data
         self._failures, self.contact = 0, dt_util.utcnow()
@@ -224,9 +241,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
         if probes == self._probes:  # sonst hat inzwischen jemand neu gefragt: diese Antwort kann älter sein
             self._probed = now
         self.update_interval = IDLE if self._asleep else ACTIVE
-        end = now.replace(second=0, microsecond=0) + left if left else None
-        if end and old and old.end and abs(end - old.end) < END_TOLERANCE:
-            end = old.end
+        end = steady(now + left if left else None, old.end if old else None)
         program = str(status.get("Program") or "").strip() or ("standby" if self._asleep else "active")
         eco = await self.client.eco()
         if eco:
@@ -236,7 +251,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
         state, selected = await self._program(asked)
         return Readings(
             program, end, str(status.get("Status") or "").strip() or None, state, note, note_at, eco,
-            selected, dt_util.utcnow(), await self.client.errors(), self.client.zh_mode, told,
+            selected, steady(beginning(selected, dt_util.utcnow()), old.starts if old else None), await self.client.errors(), self.client.zh_mode, told,
         )
 
     async def async_probe(self) -> None:
@@ -276,6 +291,8 @@ class Options(DataUpdateCoordinator[dict[str, Option]]):
     async def _async_update_data(self) -> dict[str, Option]:
         appliance = self._appliance
         assert appliance.meta
+        if not appliance.present:
+            return self.data  # ist es zurück, liest `async_load_rest` alles neu
         try:
             data = await appliance.client.options(appliance.meta.kind == "WA")
             if not data and self.data:
@@ -291,7 +308,8 @@ class Options(DataUpdateCoordinator[dict[str, Option]]):
             return self.data
         self._failures = 0
         self.update_interval = OPTIONS if loaded else OPTIONS_RETRY
-        return data
+        # Rund 20 Anfragen: was jemand inzwischen geändert hat, ist jünger als das vorher Gelesene
+        return {key: replace(option, value=old.value, read=old.read) if (old := self.data.get(key)) and old.read > option.read else option for key, option in data.items()}
 
     async def _programs(self) -> bool:
         if self._appliance.programs is not None:
@@ -309,7 +327,7 @@ class Options(DataUpdateCoordinator[dict[str, Option]]):
     async def async_write(self, option: Option, value: str) -> None:
         new = await self._appliance.client.write(option, value)
         if option.key in self.data:
-            self.async_set_updated_data({**self.data, option.key: replace(self.data[option.key], value=new)})
+            self.async_set_updated_data({**self.data, option.key: replace(self.data[option.key], value=new, read=next(READS))})
 
 
 @dataclass(slots=True)
@@ -345,23 +363,26 @@ class Updates(DataUpdateCoordinator[Firmware]):
     async def _async_update_data(self) -> Firmware:
         appliance, old = self._appliance, self.data
         assert appliance.meta
+        firmware = status = cloud = {}
         try:
-            firmware = await appliance.client.firmware()
-            status = await appliance.client.update_status() if (appliance.meta.api or (0,)) >= (1, 7) else {}
-            cloud = await appliance.client.cloud()
+            if appliance.present:
+                firmware = await appliance.client.firmware()
+                status = await appliance.client.update_status() if (appliance.meta.api or (0,)) >= (1, 7) else {}
+                cloud = await appliance.client.cloud()
         except AuthFailed as err:
             raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="auth_failed") from err
         installed = str(firmware["SW"]) if firmware.get("SW") else old.installed or appliance.version
+        if status.get("status") not in ("idle", None):
+            self.async_touch()
         if not status and installed == old.installed:
             status = old.status
         data = Firmware(installed, status, cloud or old.cloud)
-        if status.get("status") not in ("idle", None):
-            self.async_touch()
+        if self._touched is None or dt_util.utcnow() - self._touched >= UPDATE_WINDOW:
+            self.update_interval = UPDATE_IDLE  # auch wenn das Gerät mitten in einer Aktualisierung verschwunden ist
+        elif status.get("status") not in ("idle", None):
             self.update_interval = UPDATE_RUNNING
-        elif self._touched and dt_util.utcnow() - self._touched < UPDATE_WINDOW and (data.pending or not firmware):
-            self.update_interval = UPDATE_SETTLE
         else:
-            self.update_interval = UPDATE_IDLE
+            self.update_interval = UPDATE_SETTLE if data.pending or not firmware else UPDATE_IDLE
         appliance.version = installed
         # Mit der Geräteliste vergleichen: `_identify` kennt die neue Fassung schon
         registry = dr.async_get(self.hass)
