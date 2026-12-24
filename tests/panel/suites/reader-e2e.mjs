@@ -8,7 +8,7 @@ for (const mobile of devices) {
   const [p, admin] = [await open(browser, { mobile, theme, admin: 0 }), await open(browser, { mobile, theme })];
   const text = ({ frame }) => frame.locator(".vz-tile").evaluateAll((all) => all.map((el) => [".vz-tl h3", ".vz-state", ".vz-big", ".vz-info", ".vz-notice"].map((part) => el.querySelector(part)?.innerText).join("|")).join("\n"));
   // Beide Seiten rechnen ihr Ende ab dem Öffnen: ohne gleiche Daten scheitert der Vergleich, wenn dazwischen die Minute wechselt
-  const same = await admin.page.evaluate(() => window.__server.devices.map(({ id, start, end }) => ({ id, start, end })));
+  const same = await admin.page.evaluate(() => window.__server.devices.map(({ id, start, end, finished, last_finished }) => ({ id, start, end, finished, last_finished })));
   for (const { page } of [p, admin]) await page.evaluate((all) => { for (const x of all) Object.assign(window.__server.devices.find((d) => d.id === x.id), x); window.__publish(); }, same);
   const [mine, theirs] = [await text(p), await text(admin)];
   check(`${where}: dieselben Kacheln wie ein Administrator`, mine === theirs && mine.length > 50, `${mine} ≠ ${theirs}`);
