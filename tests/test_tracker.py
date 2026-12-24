@@ -6,8 +6,9 @@ from datetime import timedelta
 
 import pytest
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.vzug_panel.const import DATA_MANAGER
 from custom_components.vzug_panel.devices import guess_kind
@@ -233,3 +234,33 @@ def test_usage_and_kind() -> None:
     assert usage("Programm Korb beendet. - Energie:  0,4 kWh.") == {"energy": "0.4", "water": None}
     names = {"Adora TSLQ WP": "dry", "AdoraDry V4000": "dry", "Adora SLQ": "wash", "AdoraWash V2000": "wash", "AdoraDish V6000": "dish", "CombairSteamer V6000 76C": "other", "CombiSteam MSLQ": "other", "CombiSteam XSL": "other", "CombiCooler V4000": "other"}
     assert {name: guess_kind(name, "") for name in names} == names
+
+
+async def test_only_own_registry_changes_count(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Fremde Geräte ändern sich oft: das Panel hört davon nichts. Name und Bereich der eigenen kommen weiterhin an."""
+    manager, heard = hass.data[DATA_MANAGER], []
+    registry, areas = dr.async_get(hass), ar.async_get(hass)
+    other = MockConfigEntry(domain="fremd")
+    other.add_to_hass(hass)
+
+    async def settle() -> int:
+        await hass.async_block_till_done()
+        freezer.tick(3)
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done()
+        count = len(heard)
+        heard.clear()
+        return count
+
+    await settle()
+    manager.async_subscribe(heard.append)
+    heard.clear()
+    registry.async_get_or_create(config_entry_id=other.entry_id, identifiers={("fremd", "1")}, name="Fremd")
+    assert await settle() == 0
+    area = areas.async_create("Keller")
+    registry.async_update_device(washer.id, area_id=area.id, name_by_user="Neu")
+    assert await settle() and [manager.snapshot()["devices"][0][key] for key in ("area", "name")] == ["Keller", "Neu"]
+    areas.async_update(area.id, name="Waschküche")
+    assert await settle() and manager.snapshot()["devices"][0]["area"] == "Waschküche"
+    registry.async_update_device(washer.id, disabled_by=dr.DeviceEntryDisabler.USER)
+    assert await settle() and not manager.snapshot()["devices"]

@@ -74,7 +74,7 @@ class Tracker:
         self._seen: set[str] = set()
         # Zuletzt nicht erreichbar: beginnt danach ein Lauf, ist sein Beginn nicht beobachtet
         self._away: set[str] = set()
-        self._rebuilder = Debouncer(hass, _LOGGER, cooldown=2, immediate=False, function=self.async_rebuild)
+        self._rebuilder = Debouncer(hass, _LOGGER, cooldown=2, immediate=False, function=self._refresh)
 
     def async_listen(self, listener: Listener) -> None:
         self._listeners.append(listener)
@@ -102,6 +102,12 @@ class Tracker:
     @callback
     def _registry_changed(self, event: Event) -> None:
         self._rebuilder.async_schedule_call()
+
+    @callback
+    def _refresh(self) -> None:
+        """Die Verzeichnisse melden jede Änderung im ganzen Haus: nur die eigenen zählen, auch die Reihenfolge der Bereiche."""
+        if list(async_machines(self.hass).values()) != list(self.machines.values()):
+            self.async_rebuild()
 
     @callback
     def async_rebuild(self) -> None:
