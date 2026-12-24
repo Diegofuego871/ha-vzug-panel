@@ -112,12 +112,13 @@ def parse_url(host: str) -> URL | None:
     host = host.strip()
     try:
         url = URL(host if "://" in host else f"http://{host}")
-        port = url.port
-    except ValueError:
+        if url.scheme not in ("http", "https") or not url.host or url.port is None or url.user or url.password or any(c.isspace() for c in host):
+            return None
+        # Was httpx2 ablehnt, etwa "192.0.2.999" oder ein Steuerzeichen, scheiterte sonst erst beim Verbinden
+        httpx2.URL(str(url.origin()))
+        return url.origin()
+    except ValueError, IndexError, httpx2.InvalidURL:
         return None
-    if url.scheme not in ("http", "https") or not url.host or port is None or url.user or url.password or any(c.isspace() for c in host):
-        return None
-    return url.origin()
 
 
 def _parse(text: str) -> Any:

@@ -58,7 +58,7 @@ async def test_nothing_found_asks_for_the_address(hass: HomeAssistant, found: li
     device = Appliance(hass, add=False)
     form = await start(hass)
     assert form["step_id"] == "manual"
-    for host, error in (("kein host", {"host": "invalid_host"}), ("192.0.2.254", {"base": "cannot_connect"})):
+    for host, error in (("kein host", {"host": "invalid_host"}), ("xn--", {"host": "invalid_host"}), ("a\0b", {"host": "invalid_host"}), ("192.0.2.999", {"host": "invalid_host"}), ("192.0.2.254", {"base": "cannot_connect"})):
         form = await fill(hass, form, host=host)
         assert form["errors"] == error
     assert (await fill(hass, form, host=f" {device.host} "))["type"] is FlowResultType.CREATE_ENTRY
@@ -138,3 +138,6 @@ def test_parse_url() -> None:
     good = {"192.0.2.1": "http://192.0.2.1", "https://geraet.local/ui?x=1": "https://geraet.local", "http://192.0.2.1:8080": "http://192.0.2.1:8080"}
     assert {text: str(parse_url(text)) for text in good} == good
     assert [parse_url(text) for text in ("", "a b", "ftp://x", "file:///etc/passwd", "http://name:wort@192.0.2.1", "http://x:99999")] == [None] * 6
+    # Auch was erst beim Zerlegen oder beim Verbinden scheiterte
+    assert [parse_url(text) for text in ("xn--", "http://xn--a", "a\0b", "a\x07b", "a\x7fb", "192.0.2.999", "][@")] == [None] * 7
+    assert str(parse_url("gerät.local")) == "http://xn--gert-noa.local"
