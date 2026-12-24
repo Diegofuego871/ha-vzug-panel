@@ -7,6 +7,7 @@ Adresse, Benutzername und Passwort stehen nie in einem Fehlertext oder im Log.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 import itertools
 import json
@@ -95,11 +96,12 @@ class Option:
 
 def parse_version(raw: Any) -> Version | None:
     """"1.12.0" ergibt (1, 12, 0)."""
+    parts = str(raw).strip().split(".")
     try:
-        version = tuple(int(part) for part in str(raw).strip().split("."))
+        # Mehr Teile oder Ziffern hat keine echte Fassung, und Home Assistant könnte sie nicht speichern
+        return tuple(int(part) for part in parts) if 2 <= len(parts) <= 9 and all(len(part) <= 9 for part in parts) else None
     except ValueError:
         return None
-    return version if len(version) >= 2 else None
 
 
 def _whole_number(digits: str) -> int | float:
@@ -161,9 +163,42 @@ def _text(response: httpx2.Response, content: bytes) -> str:
     return text.encode("utf-8", "replace").decode("utf-8")
 
 
+class _Discarded(httpx2.AsyncByteStream):
+    """Der Inhalt einer Aufforderung zur Anmeldung: niemand braucht ihn, httpx2 läse ihn aber ohne Grenze in den Speicher."""
+
+    def __init__(self, stream: httpx2.AsyncByteStream) -> None:
+        self._stream = stream
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        size = 0
+        async for part in self._stream:
+            size += len(part)
+            if size > WHOLE_BYTES:
+                raise httpx2.ReadError("too large")
+        yield b""
+
+    async def aclose(self) -> None:
+        await self._stream.aclose()
+
+
+async def _discard(response: httpx2.Response) -> None:
+    if response.status_code == 401 and isinstance(response.stream, httpx2.AsyncByteStream):
+        response.stream = _Discarded(response.stream)
+
+
+HOOKS = {"response": [_discard]}
+
+
+def _deep(data: Any, left: int = 50) -> bool:
+    """Tiefer verschachtelt als jede echte Antwort, und tiefer, als Home Assistant speichern kann."""
+    return not left or any(_deep(item, left - 1) for item in (data.values() if isinstance(data, dict) else data if isinstance(data, list) else ()))
+
+
 def _parse(text: str) -> Any:
     # NaN und Infinity sind kein JSON, Python liest sie trotzdem
     data = json.loads(text, parse_constant=lambda _: None, parse_int=_whole_number)
+    if _deep(data):
+        raise ValueError("too deep")
     if SURROGATE.search(text):
         # Ein halbes Zeichenpaar kann Home Assistant nicht speichern; ganze bleiben, wie sie sind
         return json.loads(json.dumps(data, ensure_ascii=False).encode("utf-8", "replace"))
@@ -196,9 +231,8 @@ class Client:
 
     def _create(self) -> httpx2.AsyncClient:
         # Geräte mit https haben ein selbst ausgestelltes Zertifikat, darum ohne Prüfung
-        return httpx2.AsyncClient(
-            auth=self._auth, verify=get_default_no_verify_context(), timeout=TIMEOUT, limits=httpx2.Limits(max_connections=1, max_keepalive_connections=1), follow_redirects=False
-        )
+        limits = httpx2.Limits(max_connections=1, max_keepalive_connections=1)
+        return httpx2.AsyncClient(auth=self._auth, verify=get_default_no_verify_context(), timeout=TIMEOUT, limits=limits, follow_redirects=False, event_hooks=HOOKS)
 
     async def aclose(self) -> None:
         await self._client.aclose()

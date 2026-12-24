@@ -44,6 +44,8 @@ export const STRINGS = {
     err_no_answer: "The appliance does not answer.",
     err_auth_failed: "The appliance does not accept the stored login. Sign in again in Home Assistant.",
     err_select_program_first: "No programme is selected on the appliance.",
+    err_start_not_supported: "This appliance can only be started at the appliance itself.",
+    err_delay_not_supported: "No start delay is possible here. Set it to 0 and choose it at the appliance.",
     err_unknown: "That did not work. Is Home Assistant reachable?",
     // Kachel
     idle: "Off",
@@ -552,6 +554,8 @@ export const STRINGS = {
     err_no_answer: "Das Gerät antwortet nicht.",
     err_auth_failed: "Das Gerät akzeptiert die gespeicherte Anmeldung nicht. In Home Assistant neu anmelden.",
     err_select_program_first: "Am Gerät ist kein Programm gewählt.",
+    err_start_not_supported: "Dieses Gerät lässt sich nur direkt am Gerät starten.",
+    err_delay_not_supported: "Hier ist kein Startaufschub möglich. Stelle ihn auf 0 und wähle ihn am Gerät.",
     err_unknown: "Das hat nicht geklappt. Ist Home Assistant erreichbar?",
     idle: "Ausgeschaltet",
     unreachable: "Nicht erreichbar",

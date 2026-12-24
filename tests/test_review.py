@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 import json
+from pathlib import Path
+import re
 import time
 from typing import Any
 
@@ -284,6 +286,70 @@ async def test_next_run_clears_the_message_of_a_routine(hass: HomeAssistant, was
     assert [call["message"] == "clear_notification" for call in washer.sent] == [not greeting]
 
 
+async def test_next_run_of_a_paused_appliance_clears_too(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Pausiert schreibt keine Routine: die alte Meldung bliebe sonst stehen."""
+    await routine(hass, washer, "done", ROUTINE_PUSH)
+    await routine(hass, washer, "start", ROUTINE_PUSH)
+    await finish(hass, washer, freezer)
+    await hass.data[DATA_MANAGER].settings.async_save_device(washer.id, DEVICE({"paused": True}))
+    washer.sent.clear()
+    await washer.run(60)
+    await advance(hass, freezer, 30)
+    assert [call["message"] for call in washer.sent] == ["clear_notification"]
+
+
+async def test_next_run_does_not_write_to_other_services(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Nur Telefone verstehen "clear_notification", ein Chat zeigte es als Text."""
+    chat = record(hass, "notify", "chat")
+    await routine(hass, washer, "done", [{"type": "push", "targets": ["notify.chat"]}])
+    await finish(hass, washer, freezer)
+    assert len(chat) == 1
+    await washer.run(60)
+    await advance(hass, freezer, 30)
+    assert len(chat) == 1
+
+
+async def told(hass: HomeAssistant, machine: Appliance, message: str) -> None:
+    """Eine Routine schreibt gerade."""
+    manager = hass.data[DATA_MANAGER]
+    await manager.notifier.async_tell(manager.tracker.machines[machine.id], [PHONE], message)
+
+
+async def test_clearing_never_overtakes_the_new_message(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Eine "bald fertig"-Routine meldet ein kurzes Programm gleich beim Start, auch wenn das Entfernen noch unterwegs ist."""
+    await routine(hass, washer, "done", ROUTINE_PUSH)
+    await finish(hass, washer, freezer)
+    arrived, go = [], asyncio.Event()
+
+    async def slow(call) -> None:
+        if call.data["message"] == "clear_notification":
+            await go.wait()
+        arrived.append(call.data["message"])
+
+    hass.services.async_register("notify", "mobile_app_ben", slow)
+    hass.data[DATA_MANAGER].notifier._on_event("start", hass.data[DATA_MANAGER].tracker.machines[washer.id], washer.cycle)
+    message = hass.async_create_task(told(hass, washer, "Bald fertig"))
+    for _ in range(50):
+        await asyncio.sleep(0)
+    go.set()
+    await message
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert arrived == ["clear_notification", "Bald fertig"]
+
+
+@pytest.mark.parametrize(("wait", "count"), [(870, 2), (120, 3)])
+async def test_later_and_the_reminder_of_a_routine(hass: HomeAssistant, washer: Appliance, freezer, wait: int, count: int) -> None:
+    """Erinnert die Routine selbst kurz vorher, folgt nicht gleich noch eine; eine frühe Meldung ersetzt die gewünschte Erinnerung nicht."""
+    await hass.data[DATA_MANAGER].settings.async_save_device(washer.id, DEVICE({"remind_minutes": 15}))
+    await routine(hass, washer, "done", ROUTINE_PUSH)
+    await finish(hass, washer, freezer)
+    await later(hass, washer)
+    await advance(hass, freezer, wait)
+    await told(hass, washer, "Wartet noch")
+    await advance(hass, freezer, 900)
+    assert len(shown(washer)) == count
+
+
 # ----- Programm senden -----
 
 
@@ -320,7 +386,7 @@ async def test_old_appliance_does_not_swallow_the_start(hass: HomeAssistant, dis
 @pytest.mark.parametrize(
     ("limits", "seconds"),
     [
-        ({"max": 86400, "step": 1800}, 7200), ({"max": 3600}, 3600), ({"max": 0}, None), ({"min": 10800, "max": 86400}, 10800),
+        ({"max": 86400, "step": 1800}, 7200), ({"max": 3600}, 3600), ({"min": 10800, "max": 86400}, 10800),
         ({"max": 10**400}, 7200), ({"max": "x"}, 7200), ({"max": 86400, "step": "x"}, 7200), ({"max": 86400, "step": -5}, 7200), ({"max": 86400, "min": []}, 7200),
     ],
 )
@@ -329,6 +395,23 @@ async def test_start_delay_with_unusable_limits(hass: HomeAssistant, dishwasher:
     dishwasher.appliance.start_delay = 2.0
     await press(hass, dishwasher, "send_program")
     assert json.loads(dishwasher.writes[0][1]).get("starttime") == seconds
+
+
+@pytest.mark.parametrize("limits", [None, {"act": 0, "max": 0}])
+async def test_program_without_a_start_delay(hass: HomeAssistant, dishwasher: Appliance, limits: dict[str, Any] | None) -> None:
+    """Der gewählte Aufschub geht nicht wortlos verloren."""
+    dishwasher.selected = {"id": 50, "name": "Eco", "status": "selected", **({"starttime": limits} if limits else {})}
+    dishwasher.appliance.start_delay = 2.0
+    with pytest.raises(HomeAssistantError) as error:
+        await press(hass, dishwasher, "send_program")
+    assert error.value.translation_key == "delay_not_supported" and not dishwasher.writes
+
+
+def test_panel_knows_every_error_of_a_button() -> None:
+    folder = Path(api.__file__).parent
+    keys = set(re.findall(r'translation_key="(\w+)"\)', (folder / "button.py").read_text()))
+    texts = (folder / "panel/strings.js").read_text()
+    assert len(keys) >= 3 and [key for key in keys if texts.count(f"err_{key}:") != 2] == []
 
 
 # ----- Töne -----
@@ -399,6 +482,39 @@ async def test_odd_charset(hass: HomeAssistant, charset: str) -> None:
     except api.ApiError:
         assert charset == "utf-16"
     await client.aclose()
+
+
+async def test_answer_before_the_login_is_limited(monkeypatch) -> None:
+    """Den Inhalt der Aufforderung zur Anmeldung liest httpx2 selbst und ganz ein."""
+    stream = Endless(0)
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        if "Authorization" in request.headers:
+            return httpx2.Response(200, text='{"value": 2}')
+        return httpx2.Response(401, headers={"WWW-Authenticate": 'Digest realm="x", nonce="y", qop="auth"'}, stream=stream)
+
+    client = api.Client("http://192.0.2.9", "ich", "geheim")
+    client._client = httpx2.AsyncClient(auth=client._auth, transport=httpx2.MockTransport(respond), event_hooks=api.HOOKS)
+    async with asyncio.timeout(5):
+        with pytest.raises(api.ApiError):
+            await client.command("hh", "getZHMode", attempts=1)
+    assert stream.sent < 4 * 1024 * 1024
+    stream = httpx2.ByteStream(b"<html>401</html>")
+    assert (await client.command("hh", "getZHMode", attempts=1))["value"] == 2
+    await client.aclose()
+
+
+@pytest.mark.parametrize("what", ["version", "depth"])
+async def test_nothing_unstorable_is_kept(hass: HomeAssistant, setup, hass_storage, what: str) -> None:
+    device = Appliance(hass)
+    if what == "version":
+        device.answers["hh getAPIVersion"] = httpx2.Response(200, json={"value": f"1.8.{HUGE}"})
+    else:
+        device.answers["hh getEcoInfo"] = httpx2.Response(200, text=f'{{"energy": {{"total": 5.5, "x": {"[" * 400}{"]" * 400}}}}}')
+    await ready(hass, device)
+    assert await hass.config_entries.async_unload(device.entry.entry_id)
+    (kept,) = hass_storage["vzug_panel.devices"]["data"].values()
+    assert orjson.dumps(kept)
 
 
 async def test_huge_counter_does_not_stop_the_saving(hass: HomeAssistant, setup, hass_storage) -> None:

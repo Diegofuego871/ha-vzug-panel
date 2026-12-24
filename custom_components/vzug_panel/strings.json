@@ -256,7 +256,7 @@
       "message": "This appliance can only be started at the appliance itself."
     },
     "delay_not_supported": {
-      "message": "This appliance does not accept a start delay. Set \"Start delay\" to 0 and choose it at the appliance."
+      "message": "No start delay is possible for this appliance or programme. Set \"Start delay\" to 0 and choose it at the appliance."
     }
   },
   "selector": {

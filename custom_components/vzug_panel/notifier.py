@@ -33,6 +33,8 @@ EVENT_ACTION = "mobile_app_notification_action"
 # Android meldet weggewischte Meldungen. Das Ereignis für iOS gibt es in Home Assistant 2026.12 noch nicht, siehe live_tokens.py
 EVENTS_DISMISSED = ("mobile_app_notification_cleared", "mobile_app_live_activity_dismissed")
 PHONE = "notify.mobile_app_"
+# Schreibt eine Routine so kurz vor "Später erinnern", genügt ihre Meldung
+SAME_REMINDER = timedelta(minutes=5)
 NOT_A_TARGET = ("notify", "send_message", "persistent_notification")
 ICONS = {"wash": "mdi:washing-machine", "dry": "mdi:tumble-dryer", "dish": "mdi:dishwasher", "other": "mdi:stove"}
 
@@ -223,10 +225,17 @@ class Notifier:
     async def async_tell(self, machine: Machine, targets: list[str], message: str) -> bool:
         """Meldung einer Routine. Wer sie bekommen hat, ist gemerkt: beim nächsten Lauf ist sie überholt."""
         cycle = self.tracker.cycles.get(machine.id)
-        if cycle is not None and (new := [target for target in targets if target not in cycle["told"]]):
+        # Andere Dienste, etwa ein Chat, zeigten das Entfernen als Text
+        if cycle is not None and (new := [target for target in targets if target.startswith(PHONE) and target not in cycle["told"]]):
             cycle["told"] = [*cycle["told"], *new]
             self.tracker.async_save()
-        return await async_send(self.hass, targets, self.push_payload(machine, message)) > 0
+        if cycle is not None and (later := cycle["later"]) and (at := parse(later["at"])) and at - dt_util.utcnow() <= SAME_REMINDER:
+            left = [target for target in later["targets"] if target not in targets]
+            cycle["later"] = {**later, "targets": left} if left else None
+            self.tracker.async_save()
+        # Gleiche Sperre wie beim Entfernen der alten Meldung: es darf diese hier nicht überholen
+        async with self._locks.setdefault(self.push_tag(machine.id), asyncio.Lock()):
+            return await async_send(self.hass, targets, self.push_payload(machine, message)) > 0
 
     def _quiet_until(self, options: dict[str, Any]) -> datetime | None:
         now = dt_util.now()
@@ -243,7 +252,8 @@ class Notifier:
         if event == "start":
             # Neuer Lauf: die alte Fertig-Meldung ist überholt. Meldet eine Routine den Start, ersetzt sie die alte; ein Entfernen könnte sie überholen
             general, told = options["recipients"] if options["push"] else [], cycle["told"]
-            if targets := [*general, *(target for target in told if target not in self.greeted_by_routine(machine.id))]:
+            greeted = set() if options["paused"] else self.greeted_by_routine(machine.id)
+            if targets := [*general, *(target for target in told if target not in greeted)]:
                 self._background(self.push_tag(machine.id), targets, {"message": "clear_notification", "data": {"tag": self.push_tag(machine.id)}})
         elif event == "acknowledged":
             targets = [*options["recipients"], *self.routine_targets(machine.id)]

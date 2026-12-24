@@ -6,13 +6,13 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 
-- If an appliance does not accept a start delay or the start command, "Send to appliance" and "Start programme" say so. Until now both got lost without a word.
+- If an appliance or programme does not accept a start delay, "Send to appliance" says so; "Start programme" does the same for the start command. Until now this got lost without a word.
 - "Test the flow" says that it also leaves out reminders.
 - Less load: absent appliances are not asked for their settings, open panels only receive what is new, and pages without a dashboard card load two files instead of seven.
 
 ### Fixed
 
-- "Remind me later" in a message sent by a routine had no effect. Now it reminds the phone it was pressed on.
+- "Remind me later" in a message sent by a routine had no effect if the general message does not go to that phone. Now it reminds the phone it was pressed on.
 - An appliance switched off during crease protection stayed on "Crease protection" for days. Now it counts as unloaded after 12 hours, like any other.
 - The message "finished" of a routine stayed on the phone when the next programme started.
 - Switching several routines on or off in quick succession failed with "changed elsewhere".

@@ -6,13 +6,13 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 ### Geändert
 
-- Nimmt ein Gerät keinen Startaufschub oder Startbefehl an, sagen das "An Gerät senden" und "Programm starten". Bisher ging beides wortlos verloren.
+- Ist für ein Gerät oder Programm kein Startaufschub möglich, sagt das "An Gerät senden"; ebenso "Programm starten", wenn das Gerät den Startbefehl nicht annimmt. Bisher ging das wortlos verloren.
 - "Ablauf testen" sagt, dass auch "Erinnern" ausgelassen wird.
 - Weniger Last: Abwesende Geräte werden nicht nach ihren Einstellungen gefragt, offene Panels bekommen nur noch Neues, und Seiten ohne Dashboard-Karte laden zwei statt sieben Dateien.
 
 ### Behoben
 
-- "Später erinnern" in der Meldung einer Routine blieb ohne Wirkung. Jetzt erinnert es das Telefon, auf dem es gedrückt wurde.
+- "Später erinnern" in der Meldung einer Routine blieb ohne Wirkung, wenn die allgemeine Meldung nicht an dieses Telefon geht. Jetzt erinnert es das Telefon, auf dem es gedrückt wurde.
 - Ein im Knitterschutz ausgeschaltetes Gerät blieb tagelang auf "Knitterschutz". Jetzt gilt es wie jedes andere nach 12 Stunden als ausgeräumt.
 - Die Meldung "Fertig" einer Routine blieb auf dem Telefon stehen, wenn das nächste Programm begann.
 - Mehrere Routinen kurz nacheinander ein- oder auszuschalten scheiterte mit "anderswo geändert".

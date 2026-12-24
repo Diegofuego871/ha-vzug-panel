@@ -54,8 +54,8 @@ async def _send(appliance: Appliance) -> None:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="select_program_first")
     values: dict[str, Any] = {"id": selected["id"], **{key: bool(value.get("set")) for key, value in selected.items() if _changeable(value)}}
     limits = selected.get("starttime")
-    if appliance.start_delay and isinstance(limits, dict):
-        if not appliance.client.hh_supports(1, 5):
+    if appliance.start_delay:
+        if not isinstance(limits, dict) or not _whole(limits.get("max"), 1) or not appliance.client.hh_supports(1, 5):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="delay_not_supported")
         step, most = _whole(limits.get("step"), 0) or 1, _whole(limits.get("max"), 86400)
         seconds = min(round(appliance.start_delay * 3600 / step) * step, most)
