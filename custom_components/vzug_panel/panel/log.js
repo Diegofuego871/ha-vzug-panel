@@ -31,14 +31,13 @@ export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
   let shown = PAGE;
 
   const select = (label, options, value, onChange, extra = "") => {
-    const el = h("select", { class: `vz-select ${extra}`, "aria-label": label, onchange: () => { onChange(el.value); shown = PAGE; draw(); } }, options.map(([id, text]) => h("option", { value: id }, text)));
+    const el = h("select", { class: `vz-select ${extra}`, "aria-label": label, onchange: () => { onChange(el.value); refine(); } }, options.map(([id, text]) => h("option", { value: id }, text)));
     el.value = value;
     return el;
   };
   const search = h("label", { class: "vz-search" }, icon("search", 18), h("input", { type: "search", placeholder: t("search"), "aria-label": t("search"), oninput: (e) => {
     filter.words = e.target.value.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    shown = PAGE;
-    draw();
+    refine();
   } }));
   const programs = h("span", { class: "vz-programs" });
   const drawPrograms = () => {
@@ -47,9 +46,11 @@ export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
     programs.replaceChildren(select(t("program"), [["", t("allPrograms")], ...names.map((name) => [name, name])], filter.program, (value) => { filter.program = value; }));
   };
   const order = select(t("sort"), SORTS.map((id) => [id, t(`sort_${id.replace(":", "_")}`)]), "finished:desc", (value) => { const [key, way] = value.split(":"); sort = { key, desc: way === "desc" }; }, "vz-sort");
-  const bar = h("div", { class: "vz-filter" }, search,
+  // Beim Scrollen bleibt sie oben stehen: am Computer die ganze Zeile, auf dem Telefon nur die Suche (styles.js). mark sagt, ab wann
+  const mark = h("i", { class: "vz-mark" });
+  const bar = h("div", { class: "vz-filter" }, h("div", { class: "vz-seek" }, search), h("div", { class: "vz-selects" },
     select(t("period"), [30, 90, 365].map((days) => [days, t(`days_${days}`)]), 30, (value) => { filter.days = Number(value); }), programs,
-    select(t("result"), ["", "done", "aborted"].map((id) => [id, t(`result_${id || "all"}`)]), "", (value) => { filter.result = value; }), order);
+    select(t("result"), ["", "done", "aborted"].map((id) => [id, t(`result_${id || "all"}`)]), "", (value) => { filter.result = value; }), order));
 
   const heads = Object.fromEntries(COLUMNS.map((key) => [key, h("th", { scope: "col", class: `vz-c-${key}` }, h("button", { type: "button", "data-sort": key, onclick: () => {
     // Beim ersten Tipp das Naheliegende: Texte von A an, Zahlen und Zeiten vom Grössten
@@ -117,13 +118,28 @@ export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
     bar.hidden = sums.hidden = !entries.length;
   }
 
+  // Wer weiter unten sucht oder filtert, sieht die Treffer gleich unter der Leiste. Auch wenige Treffer lassen sie dort stehen: sonst spränge das Feld unter dem Finger weg
+  function refine() {
+    const box = dialog.content;
+    const stuck = bar.classList.contains("vz-stuck");
+    shown = PAGE;
+    draw();
+    page.style.minHeight = "";
+    if (!stuck) return;
+    const list = table.hidden ? none : table;
+    const held = getComputedStyle(bar).display === "contents" ? bar.firstChild : bar;
+    const top = Math.max(0, Math.round(list.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - held.offsetHeight + 1));
+    page.style.minHeight = `${top + box.clientHeight}px`;
+    box.scrollTop = top;
+  }
+
   // Endet ein Lauf, während das Fenster offen ist, kommt er dazu
-  const mark = () => { const d = device(); return d && `${d.phase}|${d.finished}|${d.energy}`; };
-  let last = mark();
+  const state = () => { const d = device(); return d && `${d.phase}|${d.finished}|${d.energy}`; };
+  let last = state();
   const stop = ctx.onData(async () => {
     paintHead();
-    if (mark() === last) return;
-    last = mark();
+    if (state() === last) return;
+    last = state();
     try {
       entries = await load();
     } catch {
@@ -144,11 +160,14 @@ export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
   };
   drawPrograms();
   draw();
+  const page = h("div", {}, sums, mark, bar, table, none, more, h("p", { class: "vz-sub vz-lead" }, t("logKept")));
   const dialog = openDialog(root, t, {
-    title: device()?.name || "", label: t("logOf", { name: device()?.name || "" }), look: lookOf(device(), t("log")), tools: gear, onClose: () => { stop(); onClose(); },
-    body: h("div", {}, sums, bar, table, none, more, h("p", { class: "vz-sub vz-lead" }, t("logKept"))),
+    title: device()?.name || "", label: t("logOf", { name: device()?.name || "" }), look: lookOf(device(), t("log")), tools: gear, onClose: () => { stop(); watcher.disconnect(); onClose(); },
+    body: page,
     footer: [button(t("close"), { iconName: "close", onclick: () => dialog.ask() })],
   });
+  const watcher = new IntersectionObserver(([seen]) => bar.classList.toggle("vz-stuck", !seen.isIntersecting && seen.boundingClientRect.top < seen.rootBounds.top), { root: dialog.content });
+  watcher.observe(mark);
   paintHead();
   return dialog;
 }

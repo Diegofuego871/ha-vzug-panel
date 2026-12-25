@@ -2,7 +2,7 @@
 
 [English](MANUAL.md) · **Deutsch** · [Zurück zum README](../README.de.md)
 
-Alles, was das README kurz hält. Stand Version 1.0.3.
+Alles, was das README kurz hält. Stand Version 1.0.4.
 
 ## Unterstützte Geräte
 

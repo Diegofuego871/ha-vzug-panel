@@ -2,6 +2,16 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.4] - 2026-12-25
+
+### Changed
+
+- Log: the search stays at the top while scrolling, on a computer together with the filters. Whoever searches further down sees the hits directly below it.
+
+### Fixed
+
+- Dropdowns were very flat on the iPhone and hard to tap. They are now 48 pixels high in the log and 44 pixels everywhere else, with an arrow that is easy to see in dark mode too.
+
 ## [1.0.3] - 2026-12-25
 
 ### Fixed
@@ -313,6 +323,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
+[1.0.4]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.4
 [1.0.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.1

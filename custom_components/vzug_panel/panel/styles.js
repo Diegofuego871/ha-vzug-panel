@@ -224,9 +224,16 @@ b { font-weight: 600; }
 .vz-sums > button::after { content: ""; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border: solid var(--vz-muted); border-width: 2px 2px 0 0; rotate: 45deg; }
 @media (hover: hover) { .vz-sums > button:hover { background: var(--vz-soft); } }
 .vz-sums b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
-.vz-filter { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.vz-filter .vz-search { flex: 1; min-width: 120px; margin: 0; }
-.vz-filter .vz-select { max-width: 180px; font-size: 14px; }
+/* Die Leiste klebt beim Scrollen oben (Wunsch des Nutzers). Erst dann liegt mattes Glas dahinter: vorher sähe man es auf dem Verlauf des Fensters */
+.vz-mark { display: block; height: 1px; margin-bottom: -1px; }
+.vz-filter { position: sticky; top: calc(-1 * var(--vz-dt)); z-index: 2; display: flex; align-items: center; gap: 10px; margin: -8px -22px 0; padding: 8px 22px; border-bottom: 1px solid transparent; }
+.vz-seek { flex: 1; min-width: 120px; }
+.vz-seek .vz-search { margin: 0; background: var(--vz-card); }
+.vz-selects { display: contents; }
+.vz-filter, .vz-seek { transition: border-color .2s; }
+.vz-filter.vz-stuck { border-color: var(--vz-line); background: var(--vz-glass); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+@media (prefers-reduced-transparency: reduce) { .vz-filter.vz-stuck, .vz-stuck .vz-seek { background: color-mix(in srgb, var(--c) 12%, var(--vz-card)) !important; } }
+.vz-selects .vz-select { max-width: 190px; font-size: 14px; }
 .vz-programs { display: contents; }
 .vz-sort { display: none; }
 .vz-log { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -268,7 +275,9 @@ section + .vz-frame { margin-top: 18px; }
 .vz-num { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .vz-num input[type="range"] { width: 130px; height: 44px; margin: 0; accent-color: var(--vz-accent); }
 .vz-num input[type="number"] { width: 72px; height: 44px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); text-align: center; font-size: 16px; }
-.vz-select { min-width: 0; max-width: 55%; min-height: 44px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 12px; background: var(--vz-card); font-size: 16px; text-overflow: ellipsis; }
+/* Selbst gezeichnet: das iPhone gibt eigenen Auswahlfeldern sonst nur 28 px Höhe und einen dunklen Pfeil. Das Grau des Pfeils passt zu hell und dunkel */
+.vz-select { min-width: 0; max-width: 55%; min-height: 44px; margin: 0; padding: 0 36px 0 14px; border: 1px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 22px; background: var(--vz-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808893' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 18px; font-size: 16px; text-align: left; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vz-select:disabled { cursor: default; }
 .vz-select.vz-wide { width: 100%; max-width: none; font-size: 16px; }
 .vz-set :is(input, select, .vz-tg):disabled { opacity: .45; }
 .vz-more { margin-top: 12px; }
@@ -309,6 +318,8 @@ section + .vz-frame { margin-top: 18px; }
 .vz-dlg.vz-hue {
   --vz-muted: color-mix(in srgb, var(--secondary-text-color, #5d6572) 55%, var(--vz-text));
   --vz-soft: color-mix(in srgb, var(--vz-text) 7%, transparent);
+  /* Derselbe Verlauf, durchscheinend, für eine Leiste am oberen Rand */
+  --vz-glass: linear-gradient(100deg, color-mix(in srgb, color-mix(in srgb, var(--c) 21%, var(--vz-card)) 84%, transparent), color-mix(in srgb, var(--vz-card) 84%, transparent) 75%);
   border: 1px solid color-mix(in srgb, var(--c) 30%, var(--vz-line)); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 22%, var(--vz-card)) 0%, var(--vz-card) 70%);
 }
 .vz-dh h2 { font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
@@ -445,11 +456,16 @@ section + .vz-frame { margin-top: 18px; }
   .vz-ordering .vz-frame { padding: 5.5px 9.5px 9.5px; }
   .vz-num input[type="range"] { width: 104px; }
   .vz-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vz-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vz-filter .vz-search { grid-column: 1 / -1; }
+  /* Nur die Suche klebt, sonst bliebe auf dem Telefon zu wenig Platz für die Liste */
+  .vz-filter { display: contents; }
+  .vz-seek { position: sticky; top: calc(-1 * var(--vz-dt)); z-index: 2; margin: -8px -16px 0; padding: 8px 16px; border-bottom: 1px solid transparent; }
+  .vz-seek .vz-search { border-radius: 24px; }
+  .vz-seek input { height: 46px; }
+  .vz-stuck .vz-seek { border-color: var(--vz-line); background: var(--vz-glass); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+  .vz-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 2px 0 14px; }
   .vz-groups { overflow-x: auto; scrollbar-width: none; padding: 2px; }
   .vz-groups .vz-chips { flex-wrap: nowrap; width: max-content; }
-  .vz-filter .vz-select { width: 100%; max-width: none; font-size: 16px; }
+  .vz-selects .vz-select { width: 100%; max-width: none; min-height: 48px; border-radius: 24px; font-size: 16px; }
   .vz-sort { display: block; }
   .vz-log, .vz-log tbody { display: block; }
   .vz-log thead, .vz-log td.vz-c-emptied { display: none; }

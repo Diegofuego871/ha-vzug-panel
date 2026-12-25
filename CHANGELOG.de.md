@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.4] - 2026-12-25
+
+### Geändert
+
+- Protokoll: Die Suche bleibt beim Scrollen oben stehen, am Computer zusammen mit den Filtern. Wer weiter unten sucht, sieht die Treffer gleich darunter.
+
+### Behoben
+
+- Auswahlfelder waren auf dem iPhone sehr flach und schwer zu treffen. Sie sind jetzt im Protokoll 48 Pixel hoch und sonst 44, mit einem Pfeil, den man auch im dunklen Modus gut sieht.
+
 ## [1.0.3] - 2026-12-25
 
 ### Behoben
@@ -313,6 +323,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[1.0.4]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.4
 [1.0.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.1

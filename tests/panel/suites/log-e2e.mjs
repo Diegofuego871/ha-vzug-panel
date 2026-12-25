@@ -93,6 +93,46 @@ for (const mobile of devices) {
   check(`${where}: keine Fehler in der Konsole`, !errors.length, errors.join("; "));
   await p.ctx.close();
 
+  // Die Suche klebt beim Scrollen oben; auf dem Telefon nur sie, die Auswahlfelder scrollen weg. Auswahlfelder zeichnet das Panel selbst: iPhones machen sie sonst nur 28 px hoch
+  {
+    const o = await open(browser, { mobile, theme: mobile ? "dark" : "light" });
+    await o.page.evaluate(() => {
+      window.__server.log.d1 = Array.from({ length: 80 }, (_, i) => ({ id: String(i), start: null, finished: new Date(Date.now() - (80 - i) * 6 * 36e5).toISOString(), emptied: null, program: i === 40 ? "Wolle" : "Sprint 20", energy: "0.4", water: "38", result: "done" }));
+    });
+    await o.frame.locator('.vz-tile [title="Protokoll"]').first().click();
+    const box = o.frame.locator(".vz-dlg");
+    await box.waitFor();
+    await box.evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished)));
+    const state = () => box.evaluate((el) => {
+      const db = el.querySelector(".vz-db");
+      const top = (x) => Math.round(el.querySelector(x).getBoundingClientRect().top - db.getBoundingClientRect().top);
+      const search = el.querySelector(".vz-search").getBoundingClientRect();
+      const on = el.getRootNode().elementFromPoint(search.left + search.width / 2, search.top + search.height / 2);
+      return { search: top(".vz-search"), select: top(".vz-select"), stuck: !!el.querySelector(".vz-stuck"), reach: !!on?.closest(".vz-search"), scroll: db.scrollTop, row: top("tbody tr"), over: db.scrollWidth > db.clientWidth };
+    });
+    const selects = await box.locator(".vz-filter .vz-select:visible").evaluateAll((all) => all.map((el) => { const css = getComputedStyle(el); return [el.offsetHeight, css.appearance, css.backgroundImage.startsWith("url(")].join(); }).join(" "));
+    check(`${where}: Auswahlfelder gross, selbst gezeichnet`, new Set(selects.split(" ")).size === 1 && selects.startsWith(mobile ? "48,none,true" : "44,none,true"), selects);
+    const before = await state();
+    check(`${where}: zuerst klebt nichts`, !before.stuck && before.search > 60, JSON.stringify(before));
+    await box.locator(".vz-db").evaluate((el) => { el.scrollTop = 900; });
+    await o.page.waitForTimeout(400);
+    const after = await state();
+    check(`${where}: Suche klebt oben und ist erreichbar`, after.stuck && after.search >= 4 && after.search <= 12 && after.reach && !after.over && (mobile ? after.select < 0 : Math.abs(after.select - after.search) <= 4), JSON.stringify(after));
+    await o.page.screenshot({ path: `${outDir}log-stuck-${mobile ? "mobile" : "desktop"}.png` });
+    // Wer dort sucht, sieht die Treffer gleich darunter, und das Feld bleibt, wo es ist
+    await box.locator('input[type="search"]').fill("wolle");
+    await o.page.waitForTimeout(300);
+    const found = await state();
+    check(`${where}: Suche bleibt beim Tippen stehen, Treffer darunter`, (await box.locator("tbody tr").count()) === 1 && Math.abs(found.search - after.search) <= 1 && found.row > found.search && found.row < (mobile ? 80 : 130), JSON.stringify(found));
+    await o.page.screenshot({ path: `${outDir}log-found-${mobile ? "mobile" : "desktop"}.png` });
+    await box.locator('input[type="search"]').fill("");
+    await box.locator(".vz-db").evaluate((el) => { el.scrollTop = 0; });
+    await o.page.waitForTimeout(400);
+    const back = await state();
+    check(`${where}: ganz oben wieder wie zuvor`, !back.stuck && back.search === before.search, JSON.stringify([before, back]));
+    await o.ctx.close();
+  }
+
   // Alle Fenster eines Geräts übereinandergelegt: Symbol, Name, Zeile darunter, Knopf und X am selben Ort (Wunsch des Nutzers)
   for (const width of mobile ? [360, 375, 390, 440, 476] : [820, 1400]) {
     const o = await open(browser, { mobile });
