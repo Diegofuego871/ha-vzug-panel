@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.2] - 2026-12-25
+
+### Geändert
+
+- Das Panel zeigt oben links das Icon der Integration, rechts daneben den Namen.
+
 ## [1.0.1] - 2026-12-24
 
 ### Geändert
@@ -300,6 +306,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[1.0.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.0
 [0.13.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v0.13.0

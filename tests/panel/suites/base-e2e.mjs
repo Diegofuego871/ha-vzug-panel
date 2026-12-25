@@ -32,7 +32,7 @@ for (const mobile of devices) {
   const head = await p.page.evaluate((mobile) => {
     const panel = window.__panel;
     const el = panel.shadowRoot.querySelector(".vz-head");
-    const all = () => [el.querySelector(".vz-logo").textContent, el.querySelector(".vz-ready").textContent, ...[...el.querySelectorAll(".vz-ib")].map((x) => `${x.title}=${x.getAttribute("aria-label")}`), el.querySelector(".vz-menu").hidden].join();
+    const all = () => [el.querySelector("h1").textContent, el.querySelector(".vz-ready").textContent, ...[...el.querySelectorAll(".vz-ib")].map((x) => `${x.title}=${x.getAttribute("aria-label")}`), el.querySelector(".vz-menu").hidden].join();
     const watcher = new el.ownerDocument.defaultView.MutationObserver(() => {});
     watcher.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title", "aria-label"] });
     for (let i = 0; i < 5; i += 1) panel.hass = window.__hass(window.__server.language);
@@ -68,7 +68,7 @@ for (const mobile of devices) {
     await p.page.setViewportSize({ width: 3840, height: 1200 });
     const wide = await p.frame.locator("vzug-panel").evaluate((el) => {
       const at = (part) => el.shadowRoot.querySelector(part).getBoundingClientRect();
-      const [body, title, acts] = [at(".vz-content > *"), at(".vz-head h1"), at(".vz-headacts")];
+      const [body, title, acts] = [at(".vz-content > *"), at(".vz-logo svg"), at(".vz-headacts")];
       return [body.width, body.left - (innerWidth - body.right), title.left - body.left, acts.right - body.right].map(Math.round).join();
     });
     check(`${where}: sehr breit bleibt der Inhalt 1680 px und mittig, der Kopf auch`, wide === "1680,0,0,0", wide);
@@ -143,12 +143,31 @@ for (const [width, height] of [[360, 780], [375, 812], [390, 844], [430, 932], [
   await p.ctx.close();
 }
 
-// Easter Egg: dreimal auf den Schriftzug
+// Kopf: Icon der Integration, rechts daneben der Name, auf einer Zeile und frei von den Knöpfen
+for (const width of [360, 375, 390, 476, 1400]) {
+  const p = await open(browser, { mobile: width < 500, theme: width === 390 ? "dark" : "light" });
+  await p.page.setViewportSize({ width, height: 844 });
+  const got = await p.frame.locator(".vz-head").evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el.querySelector(".vz-title"));
+    const [logo, name, acts, menu] = [el.querySelector(".vz-logo svg").getBoundingClientRect(), range.getBoundingClientRect(), el.querySelector(".vz-headacts").getBoundingClientRect(), el.querySelector(".vz-menu").getBoundingClientRect()];
+    return { logo: logo.width, left: logo.left - menu.right, gap: name.left - logo.right, room: acts.left - name.right, lines: range.getClientRects().length, level: Math.abs(logo.top + logo.height / 2 - name.top - name.height / 2), over: el.scrollWidth > el.clientWidth };
+  });
+  check(`Kopf bei ${width} px: Icon links, Name daneben`, got.logo >= 30 && got.left >= 0 && got.gap >= 6 && got.gap <= 14 && got.room >= 8 && got.lines === 1 && got.level < 2 && !got.over, JSON.stringify(got));
+  await p.page.screenshot({ path: `${outDir}head-${width}.png`, clip: { x: 0, y: 0, width, height: 300 } });
+  await p.ctx.close();
+}
+
+// Easter Egg: dreimal auf das Icon, der Name daneben löst es nicht aus
 for (const [where, options] of [["Desktop", {}], ["Handy", { mobile: true, theme: "dark" }]]) {
   const p = await open(browser, options);
   const logo = p.frame.locator(".vz-logo");
   const card = p.frame.locator(".vz-egg");
   const spin = (n) => p.frame.locator(".vz-tile .vz-spin").nth(n).evaluate((el) => el.getAnimations().filter((a) => a.effect.composite === "add").length);
+  const name = p.frame.locator(".vz-title");
+  await name.click(); await name.click(); await name.click();
+  await p.page.waitForTimeout(300);
+  check(`${where}: Easter Egg nicht auf dem Namen`, (await spin(0)) === 0);
   await logo.click(); await logo.click();
   await p.page.waitForTimeout(1300);
   await logo.click();

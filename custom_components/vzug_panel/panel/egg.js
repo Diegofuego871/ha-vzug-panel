@@ -1,4 +1,4 @@
-// Easter Egg (Entscheid des Nutzers, "easteregg-v1", Variante C): dreimal auf den Schriftzug tippen, alle Maschinen schleudern, danach fällt eine Karte mit
+// Easter Egg (Entscheid des Nutzers, "easteregg-v1", Variante C): dreimal auf das Icon oben links tippen, alle Maschinen schleudern, danach fällt eine Karte mit
 // Name und Version vor Mattglas. Alles hängt an der Zeit seit dem dritten Tippen; nichts davon rührt Daten oder Maschinen an.
 // Es läuft auch bei "Bewegung reduzieren" ganz (Entscheid des Nutzers, 2026-12-24): man löst es bewusst aus, und es endet nach Sekunden
 const V = new URL(import.meta.url).search;

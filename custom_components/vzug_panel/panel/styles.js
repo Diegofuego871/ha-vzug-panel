@@ -32,8 +32,9 @@ b { font-weight: 600; }
 .vz-tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .vz-tx > b, .vz-tx > .vz-sub { display: block; }
 .vz-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 0 var(--vz-px); }
-.vz-head h1 { flex: 1; font-size: 22px; font-weight: 600; }
-.vz-logo { margin: -10px; padding: 10px; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.vz-head h1 { flex: 1; font-size: 22px; font-weight: 600; white-space: nowrap; }
+/* Tippfläche 44 px */
+.vz-logo { flex: none; margin: -4px; padding: 4px; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
 /* Easter Egg: Tönung über dem ganzen Panel (die Unschärfe setzt egg.js), davor die Karte */
 .vz-egg { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; outline: 0; overflow: hidden; background: none; color: var(--vz-text); }
@@ -484,6 +485,7 @@ section + .vz-frame { margin-top: 18px; }
   .vz-knobs + .vz-ringrow > .vz-info { padding-top: 0; }
   .vz-knobs + .vz-ringrow > .vz-ring { width: 112px; }
 }
+@media (max-width: 380px) { .vz-head { gap: 4px; } .vz-head h1 { margin-left: 2px; font-size: 18px; } .vz-logo svg { width: 30px; height: 30px; } }
 @media (max-width: 370px) { .vz-dh:has(.vz-eyes) { padding-inline: 10px; } }
 @media (max-width: 360px) { .vz-ringrow { flex-wrap: wrap; } .vz-pick { grid-template-columns: minmax(0, 1fr); } }
 `;

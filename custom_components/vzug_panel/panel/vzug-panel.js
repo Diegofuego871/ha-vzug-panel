@@ -1,7 +1,7 @@
 // Panel: Kopf, Kacheln und die Verbindung zum Server. Der Server schickt bei jeder Änderung den ganzen Stand.
 const V = new URL(import.meta.url).search;
-const [{ STYLES }, { h, icon, button, iconButton }, { createTile }, { panelContext }, { openSettings }, { openRoutines }, { openDevice }, { openLog }, { sorter }] = await Promise.all(
-  ["styles", "ui", "tiles", "context", "settings-dialog", "routines", "device-dialog", "log", "order"].map((name) => import(`./${name}.js${V}`)));
+const [{ STYLES }, { LOGO }, { h, icon, button, iconButton }, { createTile }, { panelContext }, { openSettings }, { openRoutines }, { openDevice }, { openLog }, { sorter }] = await Promise.all(
+  ["styles", "icons", "ui", "tiles", "context", "settings-dialog", "routines", "device-dialog", "log", "order"].map((name) => import(`./${name}.js${V}`)));
 
 const RETRY = 5000;
 // Hinzufügen geschieht im Dialog von Home Assistant: Zugangsdaten kommen so nie ins Panel
@@ -19,14 +19,15 @@ class VZugPanel extends HTMLElement {
     this._add = h("a", { class: "vz-ib vz-add", href: ADD_URL, target: "_top", hidden: true }, icon("plus"));
     this._order = iconButton("order", "", () => this._setOrdering(true), { extra: "vz-order", hidden: true });
     this._ready = button("", { iconName: "check", primary: true, extra: "vz-ready", hidden: true, onclick: () => this._setOrdering(false) });
-    this._name = h("span", { class: "vz-logo", onclick: () => this._tapName() });
-    this._title = h("h1", {}, this._name);
+    this._logo = h("span", { class: "vz-logo", onclick: () => this._tapLogo() });
+    this._logo.innerHTML = LOGO; // feste Grafik
+    this._title = h("h1", { class: "vz-title" });
     this._taps = [];
     this._content = h("main", { class: "vz-content" });
     this._sorter = sorter(this._content, (tiles) => this._saveOrder(tiles));
     const style = document.createElement("style");
     style.textContent = STYLES;
-    this.shadowRoot.append(style, h("header", { class: "vz-head" }, this._menu, this._title, h("span", { class: "vz-headacts" }, this._order, this._add, this._routines, this._ready)), this._content);
+    this.shadowRoot.append(style, h("header", { class: "vz-head" }, this._menu, this._logo, this._title, h("span", { class: "vz-headacts" }, this._order, this._add, this._routines, this._ready)), this._content);
     this._ctx = panelContext({ root: this.shadowRoot, hass: () => this._hass, data: () => this._data });
   }
 
@@ -43,8 +44,8 @@ class VZugPanel extends HTMLElement {
     if (this._hass) this._subscribe();
   }
 
-  // Dreimal schnell auf den Schriftzug: Easter Egg (egg.js)
-  async _tapName() {
+  // Dreimal schnell auf das Icon: Easter Egg (egg.js)
+  async _tapLogo() {
     const now = performance.now();
     this._taps = [...this._taps.filter((at) => now - at < 1200), now];
     if (this._taps.length < 3 || this._egg || this._ordering || !this._data) return;
@@ -97,7 +98,7 @@ class VZugPanel extends HTMLElement {
     if (this._headed === this._language) return;
     this._headed = this._language;
     const { t } = this._ctx;
-    this._name.textContent = t("title");
+    this._title.textContent = t("title");
     for (const [el, key] of [[this._menu, "menu"], [this._order, "order"], [this._add, "connect"], [this._routines, "routines"]]) {
       el.setAttribute("aria-label", t(key));
       el.title = t(key);
