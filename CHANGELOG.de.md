@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.3] - 2026-12-25
+
+### Behoben
+
+- Symbol, Name, Knopf und X stehen oben in jedem Fenster eines Geräts genau am selben Ort. In den Einstellungen lagen sie 9 Pixel tiefer, auf Telefonen auch 2 Pixel weiter rechts.
+- Beim Öffnen eines Fensters ist oben kein Knopf mehr hervorgehoben, auch nicht in Browsern, die das bisher nicht beachteten.
+
 ## [1.0.2] - 2026-12-25
 
 ### Geändert
@@ -306,6 +313,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[1.0.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.0

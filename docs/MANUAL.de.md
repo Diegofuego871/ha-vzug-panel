@@ -2,7 +2,7 @@
 
 [English](MANUAL.md) · **Deutsch** · [Zurück zum README](../README.de.md)
 
-Alles, was das README kurz hält. Stand Version 1.0.2.
+Alles, was das README kurz hält. Stand Version 1.0.3.
 
 ## Unterstützte Geräte
 
@@ -99,7 +99,7 @@ type: custom:vzug-panel-card
 device_id: 0123456789abcdef0123456789abcdef
 ```
 
-Die Karte sieht jeder Benutzer, der das Dashboard öffnen darf. "Ausgeräumt" ist dort ein Knopf von Home Assistant und wirkt für jeden, der die Entität bedienen darf. Einstellungen, Routinen und Protokoll gibt es nur im Panel. Fehlt die Karte nach einem Update, die Seite neu laden, in der App unter "Companion App" > "Fehlerbehebung" den Frontend-Cache leeren.
+Die Karte sieht jeder Benutzer, der das Dashboard öffnen darf. "Ausgeräumt" ist dort ein Knopf von Home Assistant und wirkt für jeden, der die Entität bedienen darf. Ein Tipp auf die Karte öffnet das Protokoll mit der Statistik, Administratoren kommen dort über das Zahnrad zu den Einstellungen. Fehlt die Karte nach einem Update oder sieht sie aus wie vorher, die Seite neu laden, in der App unter "Companion App" > "Fehlerbehebung" den Frontend-Cache leeren.
 
 ## Entitäten eines Geräts
 

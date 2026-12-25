@@ -297,9 +297,12 @@ section + .vz-frame { margin-top: 18px; }
 /* fit-content, nicht auto: auto streckt einen <dialog> über die ganze Höhe */
 .vz-dlg.vz-small { width: min(400px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); }
 .vz-dlg::backdrop { background: rgba(8, 14, 18, .5); }
-.vz-dh { --g: 12px; flex: none; display: flex; align-items: center; gap: var(--g); padding: 14px 16px 10px 22px; }
+/* Kopf jedes Fensters: Symbol, Name und Knöpfe überall am selben Ort (Wunsch des Nutzers), auch neben dem Stift oder einem langen Namen. Darum oben ausgerichtet und ohne Ausnahme für einzelne Fenster */
+.vz-dh { --g: 12px; flex: none; display: flex; align-items: flex-start; gap: var(--g); padding: 14px 16px 10px 22px; }
+.vz-dh > .vz-sym { margin-top: 4px; }
 .vz-dh > .vz-ib + .vz-ib { margin-left: calc(var(--vz-gap) - var(--g)); }
-.vz-headtx { flex: 1; min-width: 0; outline: 0; }
+.vz-headtx { flex: 1; min-width: 0; min-height: 44px; display: grid; align-content: start; outline: 0; }
+.vz-headtx:has(> .vz-where:empty) { align-content: center; }
 .vz-where { display: block; color: var(--vz-muted); font-size: 13px; }
 .vz-name:has(input) + .vz-where { display: none; }
 /* Fenster eines Geräts: derselbe Verlauf wie auf seiner Kachel (Entscheid des Nutzers). Nebentexte dunkler, damit sie darauf lesbar bleiben */
@@ -311,7 +314,8 @@ section + .vz-frame { margin-top: 18px; }
 .vz-dh h2 { font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
 .vz-name { min-width: 0; display: flex; align-items: center; gap: 6px; }
 .vz-name h2 { flex: 0 1 auto; }
-.vz-name .vz-ib { background: none; }
+/* Der Stift behält 44 px Tippfläche, macht die Zeile aber nicht höher */
+.vz-name .vz-ib { margin-block: -12px; background: none; }
 .vz-name .vz-input { max-width: 420px; font-size: 18px; font-weight: 600; }
 .vz-name .vz-sub { margin-top: 4px; }
 .vz-db { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; --vz-dt: 6px; padding: var(--vz-dt) 22px 20px; }
@@ -426,12 +430,9 @@ section + .vz-frame { margin-top: 18px; }
   .vz-toast { inset: calc(12px + var(--safe-area-inset-top, 0px)) auto auto 50%; }
   .vz-grid { gap: 14px; }
   .vz-dlg:not(.vz-small) { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: var(--safe-area-inset-top, 0px) 0 var(--safe-area-inset-bottom, 0px); }
-  .vz-dh { --g: 10px; padding-left: 16px; }
-  /* Neben Stift, Auge und X muss "Waschmaschine" auf eine Zeile passen */
-  .vz-dh:has(.vz-eyes) { --g: 8px; padding: 14px 14px 10px 14px; }
-  .vz-dh:has(.vz-eyes) h2 { font-size: 17px; }
-  .vz-dh:has(.vz-eyes) .vz-name { gap: 0; }
-  .vz-dh:has(.vz-eyes) .vz-name .vz-ib { margin: 0 -8px 0 -4px; }
+  .vz-dh { --g: 8px; padding-left: 16px; }
+  .vz-name { gap: 0; }
+  .vz-name .vz-ib { margin-inline: -4px -8px; }
   .vz-tabs { padding: 4px 16px 8px; }
   .vz-db { --vz-dt: 4px; padding: var(--vz-dt) 16px 16px; }
   .vz-top { padding: 0 16px 10px; }
@@ -486,6 +487,8 @@ section + .vz-frame { margin-top: 18px; }
   .vz-knobs + .vz-ringrow > .vz-ring { width: 112px; }
 }
 @media (max-width: 380px) { .vz-head { gap: 4px; } .vz-menu { margin-right: -4px; } .vz-head h1 { margin-left: 2px; font-size: 18px; } .vz-logo svg { width: 30px; height: 30px; } }
-@media (max-width: 370px) { .vz-dh:has(.vz-eyes) { padding-inline: 10px; } }
+/* Neben Stift, Knopf und X muss "Waschmaschine" auf eine Zeile passen */
+@media (max-width: 380px) { .vz-dh h2 { font-size: 17px; } }
+@media (max-width: 370px) { .vz-dh { padding-inline: 12px; } }
 @media (max-width: 360px) { .vz-ringrow { flex-wrap: wrap; } .vz-pick { grid-template-columns: minmax(0, 1fr); } }
 `;

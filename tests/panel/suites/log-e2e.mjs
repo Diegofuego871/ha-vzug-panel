@@ -93,6 +93,49 @@ for (const mobile of devices) {
   check(`${where}: keine Fehler in der Konsole`, !errors.length, errors.join("; "));
   await p.ctx.close();
 
+  // Alle Fenster eines Geräts übereinandergelegt: Symbol, Name, Zeile darunter, Knopf und X am selben Ort (Wunsch des Nutzers)
+  for (const width of mobile ? [360, 375, 390, 440, 476] : [820, 1400]) {
+    const o = await open(browser, { mobile });
+    await o.page.setViewportSize({ width, height: 900 });
+    const places = async (label) => {
+      const box = o.frame.locator(".vz-dlg").last();
+      await box.waitFor();
+      await box.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      const got = await box.evaluate((el) => {
+        const shell = el.getBoundingClientRect();
+        const at = (node) => { const r = node.getBoundingClientRect(); return [r.left - shell.left, r.top - shell.top].map((n) => Math.round(n * 10) / 10).join("/"); };
+        const buttons = [...el.querySelectorAll(".vz-dh > .vz-ib")].filter((b) => b.offsetWidth);
+        const range = document.createRange();
+        range.selectNodeContents(el.querySelector(".vz-dh h2"));
+        return { x: at(buttons.at(-1)), size: buttons.map((b) => b.offsetWidth).join(), all: [el.querySelector(".vz-dh > .vz-sym"), range, el.querySelector(".vz-where"), ...buttons].map(at).join(" "),
+          free: !el.querySelector("button:focus") && el.matches(":focus-within"), font: getComputedStyle(el.querySelector(".vz-dh h2")).fontSize };
+      });
+      if (["log", "settings"].includes(label)) await o.page.screenshot({ path: `${outDir}same-${label}-${width}.png` });
+      return got;
+    };
+    const seen = {};
+    for (const name of ["Waschmaschine", "Waschmaschine im Keller unter der Treppe links"]) {
+      await o.page.evaluate((n) => { window.__server.devices[0].name = n; window.__publish(); }, name);
+      for (const [label, title] of [["log", "Protokoll"], ["settings", "Einstellungen"], ["device", "Gerät"]]) {
+        await o.frame.locator(`.vz-tile [title="${title}"]`).first().click();
+        seen[label] = await places(label);
+        if (label === "settings") {
+          await o.frame.locator(".vz-dlg .vz-eyes").click();
+          seen.flow = await places("flow");
+          await o.page.keyboard.press("Escape");
+          await o.frame.locator(".vz-dlg").nth(1).waitFor({ state: "detached" });
+        }
+        await o.page.keyboard.press("Escape");
+        await o.frame.locator(".vz-dlg").first().waitFor({ state: "detached" });
+      }
+      const long = name.length > 20 ? "langer Name, " : "";
+      check(`${where}: ${long}${width} px: X in allen Fenstern am selben Ort`, new Set(Object.values(seen).map((v) => v.x)).size === 1, JSON.stringify(seen));
+      if (!long) check(`${where}: ${width} px: Protokoll und Einstellungen decken sich`, seen.log.all === seen.settings.all && seen.log.font === seen.settings.font && seen.log.size === "44,44" && seen.settings.size === "44,44", JSON.stringify([seen.log, seen.settings]));
+      check(`${where}: ${long}${width} px: kein Knopf hat beim Öffnen den Fokus`, Object.values(seen).every((v) => v.free), JSON.stringify(seen));
+    }
+    await o.ctx.close();
+  }
+
   // Langes Protokoll: ein Lauf je Stunde. Uhrzeiten und Zeitraum folgen der Zeitzone des Geräts und dem Profil, auch bei offenem Fenster
   const q = await open(browser, { mobile });
   const cdp = await q.ctx.newCDPSession(q.page);

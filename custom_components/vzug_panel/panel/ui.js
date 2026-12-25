@@ -276,6 +276,8 @@ export function openDialog(root, t, { title, label = title, look, tools = [], ba
   el.addEventListener("click", (e) => { if (e.target === el && pressed) api.ask(); });
   root.append(el);
   el.showModal();
+  // Nicht jeder Browser beachtet autofocus auf einem Text
+  el.querySelector(".vz-headtx").focus({ preventScroll: true });
   return api;
 }
 

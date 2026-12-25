@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](MANUAL.de.md) · [Back to the README](../README.md)
 
-Everything the README keeps short. As of version 1.0.2.
+Everything the README keeps short. As of version 1.0.3.
 
 ## Supported appliances
 
@@ -99,7 +99,7 @@ type: custom:vzug-panel-card
 device_id: 0123456789abcdef0123456789abcdef
 ```
 
-Every user who may open the dashboard sees the card. "Unloaded" is a button of Home Assistant there and works for everyone who may use the entity. Settings, routines and the log are only in the panel. If the card is missing after an update, reload the page; in the app, reset the frontend cache under "Companion app" > "Troubleshooting".
+Every user who may open the dashboard sees the card. "Unloaded" is a button of Home Assistant there and works for everyone who may use the entity. A tap on the card opens the log with the statistics; for administrators a gear there leads to the settings. If the card is missing after an update or still looks as before, reload the page; in the app, reset the frontend cache under "Companion app" > "Troubleshooting".
 
 ## Entities of an appliance
 

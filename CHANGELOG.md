@@ -2,6 +2,13 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.3] - 2026-12-25
+
+### Fixed
+
+- Symbol, name, button and X are now at exactly the same place at the top of every window of an appliance. In the settings they were 9 pixels lower, on phones also 2 pixels further to the right.
+- No button at the top of a window is highlighted when it opens, in browsers that ignored this until now as well.
+
 ## [1.0.2] - 2026-12-25
 
 ### Changed
@@ -306,6 +313,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
+[1.0.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.0
