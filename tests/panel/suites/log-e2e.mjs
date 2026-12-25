@@ -114,7 +114,8 @@ for (const mobile of devices) {
       return got;
     };
     const seen = {};
-    for (const name of ["Waschmaschine", "Waschmaschine im Keller unter der Treppe links"]) {
+    // Ein kurzer Name: ob "Waschmaschine" umbricht, hängt von der Schrift ab, den Platz dafür misst all-e2e.mjs
+    for (const name of ["Tumbler", "Waschmaschine im Keller unter der Treppe links"]) {
       await o.page.evaluate((n) => { window.__server.devices[0].name = n; window.__publish(); }, name);
       for (const [label, title] of [["log", "Protokoll"], ["settings", "Einstellungen"], ["device", "Gerät"]]) {
         await o.frame.locator(`.vz-tile [title="${title}"]`).first().click();
