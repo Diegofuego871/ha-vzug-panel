@@ -485,7 +485,7 @@ section + .vz-frame { margin-top: 18px; }
   .vz-knobs + .vz-ringrow > .vz-info { padding-top: 0; }
   .vz-knobs + .vz-ringrow > .vz-ring { width: 112px; }
 }
-@media (max-width: 380px) { .vz-head { gap: 4px; } .vz-head h1 { margin-left: 2px; font-size: 18px; } .vz-logo svg { width: 30px; height: 30px; } }
+@media (max-width: 380px) { .vz-head { gap: 4px; } .vz-menu { margin-right: -4px; } .vz-head h1 { margin-left: 2px; font-size: 18px; } .vz-logo svg { width: 30px; height: 30px; } }
 @media (max-width: 370px) { .vz-dh:has(.vz-eyes) { padding-inline: 10px; } }
 @media (max-width: 360px) { .vz-ringrow { flex-wrap: wrap; } .vz-pick { grid-template-columns: minmax(0, 1fr); } }
 `;
