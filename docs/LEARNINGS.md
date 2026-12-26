@@ -31,11 +31,12 @@ Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten 
 
 - Live-Aktivität und Fertig-Meldung getrennt: eigener Schalter, eigene Kennung (`tag`).
 - Live-Updates nur bei Änderung und gedrosselt, der Countdown läuft auf dem Telefon.
+- Auf dem iPhone (Quelltext der App 2026.12.0) verdeckt der Countdown den Text der Live-Aktivität. Frei bleibt der Platz oben rechts (`critical_text`): Seit App 2026.8 hat er Vorrang vor den Prozenten. Die Dokumentation der App sagt noch das Gegenteil.
 - `clear_notification` wirkt auf iOS nicht zuverlässig: zuerst still ersetzen.
 - Farbe und Symbol: Die Apps zeichnen und färben nur Symbole aus Material Design Icons (`notification_icon`, `notification_icon_color`, `color`). Ein eigenes Bild ginge nur über eine Adresse ohne Anmeldung.
 - Wegwischen: Android sendet `mobile_app_notification_cleared` mit `tag`, gemerkt wird es je Telefon und Lauf. Vom iPhone erfährt Home Assistant 2026.12.1 es zwar (Webhook `live_activity_dismissed`), löscht aber nur still den Token und sendet kein Ereignis; jede weitere Aktualisierung startet die Aktivität neu. Ablesbar ist es nur an `hass.data["mobile_app"]` (`live_tokens.py`): Der Token war da, fehlt und wäre noch gültig. Geprüft alle 10 s und vor jedem Senden, nicht während wir selbst senden (unser Entfernen löscht ihn auch). Ist die Ablage nicht lesbar, gilt nichts als weggewischt. Auf `mobile_app_live_activity_dismissed` hören wir schon; kommt es in Home Assistant, kann `live_tokens.py` weg.
 - Notify-Gruppen: die Mitglieder sind nicht auslesbar. Wischt jemand daraus, ruht die ganze Gruppe; Knöpfe in Pushmeldungen wirken nur für einzeln gewählte Telefone.
-- Nie auf echten Telefonen geprüft (auch in Device Panel offen): Live-Aktivität auf iPhone, Android und mit Gruppen.
+- Auf dem iPhone des Nutzers läuft die Live-Aktivität mit Countdown und Balken (Bildschirmfoto 2026-12-26). Nie auf echten Telefonen geprüft: Android und Gruppen.
 
 ## Panel
 

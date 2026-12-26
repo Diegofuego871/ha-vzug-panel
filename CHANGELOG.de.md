@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.5] - 2026-12-26
+
+### Geändert
+
+- Live-Aktivität auf dem iPhone: Oben rechts steht das voraussichtliche Ende, zum Beispiel "ca. 16:12", statt der Prozentangabe. Den Fortschritt zeigt weiterhin der Balken. Braucht die Companion App ab 2026.8, ältere Versionen zeigen weiter Prozent.
+
 ## [1.0.4] - 2026-12-25
 
 ### Geändert
@@ -323,6 +329,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[1.0.5]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.5
 [1.0.4]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.4
 [1.0.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.2

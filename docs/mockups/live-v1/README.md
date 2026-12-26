@@ -1,5 +1,7 @@
 # Endzeit in der Live-Aktivität (Mockup v1)
 
+**Entscheid des Nutzers (2026-12-26): A**, gebaut in 1.0.5.
+
 Wunsch des Nutzers (2026-12-26): auf dem Sperrbildschirm sehen, wann das Programm voraussichtlich endet. Zeiten und Geräte sind erfunden.
 
 ![Varianten](live-telefon.png)

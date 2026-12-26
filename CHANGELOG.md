@@ -2,6 +2,12 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.5] - 2026-12-26
+
+### Changed
+
+- Live Activity on the iPhone: shows the expected end, such as "~16:12", at the top right instead of the percentage. The bar still shows the progress. Needs the Companion App 2026.8 or later, older versions keep showing the percentage.
+
 ## [1.0.4] - 2026-12-25
 
 ### Changed
@@ -323,6 +329,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
+[1.0.5]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.5
 [1.0.4]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.4
 [1.0.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.2

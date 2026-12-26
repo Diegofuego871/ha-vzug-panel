@@ -335,9 +335,10 @@ class Notifier:
                 data |= {"progress": 100, "progress_max": 100}
             data["critical_text"] = message
         elif end is not None and end > now:
-            message = text(self.hass, "live_run", time=dt_util.as_local(end).strftime("%H:%M"))
-            # Der Countdown läuft auf dem Telefon, ohne weitere Meldungen
-            data |= {"chronometer": True, "when": int(end.timestamp())}
+            clock = dt_util.as_local(end).strftime("%H:%M")
+            message = text(self.hass, "live_run", time=clock)
+            # Der Countdown läuft auf dem Telefon, ohne weitere Meldungen. Auf dem iPhone verdeckt er den Text: die Endzeit steht dort rechts statt der Prozente
+            data |= {"chronometer": True, "when": int(end.timestamp()), "critical_text": text(self.hass, "live_end", time=clock)}
             if options["live_style"] == "bar" and start is not None and end > start:
                 data |= {"progress": round((now - start) / (end - start) * 100), "progress_max": 100}
         if cycle["program"]:

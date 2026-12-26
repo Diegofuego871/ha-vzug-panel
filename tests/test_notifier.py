@@ -211,6 +211,8 @@ async def test_live_activity(hass: HomeAssistant, washer: Appliance, freezer) ->
     assert start["title"] == "Waschmaschine" and start["message"] == "40°C Buntwäsche · Fertig um 10:00"
     assert start["data"]["live_update"] is True and start["data"]["chronometer"] is True and start["data"]["when"] == int(end.timestamp())
     assert (start["data"]["progress"], start["data"]["progress_max"]) == (0, 100) and "silent" not in start["data"]
+    # Das iPhone zeigt neben dem Countdown keinen Text: die Endzeit steht rechts, statt der Prozente
+    assert start["data"]["critical_text"] == "ca. 10:00"
     await advance(hass, freezer, 3600)
     # Der Balken wächst in Schritten von mindestens 5 %, nicht jede Minute
     updates = washer.sent[1:]
@@ -229,10 +231,12 @@ async def test_live_time_only_needs_no_updates(hass: HomeAssistant, washer: Appl
     await washer.run(60)
     await advance(hass, freezer, 3000)
     assert len(washer.sent) == 1 and "progress" not in washer.sent[0]["data"]
-    # Neues Ende: der Countdown wird nachgestellt
-    await washer.set(program_end=dt_util.utcnow() + timedelta(minutes=40))
+    # Neues Ende: der Countdown und die Endzeit werden nachgestellt
+    end = dt_util.utcnow() + timedelta(minutes=40)
+    await washer.set(program_end=end)
     await advance(hass, freezer, 1)
     assert len(washer.sent) == 2
+    assert washer.sent[0]["data"]["critical_text"] == "ca. 10:00" and washer.sent[1]["data"]["critical_text"] == f"ca. {dt_util.as_local(end):%H:%M}"
     await washer.note()
     await advance(hass, freezer, 1)
     assert washer.sent[-1]["message"] == "clear_notification"

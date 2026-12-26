@@ -2,7 +2,7 @@
 
 [English](MANUAL.md) · **Deutsch** · [Zurück zum README](../README.de.md)
 
-Alles, was das README kurz hält. Stand Version 1.0.4.
+Alles, was das README kurz hält. Stand Version 1.0.5.
 
 ## Unterstützte Geräte
 
@@ -39,7 +39,7 @@ Was ein Gerät kann, hängt von seiner Art ab:
 
 - **Pushmeldung:** wenn die Maschine fertig ist, mit den Knöpfen "Ausgeräumt" und "Später erinnern", in der Farbe und mit dem Symbol des Geräts. Programm, Dauer, Uhrzeit des Endes, Strom und Wasser sind einzeln wählbar, auch ihre Reihenfolge. Auf Wunsch mit Ruhezeit und der Restlaufzeit anderer Geräte
 - **Erinnerung:** so oft und in dem Abstand, den du eingibst. Türkontakte und Bewegungsmelder beenden sie, sobald jemand da war
-- **Live-Aktivität:** Restzeit auf dem Sperrbildschirm von iPhone und Android. Weggewischt bleibt sie bis zum nächsten Programm weg. Ab Werk aus, mit einem Test von 30 Sekunden
+- **Live-Aktivität:** Restzeit und voraussichtliches Ende auf dem Sperrbildschirm von iPhone (für das Ende Companion App ab 2026.8) und Android. Weggewischt bleibt sie bis zum nächsten Programm weg. Ab Werk aus, mit einem Test von 30 Sekunden
 
 ### Routinen
 

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](MANUAL.de.md) · [Back to the README](../README.md)
 
-Everything the README keeps short. As of version 1.0.4.
+Everything the README keeps short. As of version 1.0.5.
 
 ## Supported appliances
 
@@ -39,7 +39,7 @@ What an appliance can do depends on its type:
 
 - **Push message:** when the machine is finished, with the buttons "Unloaded" and "Remind me later", in the colour and with the symbol of the appliance. Programme, duration, time of the end, electricity and water can be chosen one by one, and so can their order. If you like, with quiet hours and the remaining time of other appliances
 - **Reminder:** as often and at the interval you enter. Door contacts and motion sensors end it as soon as somebody was there
-- **Live Activity:** remaining time on the lock screen of iPhone and Android. Swiped away, it stays away until the next programme. Off by default, with a test of 30 seconds
+- **Live Activity:** remaining time and expected end on the lock screen of iPhone (Companion App 2026.8 or later for the end) and Android. Swiped away, it stays away until the next programme. Off by default, with a test of 30 seconds
 
 ### Routines
 
