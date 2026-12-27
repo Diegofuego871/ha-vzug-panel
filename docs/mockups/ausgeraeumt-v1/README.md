@@ -1,5 +1,7 @@
 # "Ausgeräumt nach" am Telefon (ausgeraeumt-v1)
 
+**Entscheid des Nutzers 2026-12-27: Variante A "Zeile".**
+
 Wunsch des Nutzers 2026-12-27: Im Hochformat fehlt die Angabe ganz.
 Gezeichnet mit dem echten Panel: `node docs/mockups/ausgeraeumt-v1/src/build.mjs`. Nur das Telefon, denn am Desktop ist die Spalte schon da. Alle Werte sind erfunden.
 

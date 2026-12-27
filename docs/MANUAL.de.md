@@ -39,7 +39,7 @@ Was ein Gerät kann, hängt von seiner Art ab:
 
 - **Pushmeldung:** wenn die Maschine fertig ist, mit den Knöpfen "Ausgeräumt" und "Später erinnern", in der Farbe und mit dem Symbol des Geräts. Programm, Dauer, Uhrzeit des Endes, Strom und Wasser sind einzeln wählbar, auch ihre Reihenfolge. Auf Wunsch mit Ruhezeit und der Restlaufzeit anderer Geräte
 - **Erinnerung:** so oft und in dem Abstand, den du eingibst. Türkontakte und Bewegungsmelder beenden sie, sobald jemand da war
-- **Live-Aktivität:** Restzeit und voraussichtliches Ende auf dem Sperrbildschirm von iPhone (für das Ende Companion App ab 2026.8) und Android. Weggewischt bleibt sie bis zum nächsten Programm weg. Ab Werk aus, mit einem Test von 30 Sekunden
+- **Live-Aktivität:** Restzeit und voraussichtliches Ende auf dem Sperrbildschirm von iPhone (für das Ende Companion App ab 2026.8) und Android. Was wo steht, wählst du in der Vorschau: Stelle antippen, dann Endzeit, Prozent, Programm, Balken oder Hintergrund bestimmen. Weggewischt bleibt sie bis zum nächsten Programm weg. Ab Werk aus, mit einem Test von 30 Sekunden
 
 ### Routinen
 
@@ -131,6 +131,8 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 - **Restlaufzeit in Meldungen:** Sie gilt für den Moment der Meldung und zählt dort nicht weiter. Darum steht die Uhrzeit dabei.
 - **Protokoll und Statistik:** Sie beginnen mit Version 0.4.0, lange Zeiträume füllen sich also mit der Zeit. Von früheren Läufen kommen nur jene dazu, die das Gerät noch meldet. Die Dauer fehlt, wenn der Beginn nicht beobachtet wurde.
 - **Gruppen:** Notify-Gruppen aus der Konfigurationsdatei lassen sich wählen. Gruppen, die in der Oberfläche von Home Assistant angelegt sind, nehmen nur Text an und stehen deshalb nicht zur Wahl. Die Knöpfe in einer Pushmeldung wirken nur auf Telefonen, die einzeln als Empfänger gewählt sind.
+- **Ausgeräumt nach:** Genau ist nur der Tipp auf "Ausgeräumt". Sonst schliesst das Panel aus Hinweisen: Knitterschutz vorzeitig beendet, Gerät ausgeschaltet oder geweckt, ein bei den Erinnerungen oder in Routinen gewählter Melder, Tumbler im selben Bereich gestartet, nächstes Programm gestartet. "ca." heisst ungefähr, "max." heisst: spätestens dann war das Gerät leer. Nach 12 Stunden bleibt die Angabe leer. Erinnerungen und Routinen richten sich nicht nach diesen Hinweisen.
+- **Live-Aktivität gestalten:** Auf dem iPhone gehört zum Countdown immer ein Balken, und Prozent und Balken rücken in Schritten von rund 5 % vor. Hintergrund und "Leert sich" gibt es nur auf dem iPhone.
 - **Weggewischte Live-Aktivität:** Auf dem iPhone wird das Wegwischen erkannt, sobald sie etwa 20 Sekunden zu sehen war. Wer schneller ist, sieht sie nochmals. Bei einer Gruppe von Telefonen ruht nach dem Wegwischen die ganze Gruppe. Die Meldung "Fertig" kommt trotzdem.
 
 ## Sicherheit

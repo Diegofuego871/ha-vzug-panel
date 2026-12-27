@@ -39,7 +39,7 @@ What an appliance can do depends on its type:
 
 - **Push message:** when the machine is finished, with the buttons "Unloaded" and "Remind me later", in the colour and with the symbol of the appliance. Programme, duration, time of the end, electricity and water can be chosen one by one, and so can their order. If you like, with quiet hours and the remaining time of other appliances
 - **Reminder:** as often and at the interval you enter. Door contacts and motion sensors end it as soon as somebody was there
-- **Live Activity:** remaining time and expected end on the lock screen of iPhone (Companion App 2026.8 or later for the end) and Android. Swiped away, it stays away until the next programme. Off by default, with a test of 30 seconds
+- **Live Activity:** remaining time and expected end on the lock screen of iPhone (Companion App 2026.8 or later for the end) and Android. You choose what goes where in the preview: tap a place, then set end time, percent, programme, bar or background. Swiped away, it stays away until the next programme. Off by default, with a test of 30 seconds
 
 ### Routines
 
@@ -131,6 +131,8 @@ The button "Start programme" is disabled by default, because it starts the appli
 - **Remaining time in messages:** It applies to the moment of the message and does not count down there. The time of day is therefore next to it.
 - **Log and statistics:** They start with version 0.4.0, so long periods fill up over time. From earlier runs only those the appliance still reports are taken over. The duration is missing if the start was not observed.
 - **Groups:** Notify groups from the configuration file can be chosen. Groups created in the user interface of Home Assistant only accept text and are therefore not offered. The buttons in a push message only work on phones that are chosen individually as recipients.
+- **Unloaded after:** Only a tap on "Unloaded" is exact. Otherwise the panel infers it from signs: crease protection ended early, appliance switched off or woken, a sensor chosen for the reminders or in routines, tumble dryer in the same area started, next programme started. "~" means approximately, "max." means the appliance was empty by then at the latest. After 12 hours the value stays empty. Reminders and routines do not follow these signs.
+- **Designing the Live Activity:** On the iPhone the countdown always comes with a bar, and percent and bar advance in steps of about 5 %. Background and "Empties" exist on the iPhone only.
 - **Live Activity swiped away:** On the iPhone this is recognised once it has been visible for about 20 seconds. If you are faster, you see it again. With a group of phones, the whole group rests after swiping. The message "finished" still arrives.
 
 ## Security

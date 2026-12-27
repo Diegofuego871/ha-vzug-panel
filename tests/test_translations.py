@@ -165,7 +165,7 @@ def test_panel_uses_only_known_strings() -> None:
     unused = set()
     for key in known - built - quoted:
         match = re.fullmatch(r"(\w+?)(Title|Text)", key)
-        if not re.match(r"err_|tab_|kind_|live_|keep_|sort_|days_|result_|col_", key) and not (match and match[1] in quoted):
+        if not re.match(r"err_|tab_|kind_|live_|liveSide_|liveLine_|liveView_|keep_|sort_|days_|result_|col_", key) and not (match and match[1] in quoted):
             unused.add(key)
     assert not unused, sorted(unused)
 

@@ -70,7 +70,16 @@ TIMES = vol.All(int, vol.Range(1, 100))
 # Details der Fertig-Meldung; ihre Reihenfolge in den Einstellungen ist jene in der Meldung. Dieselben in DETAILS in settings-dialog.js (Test)
 DETAILS = ("program", "duration", "time", "energy", "water")
 
-DEVICE = vol.Schema(
+
+def _from_style(value: Any) -> Any:
+    """Bis 1.0.7 gab es nur "bar" (Balken und Restzeit) oder "time" (nur Restzeit)."""
+    if not isinstance(value, dict) or "live_style" not in value:
+        return value
+    style = vol.In(("bar", "time"))(value["live_style"])
+    return ({"live_bar": "none"} if style == "time" else {}) | {key: item for key, item in value.items() if key != "live_style"}
+
+
+DEVICE = vol.All(_from_style, vol.Schema(
     {
         # Anzeigename für Panel und Meldungen; leer heisst: der Name aus Home Assistant
         vol.Optional("name", default=""): vol.All(str, vol.Strip, vol.Length(max=60)),
@@ -96,13 +105,17 @@ DEVICE = vol.Schema(
         vol.Optional("others_devices", default=list): vol.All([vol.All(str, vol.Length(min=1, max=64))], vol.Length(max=100)),
         vol.Optional("live", default=False): bool,
         vol.Optional("live_recipients", default=list): NOTIFIES,
-        vol.Optional("live_style", default="bar"): vol.In(("bar", "time")),
+        # Was die Live-Aktivität an welcher Stelle zeigt, siehe `live_payload`. Dieselben Werte in live.js
+        vol.Optional("live_side", default="end"): vol.In(("end", "percent", "both")),
+        vol.Optional("live_line", default="count"): vol.In(("count", "text")),
+        vol.Optional("live_bar", default="fill"): vol.In(("fill", "drain", "none")),
+        vol.Optional("live_back", default="plain"): vol.In(("plain", "color")),
         # Nach dem Ende: sofort weg, noch live_minutes lang oder bis ausgeräumt. "10" stammt aus Versionen bis 0.5.0
         vol.Optional("live_keep", default="for"): vol.All(vol.In(("0", "10", "for", "ack")), lambda value: "for" if value == "10" else value),
         vol.Optional("live_minutes", default=10): MINUTES,
         vol.Optional("paused", default=False): bool,
     }
-)
+))
 
 
 def _action(step: dict[str, Any]) -> dict[str, Any]:

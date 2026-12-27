@@ -7,12 +7,14 @@ import re
 
 from aiohttp import web
 import pytest
+import voluptuous as vol
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, DATA_PANELS
 from homeassistant.core import HomeAssistant
 from yarl import URL
 
 from custom_components.vzug_panel.const import PANEL_ELEMENT, PANEL_STATIC_URL_PATH, PANEL_URL_PATH, PANEL_VERSION
 from custom_components.vzug_panel.panel import PanelFilesView, _panel_files
+from custom_components.vzug_panel.settings import DEVICE
 
 PANEL = Path(__file__).resolve().parents[1] / "custom_components" / "vzug_panel" / "panel"
 
@@ -76,3 +78,15 @@ def test_every_theme_variable_is_used() -> None:
     assert listed
     used = {name for file in PANEL.glob("*.js") for name in re.findall(r"var\((--[\w-]+)", file.read_text(encoding="utf-8"))}
     assert not set(re.findall(r'"(--[\w-]+)"', listed[1])) - used
+
+
+def test_live_choices_same_in_panel() -> None:
+    """Zur Wahl steht für die Live-Aktivität genau, was der Server annimmt."""
+    listed = re.search(r"PLACES = \{(.*?)\};", (PANEL / "live.js").read_text(encoding="utf-8"))
+    assert listed
+    for place, values in re.findall(r"(\w+): \[(.*?)\]", listed[1]):
+        for value in (names := re.findall(r'"(\w+)"', values)):
+            assert DEVICE({f"live_{place}": value})[f"live_{place}"] == value
+        assert DEVICE({})[f"live_{place}"] == names[0]
+        with pytest.raises(vol.Invalid):
+            DEVICE({f"live_{place}": "erfunden"})

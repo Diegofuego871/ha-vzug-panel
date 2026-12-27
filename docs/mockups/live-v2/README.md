@@ -1,5 +1,7 @@
 # Live-Aktivität: Vorschau und Einstellungen (live-v2)
 
+**Entscheid des Nutzers 2026-12-27: Variante B "Antippen".** Beim Bauen zeigte der Quelltext der App: "Kein Balken" geht auf dem iPhone nur ohne Countdown. "Schwarz" heisst jetzt "Standard", weil dort das Telefon bestimmt.
+
 Wunsch des Nutzers 2026-12-27: eine Vorschau und mehr Wahl, etwa Endzeit oder Prozent.
 Zeichnen: `node docs/mockups/live-v2/src/build.mjs`. Alle Werte sind erfunden.
 

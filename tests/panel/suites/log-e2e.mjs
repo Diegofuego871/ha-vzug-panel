@@ -285,6 +285,20 @@ if (devices.includes(false)) {
   check("Ausgeräumt: genau, ungefähr, höchstens", cells === "–|, 0:05|, ca. 1:30|Erkannt: Gerät ausgeschaltet, max. 2:05|Erkannt: Tumbler daneben gestartet, ca. 0:06|Erkannt: nächstes Programm gestartet, 0:07|\"Ausgeräumt\" getippt", cells);
   await o.ctx.close();
 }
+// Am Telefon steht es ausgeschrieben unter dem Lauf, mit dem Grund; wo nichts bekannt ist, fehlt die Zeile
+if (devices.includes(true)) {
+  const o = await open(browser, { mobile: true });
+  await o.page.evaluate(() => {
+    const at = (m) => new Date(Date.now() + m * 6e4).toISOString();
+    window.__server.log.d1 = [["tap", 7], ["off", 90], [null, null]].map(([sign, after], i) => ({ id: String(i), start: null, finished: at(-9000 + i * 300), emptied: after === null ? null : at(-9000 + i * 300 + after), emptied_by: sign, program: "A", energy: null, water: null, result: "done" })).reverse();
+  });
+  await o.frame.locator('.vz-tile [title="Protokoll"]').first().click();
+  await o.frame.locator("tbody .vz-c-emptied").first().waitFor({ state: "attached" });
+  const lines = await o.frame.locator("tbody .vz-c-emptied").evaluateAll((all) => all.map((el) => (getComputedStyle(el).display === "none" ? "" : ["::before", "", "::after"].map((x) => (x ? (getComputedStyle(el, x).content.match(/"((?:[^"\\]|\\.)*)"/g) || []).map((y) => y.slice(1, -1)).join("") : el.textContent)).join(""))).join("|"));
+  check("Handy: Ausgeräumt nach, mit Grund", lines === "|Ausgeräumt nach ca. 1:30 · Gerät ausgeschaltet|Ausgeräumt nach 0:07", lines);
+  check("Handy: nichts ragt hinaus", !(await overflow(o.frame)), await overflow(o.frame));
+  await o.ctx.close();
+}
 // In der Schweiz steht auf Deutsch der Punkt, wie in den Meldungen (test_push); Österreich und Deutschland haben das Komma
 if (devices.includes(false)) {
   for (const [country, lang, usage, sum] of [["CH", "de", "0.4 kWh", "≤ 2.1 kWh"], ["AT", "de", "0,4 kWh", "≤ 2,1 kWh"], ["CH", "en", "0.4 kWh", "≤ 2.1 kWh"]]) {

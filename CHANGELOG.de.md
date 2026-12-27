@@ -2,6 +2,23 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.8] - 2026-12-27
+
+### Neu
+
+- Live-Aktivität selbst gestalten: Die Vorschau zeigt sie wie auf iPhone oder Android. Tippe auf eine Stelle und wähle, was dort steht: Endzeit, Prozent oder beides, Countdown oder Programm und Endzeit, dazu Balken und Hintergrund.
+- Ganze Bereiche lassen sich ordnen, mit dem Finger, der Maus oder den Pfeiltasten. Die Reihenfolge in Home Assistant bleibt, wie sie ist.
+- "Ausgeräumt nach" wird erkannt, auch wenn niemand "Ausgeräumt" tippt: Der Knitterschutz endet vorzeitig, das Gerät wird ausgeschaltet oder geweckt, ein gewählter Melder löst aus, der Tumbler im selben Bereich oder das nächste Programm startet. Solche Angaben tragen "ca." oder "max.". Ältere Läufe werden ergänzt, soweit es geht.
+
+### Geändert
+
+- Protokoll am Telefon: "Ausgeräumt nach" steht jetzt auch im Hochformat, mit dem Grund.
+- Aus der Anzeige "Nur Restzeit" der Live-Aktivität wird "Kein Balken". Auf dem iPhone gehört zum Countdown trotzdem ein Balken, wie bisher.
+
+### Behoben
+
+- Nach dem Drehen des iPhones und zurück waren die Zahlenfelder im Protokoll viel zu hoch.
+
 ## [1.0.7] - 2026-12-27
 
 ### Geändert
@@ -365,6 +382,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[1.0.8]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.8
 [1.0.7]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.7
 [1.0.5]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.5
 [1.0.4]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.4

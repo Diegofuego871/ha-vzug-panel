@@ -1,7 +1,7 @@
 """
 Protokoll je Maschine: Beginn, Ende, Programm, Verbrauch und wann ausgeräumt wurde. Nach einem Jahr verschwindet ein Eintrag von selbst.
 
-Unbekanntes bleibt leer (None) und wird nie geschätzt. Lief Home Assistant nicht, stammt der Eintrag aus den letzten Meldungen der Maschine:
+Unbekanntes bleibt leer (None). Geschätzt wird nur, wann ausgeräumt wurde, und `emptied_by` sagt woran (unloading.py). Lief Home Assistant nicht, stammt der Eintrag aus den letzten Meldungen der Maschine:
 dann fehlen Beginn und Dauer.
 """
 

@@ -2,6 +2,23 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.8] - 2026-12-27
+
+### Added
+
+- Design the Live Activity yourself: the preview shows it as on iPhone or Android. Tap a place and choose what it shows: end time, percent or both, countdown or programme and end time, plus bar and background.
+- Whole areas can be arranged, with a finger, the mouse or the arrow keys. The order in Home Assistant stays as it is.
+- "Unloaded after" is detected even if nobody taps "Unloaded": crease protection ends early, the appliance is switched off or woken, a chosen sensor reports someone, the tumble dryer in the same area or the next programme starts. Such values carry "~" or "max.". Older runs are filled in where possible.
+
+### Changed
+
+- Log on the phone: "Unloaded after" now also appears in portrait, with the reason.
+- The Live Activity display "Remaining time only" is now "No bar". On the iPhone the countdown still comes with a bar, as before.
+
+### Fixed
+
+- After turning the iPhone and back, the number tiles in the log were far too high.
+
 ## [1.0.7] - 2026-12-27
 
 ### Changed
@@ -365,6 +382,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
+[1.0.8]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.8
 [1.0.7]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.7
 [1.0.5]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.5
 [1.0.4]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.4

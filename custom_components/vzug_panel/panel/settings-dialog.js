@@ -1,6 +1,6 @@
 // Einstellungen einer Maschine: vier Reiter, die Vorschau nur unter "Anzeige" und dort zuunterst (Wunsch des Nutzers).
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf }, { routineList }, { openFlowAll }, { silenced }, { samples }, { sorter }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "flow", "content", "order"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf }, { routineList }, { openFlowAll }, { silenced }, { samples }, { sorter }, { livePreview }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "flow", "content", "order", "live"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 // Dieselben wie SYMBOLS in settings.py (Test)
@@ -161,10 +161,10 @@ export async function openSettings(ctx, deviceId) {
         ? ctx.busy(test, async () => { await ctx.call("test_live", { device_id: deviceId, options: draft }); toast(root, t("testLiveSent")); }) : toast(root, t("needRecipient"), true)) });
       const keep = minuteStepper(t, { label: t("keep_for"), value: draft.live_minutes, onChange: set("live_minutes") });
       keep.hidden = draft.live_keep !== "for";
-      return [row("live", "cell", h("div", {},
+      const shown = livePreview(ctx, draft, { kind, name: shownName, set });
+      return [row("live", "cell", h("div", {}, shown.el,
       section(t("phones"), picker(t, { label: t("phones"), multi: true, items: [...phones].sort((a, b) => (b.iconName === "phone") - (a.iconName === "phone")), value: draft.live_recipients, onChange: set("live_recipients") }), phones.some((p) => p.iconName !== "phone") && h("p", { class: "vz-sub vz-lead" }, t("liveGroups"))),
-      section(t("liveStyle"), chips({ label: t("liveStyle"), value: draft.live_style, onChange: set("live_style"), items: ["bar", "time"].map((id) => ({ id, label: t(`live_${id}`) })) })),
-      section(t("liveKeep"), chips({ label: t("liveKeep"), value: draft.live_keep, onChange: (v) => { set("live_keep")(v); keep.hidden = v !== "for"; }, items: ["0", "for", "ack"].map((id) => ({ id, label: t(`keep_${id}`) })) })), keep,
+      section(t("liveKeep"), chips({ label: t("liveKeep"), value: draft.live_keep, onChange: (v) => { set("live_keep")(v); keep.hidden = v !== "for"; shown.draw(); }, items: ["0", "for", "ack"].map((id) => ({ id, label: t(`keep_${id}`) })) })), keep,
       h("div", { class: "vz-actions" }, test), h("p", { class: "vz-sub" }, t("testLiveText")),
       h("p", { class: "vz-sub vz-lead" }, t("liveNeeds"))))];
     },

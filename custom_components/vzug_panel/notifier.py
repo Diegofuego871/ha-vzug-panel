@@ -32,6 +32,8 @@ ACK, LATER = "VZUG_PANEL_ACK_", "VZUG_PANEL_LATER_"
 EVENT_ACTION = "mobile_app_notification_action"
 # Android meldet weggewischte Meldungen. Das Ereignis für iOS gibt es in Home Assistant 2026.12 noch nicht, siehe live_tokens.py
 EVENTS_DISMISSED = ("mobile_app_notification_cleared", "mobile_app_live_activity_dismissed")
+# Grund der Karte auf dem iPhone, wenn sie die Farbe des Geräts trägt
+DARK = "#0b0d12"
 PHONE = "notify.mobile_app_"
 # Schreibt eine Routine so kurz vor "Später erinnern", genügt ihre Meldung
 SAME_REMINDER = timedelta(minutes=5)
@@ -41,6 +43,11 @@ ICONS = {"wash": "mdi:washing-machine", "dry": "mdi:tumble-dryer", "dish": "mdi:
 
 def notify_targets(hass: HomeAssistant) -> list[str]:
     return sorted(f"notify.{name}" for name in hass.services.async_services_for_domain("notify") if name not in NOT_A_TARGET)
+
+
+def mixed(color: str, other: str, part: float) -> str:
+    """Zwei Farben mischen, wie color-mix(in srgb, …) im Panel."""
+    return "#" + "".join(f"{round(int(color[i:i + 2], 16) * part + int(other[i:i + 2], 16) * (1 - part)):02x}" for i in (1, 3, 5))
 
 
 def in_window(now: datetime, start: str, end: str) -> bool:
@@ -319,28 +326,48 @@ class Notifier:
 
     # ----- Live-Aktivität -----
 
+    @staticmethod
+    def _live_moves(options: dict[str, Any]) -> bool:
+        """Zeigt sie etwas, das unterwegs nachgeführt werden muss? Der Countdown läuft auf dem Telefon."""
+        return options["live_bar"] != "none" or options["live_side"] != "end"
+
     def live_payload(self, machine: Machine, cycle: dict[str, Any], options: dict[str, Any], *, update: bool, done: bool = False) -> dict[str, Any]:
+        """
+        iPhone: Name, darunter der Countdown oder der Text, rechts `critical_text`, unten der Balken. Android: Name und Countdown, Balken, Text; dort
+        gibt es keine Stelle rechts, darum stehen die Prozente auch im Text. Ohne `progress` zeichnet das iPhone zum Countdown trotzdem einen Balken.
+        live.js zeichnet dasselbe als Vorschau.
+        """
         now = dt_util.utcnow()
         url, color = f"/{PANEL_URL_PATH}", options["color"]
+        bar = {"progress_max": 100, **({"progress_bar_direction": "decreasing"} if options["live_bar"] == "drain" else {})}
         data: dict[str, Any] = {
             "tag": self.live_tag(machine.id), "live_update": True, "notification_icon": self.symbol(machine, options), "notification_icon_color": color, "color": color,
             "url": url, "clickAction": url, "alert_once": True, "sticky": True,
         }
+        if options["live_back"] == "color":
+            data |= {"background_color": mixed(color, DARK, 0.38), "notification_icon_color": mixed(color, "#ffffff", 0.75)}
         if update:
             data["silent"] = True
         start, end = parse(cycle["start"]), parse(cycle["end"])
         message = text(self.hass, "live_done" if done else "live_run_plain")
         if done:
-            if options["live_style"] == "bar":
-                data |= {"progress": 100, "progress_max": 100}
+            if options["live_bar"] != "none":
+                data |= {"progress": 100, **bar}
             data["critical_text"] = message
         elif end is not None and end > now:
             clock = dt_util.as_local(end).strftime("%H:%M")
-            message = text(self.hass, "live_run", time=clock)
-            # Der Countdown läuft auf dem Telefon, ohne weitere Meldungen. Auf dem iPhone verdeckt er den Text: die Endzeit steht dort rechts statt der Prozente
-            data |= {"chronometer": True, "when": int(end.timestamp()), "critical_text": text(self.hass, "live_end", time=clock)}
-            if options["live_style"] == "bar" and start is not None and end > start:
-                data |= {"progress": round((now - start) / (end - start) * 100), "progress_max": 100}
+            message, side = text(self.hass, "live_run", time=clock), text(self.hass, "live_end", time=clock)
+            if start is not None and start <= now:
+                percent = min(99, round((now - start) / (end - start) * 100))
+                if options["live_bar"] != "none":
+                    data |= {"progress": percent, **bar}
+                if options["live_side"] != "end":
+                    side = f"{percent}%" if options["live_side"] == "percent" else f"{percent}% · {clock}"
+                    if options["live_line"] == "count":
+                        message = f"{percent}% · {message}"
+            data["critical_text"] = side
+            if options["live_line"] == "count":
+                data |= {"chronometer": True, "when": int(end.timestamp())}
         if cycle["program"]:
             message = f"{cycle['program']} · {message}"
         return {"title": self.name(machine, options), "message": message, "data": data}
@@ -372,7 +399,7 @@ class Notifier:
             try:
                 for _ in range(LIVE_TEST_STEP, LIVE_TEST, LIVE_TEST_STEP):
                     await _sleep(LIVE_TEST_STEP)
-                    if options["live_style"] == "bar":
+                    if self._live_moves(options):
                         await send(update=True)
                 await _sleep(LIVE_TEST_STEP)
                 await send(update=True, done=True)
@@ -434,7 +461,7 @@ class Notifier:
                 end()
                 return
             due = now - parse(live["at"]) >= timedelta(seconds=LIVE_INTERVAL)
-            if live["end"] != cycle["end"] or (event == "tick" and due and options["live_style"] == "bar" and cycle["end"] and self._moved(cycle, live, now)):
+            if live["end"] != cycle["end"] or (event == "tick" and due and self._live_moves(options) and cycle["end"] and self._moved(cycle, live, now)):
                 live.update(at=now.isoformat(), end=cycle["end"])
                 self.tracker.async_save()
                 self._background(tag, targets, self.live_payload(machine, cycle, options, update=True))

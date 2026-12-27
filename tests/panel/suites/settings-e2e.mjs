@@ -231,14 +231,39 @@ for (const mobile of devices) {
   await dlg.locator('[data-key="live"]').click();
   await dlg.getByText("Test starten").click();
   check(`${where}: Test ohne Telefon wird nicht geschickt`, (await p.frame.locator(".vz-toast").textContent()) === "Bitte mindestens einen Empfänger wählen." && !(await calls(p.page, "test_live")).length);
-  check(`${where}: Live für Telefone und Gruppen, Telefone zuerst`, (await dlg.locator(".vz-extra .vz-section").first().locator(".vz-chip").allTextContents()).join() === "Anna,Ben,Familie");
+  check(`${where}: Live für Telefone und Gruppen, Telefone zuerst`, (await dlg.locator('[role="group"][aria-label="Telefone und Gruppen"] .vz-chip').allTextContents()).join() === "Anna,Ben,Familie");
   await dlg.locator('[data-id="notify.mobile_app_anna"]').click();
   await dlg.locator('[data-id="notify.familie"]').click();
   await dlg.getByText("Test starten").click();
   await p.frame.getByText("Der Test läuft 30 Sekunden").waitFor();
   const live = (await calls(p.page, "test_live"))[0];
   check(`${where}: Live-Test mit dem Entwurf`, live.device_id === "d3" && live.options.color === "#db2777" && live.options.symbol === "silverware-fork-knife");
-  await dlg.locator('[data-id="time"]').click();
+  // Vorschau: Stelle antippen, darunter wählen. Sie zeigt, was die Apps daraus machen
+  const face = dlg.locator(".vz-wall"), spot = (id) => dlg.locator(`[data-spot="${id}"]`), pick = (id) => dlg.locator(`.vz-live [data-id="${id}"]`).click();
+  const drawn = () => face.evaluate((el) => `${el.innerText.replace(/\s+/g, " ").trim()}|${el.querySelector(".vz-livebar i")?.style.width ?? "-"}`);
+  check(`${where}: Vorschau wie auf dem iPhone`, (await drawn()) === "Spüler oben 42:14 ca. 14:00|64%", await drawn());
+  await pick("both");
+  check(`${where}: Stelle oben rechts ist vorgewählt`, (await drawn()) === "Spüler oben 42:14 64% · 14:00|64%", await drawn());
+  await spot("bar").click();
+  check(`${where}: Antippen wechselt die Wahl, der Fokus bleibt`, (await dlg.locator('.vz-live [role="radiogroup"][aria-label="Balken"]').count()) === 1 && (await spot("bar").evaluate((el) => el === el.getRootNode().activeElement && el.getAttribute("aria-pressed") === "true")));
+  await pick("drain");
+  check(`${where}: Balken leert sich`, (await drawn()).endsWith("|36%"), await drawn());
+  await pick("none");
+  check(`${where}: Countdown hat auf dem iPhone immer einen Balken, und das steht da`, (await drawn()).endsWith("|36%") && (await dlg.locator(".vz-livenote").textContent()).startsWith("Auf dem iPhone gehört zum Countdown"), await drawn());
+  await spot("line").click();
+  await pick("text");
+  check(`${where}: Text statt Countdown, ohne Balken`, (await drawn()) === "Spüler oben 40 °C Buntwäsche · Fertig um 14:00 64% · 14:00|-" && !(await dlg.locator(".vz-livenote").isVisible()), await drawn());
+  check(`${where}: Stelle des Balkens bleibt antippbar`, (await spot("bar").boundingBox()).height >= 43.5);
+  await pick("count");
+  await pick("color");
+  await layout("live-iphone");
+  await pick("android");
+  check(`${where}: Android zeigt die Prozente im Text und keinen Balken`, (await drawn()) === "Spüler oben · 42:14 40 °C Buntwäsche · 64% · Fertig um 14:00|-" && !(await dlg.getByText("Hintergrund", { exact: true }).isVisible()), await drawn());
+  await layout("live-android");
+  await pick("done");
+  check(`${where}: nach dem Ende`, (await drawn()) === "Spüler oben 40 °C Buntwäsche · Fertig|-" && !(await face.locator("button").count()), await drawn());
+  await pick("run");
+  await pick("ios");
   // Jede Dauer lässt sich eintippen; unter 10 gehen die Knöpfe in Einerschritten
   const keep = dlg.getByLabel('Eine Weile "Fertig"', { exact: true });
   await keep.fill("3");
@@ -258,7 +283,7 @@ for (const mobile of devices) {
   await dlg.getByText("Speichern", { exact: true }).click();
   await dlg.waitFor({ state: "detached" });
   const { options } = (await calls(p.page, "save_device")).at(-1);
-  const want = { name: "Spüler oben", kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], push_details: ["water", "program", "duration"], remind: true, remind_minutes: 35, remind_times: 5, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna", "notify.familie"], live_style: "time", live_keep: "ack", live_minutes: 2, paused: false };
+  const want = { name: "Spüler oben", kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], push_details: ["water", "program", "duration"], remind: true, remind_minutes: 35, remind_times: 5, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna", "notify.familie"], live_side: "both", live_line: "count", live_bar: "none", live_back: "color", live_keep: "ack", live_minutes: 2, paused: false };
   check(`${where}: alles gespeichert`, JSON.stringify(options) === JSON.stringify(want), JSON.stringify(options));
 
   await gear(1);

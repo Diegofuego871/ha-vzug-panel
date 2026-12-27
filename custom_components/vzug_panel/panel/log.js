@@ -37,6 +37,13 @@ export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
   let sort = { key: "finished", desc: true };
   let shown = PAGE;
 
+  // Am Telefon steht die Erklärung ausgeschrieben dahinter, am Desktop im Tooltip
+  const unloaded = (e) => {
+    const sign = e.emptied && e.emptied_by ? t(`sign_${e.emptied_by}`) : null;
+    const guessed = sign && e.emptied_by !== "tap";
+    return h("td", { class: "vz-c-emptied", title: guessed ? t("detected", { sign }) : sign, "data-label": e.waited === null ? null : t("unloadedAfter"), "data-sign": guessed ? sign : null }, waited(t, e));
+  };
+
   const select = (label, options, value, onChange, extra = "") => {
     const el = h("select", { class: `vz-select ${extra}`, "aria-label": label, onchange: () => { onChange(el.value); refine(); } }, options.map(([id, text]) => h("option", { value: id }, text)));
     el.value = value;
@@ -116,7 +123,7 @@ export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
       h("td", { class: "vz-c-duration", "data-label": t("col_duration") }, clock(e.minutes)),
       h("td", { class: "vz-c-energy" }, e.energy ? `${ctx.number(e.energy)} kWh` : "–"),
       h("td", { class: "vz-c-water" }, e.water ? `${ctx.number(e.water)} l` : "–"),
-      h("td", { class: "vz-c-emptied", title: e.emptied && e.emptied_by ? t(`sign_${e.emptied_by}`) : null }, waited(t, e)))));
+      unloaded(e))));
     table.hidden = !hits.length;
     more.hidden = hits.length <= shown;
     none.hidden = !!hits.length;

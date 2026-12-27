@@ -227,7 +227,7 @@ async def test_live_activity(hass: HomeAssistant, washer: Appliance, freezer) ->
 
 
 async def test_live_time_only_needs_no_updates(hass: HomeAssistant, washer: Appliance, freezer) -> None:
-    await options(hass, washer, live=True, live_recipients=[PHONE], live_style="time", live_keep="0")
+    await options(hass, washer, live=True, live_recipients=[PHONE], live_bar="none", live_keep="0")
     await washer.run(60)
     await advance(hass, freezer, 3000)
     assert len(washer.sent) == 1 and "progress" not in washer.sent[0]["data"]
@@ -240,6 +240,51 @@ async def test_live_time_only_needs_no_updates(hass: HomeAssistant, washer: Appl
     await washer.note()
     await advance(hass, freezer, 1)
     assert washer.sent[-1]["message"] == "clear_notification"
+
+
+@pytest.mark.parametrize(
+    ("chosen", "critical", "message", "countdown", "bar"),
+    [
+        ({}, "ca. 10:00", "40°C Buntwäsche · Fertig um 10:00", True, (50, None)),
+        ({"live_side": "percent"}, "50%", "40°C Buntwäsche · 50% · Fertig um 10:00", True, (50, None)),
+        ({"live_side": "both", "live_bar": "drain"}, "50% · 10:00", "40°C Buntwäsche · 50% · Fertig um 10:00", True, (50, "decreasing")),
+        ({"live_side": "percent", "live_line": "text", "live_bar": "none"}, "50%", "40°C Buntwäsche · Fertig um 10:00", False, None),
+    ],
+)
+async def test_live_as_chosen(hass: HomeAssistant, washer: Appliance, freezer, chosen, critical, message, countdown, bar) -> None:
+    """Auf dem iPhone verdeckt der Countdown den Text; Android zeigt ihn immer und hat keine Stelle oben rechts, darum stehen die Prozente auch darin."""
+    await options(hass, washer, live=True, live_recipients=[PHONE], **chosen)
+    await washer.run(60)
+    await advance(hass, freezer, 1800)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    machine = hass.data[DATA_MANAGER].tracker.machines[washer.id]
+    notifier = hass.data[DATA_MANAGER].notifier
+    chosen = hass.data[DATA_MANAGER].settings.device(washer.id)
+    sent = notifier.live_payload(machine, washer.cycle, chosen, update=True)
+    data = sent["data"]
+    assert (data["critical_text"], sent["message"], data.get("chronometer", False), "when" in data) == (critical, message, countdown, countdown)
+    assert (None if "progress" not in data else (data["progress"], data.get("progress_bar_direction"))) == bar
+    # Prozente brauchen Aktualisierungen, auch ohne Balken
+    assert len(washer.sent) > 3
+    done = notifier.live_payload(machine, washer.cycle, chosen, update=True, done=True)
+    assert done["data"]["critical_text"] == "Fertig" and ("progress" in done["data"]) is (bar is not None)
+
+
+async def test_live_background(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Die Karte in der Farbe des Geräts bleibt dunkel, Symbol und Balken heben sich davon ab. Ohne Wahl bestimmt das Telefon."""
+    await washer.run(60)
+    manager = hass.data[DATA_MANAGER]
+    payload = lambda **values: manager.notifier.live_payload(manager.tracker.machines[washer.id], washer.cycle, DEVICE({"color": "#2563eb", **values}), update=False)["data"]  # noqa: E731
+    assert "background_color" not in payload() and payload()["notification_icon_color"] == "#2563eb"
+    tinted = payload(live_back="color")
+    assert (tinted["background_color"], tinted["notification_icon_color"], tinted["color"]) == ("#152e64", "#5c8af0", "#2563eb")
+
+
+def test_live_choice_of_earlier_versions() -> None:
+    """Bis 1.0.7 gab es nur "Balken und Restzeit" oder "Nur Restzeit"."""
+    assert DEVICE({"live_style": "time"}) == DEVICE({"live_bar": "none"}) and DEVICE({"live_style": "bar"}) == DEVICE({})
+    with pytest.raises(vol.Invalid):
+        DEVICE({"live_style": "erfunden"})
 
 
 async def test_live_swiped_away(hass: HomeAssistant, washer: Appliance, freezer) -> None:
@@ -599,7 +644,7 @@ async def test_live_trial_run_pressed_twice_keeps_the_order(hass: HomeAssistant,
     monkeypatch.setattr("custom_components.vzug_panel.notifier.async_send", send)
     monkeypatch.setattr("custom_components.vzug_panel.notifier._sleep", sleep)
     notifier, machine = hass.data[DATA_MANAGER].notifier, hass.data[DATA_MANAGER].tracker.machines[washer.id]
-    draft = DEVICE({"live_recipients": [PHONE], "live_style": "time"})
+    draft = DEVICE({"live_recipients": [PHONE], "live_bar": "none"})
     assert await notifier.async_test_live(machine, draft)
     await asyncio.sleep(0)
     second = hass.async_create_task(notifier.async_test_live(machine, draft))

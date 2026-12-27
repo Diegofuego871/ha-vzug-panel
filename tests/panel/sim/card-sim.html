@@ -42,7 +42,7 @@
   const formatEntityState = (s, value = s.state) => value;
   // Was das Fenster hinter der Karte braucht: Abonnement, Protokoll, Einstellungen
   const OPTIONS = { name: "", kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", symbol: "auto", push: false, recipients: [], push_details: ["program", "energy", "water"], remind: false, remind_minutes: 30, remind_times: 3, remind_unless: [], quiet: false,
-    quiet_from: "22:00", quiet_to: "07:00", others: false, others_all: true, others_devices: [], live: false, live_recipients: [], live_style: "bar", live_keep: "for", live_minutes: 10, paused: false };
+    quiet_from: "22:00", quiet_to: "07:00", others: false, others_all: true, others_devices: [], live: false, live_recipients: [], live_side: "end", live_line: "count", live_bar: "fill", live_back: "plain", live_keep: "for", live_minutes: 10, paused: false };
   Object.assign(server, { admin: params.has("admin"), ws: [], subscribers: new Set(), fail: {}, options: Object.fromEntries(D.map((id) => [id, { ...OPTIONS, color: machines[id].display.color }])) });
   const run = (days, program, minutes, energy, water) => ({ id: String(days), start: minutes ? at(-days * 1440 - minutes) : null, finished: at(-days * 1440), emptied: null, program, energy, water, result: "done" });
   const LOG = { [D[0]]: [run(1, "40 °C Buntwäsche", 84, "0.6", "89"), run(2, "40 °C Buntwäsche", null, "0.7", "83"), run(5, "Sprint 20", 22, "0.2", "34")] };
