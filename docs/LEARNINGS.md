@@ -20,7 +20,7 @@ Was die Prüfer bei der Aufnahme unserer Integrationen beanstandet haben. Jeder 
 
 | Projekt | Beanstandung | Hier |
 |---|---|---|
-| Alarmageddon 2.16.0 | Hochgeladene Töne liessen sich ohne Anmeldung herunterladen | Jeder Ton, auch die mitgelieferten, nur mit Anmeldung oder signierter, kurz gültiger Adresse |
+| Alarmageddon 2.16.0 | Hochgeladene Töne liessen sich ohne Anmeldung herunterladen | Jeder Ton, auch die mitgelieferten, nur mit Anmeldung oder signierter, kurz gültiger Adresse; nur über die Mediathek signiert Home Assistant selbst, in der Regel für einen Tag |
 | Alarmageddon 2.16.0 | Suche nach Dateien und Programmen im Event-Loop | Dateien nur über `async_add_executor_job` |
 | Device Panel 2.112.1 | Zugriff auf Interna von HACS (`hass.data["hacs"]`), im Browser auf dessen Befehle | Andere Integrationen nur über Zustände, Dienste und Verzeichnisse. Einzige Ausnahme, Entscheid des Nutzers (2026-12-23): `live_tokens.py` liest von `mobile_app`, um das Wegwischen auf dem iPhone zu erkennen. Bei der Aufnahme in HACS kann das auffallen |
 | UniFi Dynamic, Device Panel 2.100.0 | Entitäten einer anderen Integration aktiviert, deaktiviert und geschaltet | Von sich aus nie. Schalten nur in Routinen, was der Nutzer dort selbst auswählt |
