@@ -137,7 +137,7 @@ The button "Start programme" is disabled by default, because it starts the appli
 
 - Every user sees the panel. Without administrator rights it only shows the tiles, the log and the statistics, read-only. Only administrators may change, test or trigger anything; the server checks this and does not even send recipients and routines to others.
 - The dashboard card itself only reads the sensor "Dashboard card". Like any state, every signed-in user can read it. It holds what the tile shows, no recipients and no address. Only the window that opens on a tap calls commands of the panel, with the same rights as there.
-- The entities of an appliance follow the rights of Home Assistant. By default every user may operate them, also child lock, stopping a programme and software updates.
+- The entities of an appliance follow the rights of Home Assistant. By default every user may operate them, also child lock and stopping a programme. Only administrators may update the software.
 - You enter user name and password of an appliance in the dialog of Home Assistant. They are only in its configuration, never in the panel or the log.
 - Only the source code of the panel is reachable without login, because browsers load modules without a token. It contains no user data.
 - The media player fetches tones through a signed address that expires shortly after the tone ends. If the player refuses it, or a tone is started from the media browser, Home Assistant signs the address itself, usually for a day.

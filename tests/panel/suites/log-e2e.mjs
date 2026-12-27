@@ -270,5 +270,23 @@ for (const mobile of devices) {
   check(`${where}: unlesbarer Zeitpunkt stört nicht`, (await chart.locator(".vz-hero b").textContent()) === `${(await wanted("Asia/Tokyo")).split("|")[1]} Läufe` && !q.errors.length, q.errors.join("; "));
   await q.ctx.close();
 }
+// In der Schweiz steht auf Deutsch der Punkt, wie in den Meldungen (test_push); Österreich und Deutschland haben das Komma
+if (devices.includes(false)) {
+  for (const [country, lang, usage, sum] of [["CH", "de", "0.4 kWh", "≤ 2.1 kWh"], ["AT", "de", "0,4 kWh", "≤ 2,1 kWh"], ["CH", "en", "0.4 kWh", "≤ 2.1 kWh"]]) {
+    const o = await open(browser, { lang });
+    await o.page.evaluate(([where, language]) => { window.__server.country = where; window.__panel.hass = window.__hass(language); window.__publish(); }, [country, lang]);
+    const tile = await o.frame.locator(".vz-tile").nth(1).textContent();
+    await o.frame.locator(".vz-tile").first().locator(`[title="${lang === "de" ? "Protokoll" : "Log"}"]`).click();
+    const box = o.frame.locator(".vz-dlg").first();
+    await box.waitFor();
+    const cells = await box.locator("tbody .vz-c-energy").allTextContents();
+    const sums = await box.locator(".vz-sums b").allTextContents();
+    await box.locator('[data-metric="energy"]').click();
+    const chart = await o.frame.locator(".vz-dlg").last().textContent();
+    const [right, wrong] = usage.includes(",") ? [/\d,\d+ kWh/, /\d\.\d+ kWh/] : [/\d\.\d+ kWh/, /\d,\d+ kWh/];
+    check(`Zahlen: ${country}, ${lang}`, tile.includes(usage) && cells.includes(usage) && sums.includes(sum) && right.test(chart) && !wrong.test(chart), `${tile} | ${cells} | ${sums} | ${chart}`);
+    await o.ctx.close();
+  }
+}
 await browser.close();
 done();

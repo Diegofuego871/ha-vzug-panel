@@ -137,7 +137,7 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 
 - Das Panel sieht jeder Benutzer. Ohne Administratorrechte zeigt es nur die Kacheln, das Protokoll und die Statistik, rein lesend. Ändern, testen und auslösen dürfen nur Administratoren; das prüft der Server, und Empfänger und Routinen schickt er anderen gar nicht.
 - Die Dashboard-Karte selbst liest nur den Sensor "Dashboard-Karte". Wie jeden Zustand kann ihn jeder angemeldete Benutzer lesen. Er enthält, was die Kachel zeigt, keine Empfänger und keine Adresse. Erst das Fenster, das ein Tipp öffnet, ruft Befehle des Panels, mit denselben Rechten wie dort.
-- Für die Entitäten eines Geräts gelten die Rechte von Home Assistant. In der Regel darf sie jeder Benutzer bedienen, auch Kindersicherung, Programmstopp und Software-Aktualisierung.
+- Für die Entitäten eines Geräts gelten die Rechte von Home Assistant. In der Regel darf sie jeder Benutzer bedienen, auch Kindersicherung und Programmstopp. Software aktualisieren dürfen nur Administratoren.
 - Benutzername und Passwort eines Geräts gibst du im Dialog von Home Assistant ein. Sie stehen nur in dessen Konfiguration, nie im Panel oder im Log.
 - Ohne Anmeldung erreichbar ist nur der Quelltext des Panels, weil Browser Module ohne Token laden. Er enthält keine Daten des Nutzers.
 - Töne holt der Medienplayer über eine signierte Adresse, die kurz nach dem Ende des Tons abläuft. Lehnt er sie ab oder startest du einen Ton aus der Mediathek, signiert Home Assistant die Adresse selbst, in der Regel für einen Tag.

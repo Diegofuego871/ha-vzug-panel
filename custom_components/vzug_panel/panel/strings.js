@@ -319,7 +319,7 @@ export const STRINGS = {
     needStep: "Please insert at least one step.",
     // Anzeigename, Symbol, Restlaufzeit anderer Geräte, Probelauf, Protokoll
     displayName: "Change display name",
-    displayNameText: "Applies only in this panel, in messages and in the log. Empty: name from Home Assistant.",
+    displayNameText: "Applies in this panel, on the dashboard card, in messages and in the log. Empty: name from Home Assistant.",
     symbol: "Symbol",
     change: "Change",
     automatic: "Automatic",
@@ -826,7 +826,7 @@ export const STRINGS = {
     needDevice: "Bitte ein Gerät wählen.",
     needStep: "Bitte mindestens einen Schritt einfügen.",
     displayName: "Anzeigename ändern",
-    displayNameText: "Gilt nur in diesem Panel, in Meldungen und im Protokoll. Leer: Name aus Home Assistant.",
+    displayNameText: "Gilt in diesem Panel, auf der Dashboard-Karte, in Meldungen und im Protokoll. Leer: Name aus Home Assistant.",
     symbol: "Symbol",
     change: "Ändern",
     automatic: "Automatisch",

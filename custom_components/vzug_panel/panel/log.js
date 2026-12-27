@@ -63,7 +63,7 @@ export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
   const none = h("div", { class: "vz-empty" }, h("h2"), h("p"));
   const more = button(t("showMore"), { onclick: () => { shown += PAGE; draw(); } });
 
-  const number = (value, digits) => value.toLocaleString(ctx.format().locale.tag, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const number = (value, digits) => value.toLocaleString(ctx.format().locale.numbers, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const total = (list, field, key, digits, unit) => {
     const known = list.filter((e) => e[key] !== null);
     // "<0.1" ist eine Obergrenze, also auch die Summe

@@ -102,7 +102,7 @@ export function openStats(ctx, { title, look, entries, since, filtered, metric, 
   const { t, root } = ctx;
   const { locale, timeZone } = ctx.format();
   const wall = wallOf(timeZone);
-  const number = (value, digits = 0) => value.toLocaleString(locale.tag, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const number = (value, digits = 0) => value.toLocaleString(locale.numbers, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const show = (value) => ({ runs: () => [number(value), t(value === 1 ? "runOne" : "runMany")], energy: () => [number(value, 1), "kWh"], water: () => [number(value), "l"], duration: () => [clock(value), t("hours")] })[metric]();
   const text = (value) => show(value).join(" ");
   const runs = (count) => `${number(count)} ${t(count === 1 ? "runOne" : "runMany")}`;

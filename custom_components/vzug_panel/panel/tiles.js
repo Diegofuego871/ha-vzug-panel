@@ -8,12 +8,14 @@ const MINUTE = 60000;
 // Sprache, Zahlen und Uhrzeiten nach dem Profil des Benutzers in Home Assistant; hass ist eine Funktion, weil es bei jeder Änderung neu ist
 export function localContext(hass) {
   const language = () => hass()?.locale?.language || hass()?.language || "en";
+  // Wie in den Meldungen (texts.py): auf Deutsch in der Schweiz mit Punkt
+  const numbers = () => (language() === "de" && hass()?.config?.country === "CH" ? "de-CH" : language());
   return {
     t: (key, values) => translate(language(), key, values),
-    number: (value) => value.replace(".", (1.5).toLocaleString(language()).charAt(1)),
+    number: (value) => value.replace(".", (1.5).toLocaleString(numbers()).charAt(1)),
     format: () => {
       const l = hass()?.locale || {};
-      return { locale: { tag: language(), hour12: l.time_format === "12" ? true : l.time_format === "24" ? false : undefined }, timeZone: l.time_zone === "server" ? hass().config?.time_zone : undefined };
+      return { locale: { tag: language(), numbers: numbers(), hour12: l.time_format === "12" ? true : l.time_format === "24" ? false : undefined }, timeZone: l.time_zone === "server" ? hass().config?.time_zone : undefined };
     },
   };
 }

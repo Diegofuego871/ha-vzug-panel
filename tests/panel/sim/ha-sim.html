@@ -106,7 +106,7 @@
   const locales = {};
   const formatEntityState = (s, value = s.state) => `${SHOWN[value] || value}${s.attributes.unit_of_measurement ? ` ${s.attributes.unit_of_measurement}` : ""}`;
   window.__hass = (language) => ({
-    locale: (locales[language] ||= { language, time_format: "language" }), language, dockedSidebar: "docked", kioskMode: false, config: { time_zone: "Europe/Zurich" }, connection,
+    locale: (locales[language] ||= { language, time_format: "language" }), language, dockedSidebar: "docked", kioskMode: false, config: { time_zone: "Europe/Zurich", country: server.country }, connection,
     states: server.states, entities: server.registry,
     formatEntityState,
     async callService(domain, service, data = {}, target, notify) {
