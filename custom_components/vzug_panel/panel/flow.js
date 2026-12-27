@@ -155,7 +155,7 @@ export function words(ctx, kind, details) {
       quiet: () => (c.minutes ? t("flowQuietFor", { count: c.minutes, names: names(c.entities) }) : since),
       state: () => {
         const state = ctx.hass().states?.[c.entity_id];
-        const text = `${nameOf(c.entity_id)} = ${(state && ctx.hass().formatEntityState?.(state, c.state)) || c.state}`;
+        const text = `${nameOf(c.entity_id)} = ${(state && ctx.hass().formatEntityState(state, c.state)) || c.state}`;
         return t("flowState", { text: c.since || c.minutes ? t(`stateSummary_${c.since ? (event === "done" || event === "crease" ? "end" : "start") : "for"}`, { text, count: c.minutes }) : text });
       },
     }[c.type]();

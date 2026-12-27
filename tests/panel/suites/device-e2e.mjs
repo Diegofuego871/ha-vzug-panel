@@ -76,5 +76,67 @@ for (const mobile of devices) {
   check(`${where}: keine Fehler in der Konsole`, !p.errors.length, p.errors.join("; "));
   await p.ctx.close();
 }
+// Der Rest hängt nicht am Gerät: er läuft nur beim Desktop
+if (devices.includes(false)) {
+  const start = async () => {
+    const o = await open(browser, {});
+    await o.frame.locator('[aria-label="Tumbler: Gerät"]').click();
+    const dlg = o.frame.locator(".vz-dlg").first();
+    await dlg.waitFor();
+    await dlg.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    return { ...o, dlg, row: (id) => dlg.locator(`[data-entity="${id}"]`), other: () => o.page.evaluate(() => window.__state("sun.sun", String(Math.random()))) };
+  };
+  // Home Assistant meldet jede Änderung im ganzen Haus. Die erste nach dem Öffnen führt noch alles nach
+  let o = await start();
+  await o.other();
+  const counts = await o.dlg.evaluate(async (el) => {
+    const win = el.ownerDocument.defaultView;
+    const found = [0, 0, 0, 0, 0];
+    let turn = 0;
+    const watch = new win.MutationObserver((all) => { found[turn] += all.length; });
+    watch.observe(el, { subtree: true, childList: true, attributes: true, characterData: true });
+    for (; turn < found.length; turn += 1) {
+      win.parent.__state("sun.sun", String(turn));
+      await new Promise((ok) => win.setTimeout(ok, 20));
+    }
+    watch.disconnect();
+    return found;
+  });
+  check("fremde Änderungen lassen die Zeilen in Ruhe", counts.every((count) => count <= 3), counts.join());
+  // Neue Zeilen, dieselben Zustände
+  await o.page.evaluate(() => { const s = window.__server; s.registry = { ...s.registry, "switch.tastenton": { ...s.registry["switch.tastenton"], name: "Tastentöne" } }; window.__panel.hass = window.__hass("de"); });
+  const built = [await o.row("switch.tastenton").locator("b").textContent(), await o.row("switch.tastenton").locator("button").getAttribute("aria-checked"), await o.row("sensor.energie").locator(".vz-val").textContent()].join();
+  check("neuer Name im Verzeichnis: alle Werte stehen da", built === "Tastentöne,true,312.4 kWh", built);
+  await o.ctx.close();
+  // Während des Aufrufs nicht mehr erreichbar: danach gibt der Aufruf den Knopf wieder frei, die nächste Änderung im Haus sperrt ihn
+  o = await start();
+  await o.page.evaluate(() => {
+    const { calls } = window.__server;
+    calls.push = (call) => { Array.prototype.push.call(calls, call); if (call.type === "vzug_panel/service") window.__state("button.gesamt", "unavailable"); };
+  });
+  await o.row("button.gesamt").getByText("Löschen").click();
+  await o.frame.locator(".vz-dlg.vz-small").getByText("Löschen", { exact: true }).click();
+  await o.row("button.gesamt").locator("button:enabled").waitFor({ timeout: 1000 }).catch(() => {});
+  await o.other();
+  check("Knopf eines verschwundenen Geräts bleibt nicht bedienbar", (await calls(o.page, "service")).length === 1 && (await o.row("button.gesamt").locator("button").isDisabled()));
+  await o.ctx.close();
+  // Abgelehnt, während der Fokus im Feld stand: ohne Fokus gilt wieder der Wert des Geräts
+  o = await start();
+  await o.page.evaluate(() => { window.__server.fail.service = { code: "home_assistant_error" }; });
+  const field = o.row("number.aufschub").locator("input");
+  await o.dlg.locator("h3").first().click();
+  await o.other();
+  await field.click();
+  await field.press("Control+A");
+  await o.page.keyboard.type("7");
+  await o.page.keyboard.press("Enter");
+  await o.frame.locator(".vz-toast").waitFor();
+  const typed = await field.inputValue();
+  await o.dlg.locator("h3").first().click();
+  await o.other();
+  check("abgelehnte Zahl weicht dem Wert des Geräts", typed === "7" && (await field.inputValue()) === "0", `${typed}, ${await field.inputValue()}`);
+  check("fremde Änderungen: keine Fehler in der Konsole", !o.errors.length, o.errors.join("; "));
+  await o.ctx.close();
+}
 await browser.close();
 done();

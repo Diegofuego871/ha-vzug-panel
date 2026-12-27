@@ -20,8 +20,9 @@ export function openDevice(ctx, deviceId) {
   const { t, root } = ctx;
   const device = () => ctx.data().devices.find((d) => d.id === deviceId);
   const stateOf = (id) => ctx.hass().states[id];
-  const show = (state, value) => (ctx.hass().formatEntityState ? ctx.hass().formatEntityState(state, value) : `${value ?? state.state}${state.attributes.unit_of_measurement ? ` ${state.attributes.unit_of_measurement}` : ""}`);
-  const run = (el, id, service, data) => ctx.busy(el, () => ctx.hass().callService(id.split(".")[0], service, data, { entity_id: id }, false));
+  const show = (state, value) => ctx.hass().formatEntityState(state, value);
+  let seen = []; // was die Zeilen zuletzt gelesen haben; leer heisst: bei der nächsten Änderung im Haus alle nachführen
+  const run = (el, id, service, data) => ctx.busy(el, () => ctx.hass().callService(id.split(".")[0], service, data, { entity_id: id }, false)).finally(() => { seen = []; });
 
   const nameOf = (entry) => {
     const full = stateOf(entry.entity_id).attributes.friendly_name || entry.entity_id;
@@ -126,6 +127,7 @@ export function openDevice(ctx, deviceId) {
   function build(entries) {
     const groups = { options: [], program: [], usage: [], about: [] };
     rows = [];
+    seen = [];
     refresh = entries.find((e) => e.translation_key === "refresh")?.entity_id;
     again.hidden = !refresh;
     const rank = ["select", "number", "switch", "sensor", "binary_sensor", "update", "button"];
@@ -162,7 +164,10 @@ export function openDevice(ctx, deviceId) {
     const next = here.map((e) => `${e.entity_id}:${e.name}`).join();
     if (next !== key) build(here);
     key = next;
-    for (const row of rows) row.sync();
+    // Nur nachführen, wenn sich an diesem Gerät etwas geändert hat. Der Fokus zählt mit: ein Zahlenfeld liest nicht, solange er darin steht
+    const now = [hass.locale, hass.language, hass.formatEntityState, root.activeElement, ...rows.map((row) => stateOf(row.id))];
+    if (now.length !== seen.length || now.some((value, i) => value !== seen[i])) for (const row of rows) row.sync();
+    seen = now;
     const mode = here.find((e) => e.translation_key === "zh_mode");
     const text = !device().reachable ? [t("unreachableText"), device().contact && `${t("seenAt", { time: timeText(ctx, device().contact) })}.`].filter(Boolean).join(" ") : mode && ["off", "display"].includes(stateOf(mode.entity_id).state) ? t("displayOnly") : "";
     if (notice.dataset.text !== text) notice.replaceChildren(icon("alert", 18), h("span", {}, text));

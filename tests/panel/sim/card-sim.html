@@ -39,6 +39,7 @@
   window.D = D;
   const devices = Object.fromEntries(D.map((id, i) => [id, { id, name: `Gerät ${i}`, name_by_user: null }]));
   const locales = {};
+  const formatEntityState = (s, value = s.state) => value;
   // Was das Fenster hinter der Karte braucht: Abonnement, Protokoll, Einstellungen
   const OPTIONS = { name: "", kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", symbol: "auto", push: false, recipients: [], push_details: ["program", "energy", "water"], remind: false, remind_minutes: 30, remind_times: 3, remind_unless: [], quiet: false,
     quiet_from: "22:00", quiet_to: "07:00", others: false, others_all: true, others_devices: [], live: false, live_recipients: [], live_style: "bar", live_keep: "for", live_minutes: 10, paused: false };
@@ -60,6 +61,7 @@
   const make = () => ({
     states: server.states, entities: server.entities, devices, language: server.language, locale: (locales[server.language] ||= { language: server.language, time_format: "language", time_zone: "local" }),
     connection, user: { is_admin: server.admin }, themes: { darkMode: dark }, config: { time_zone: "Europe/Zurich" },
+    formatEntityState,
     async callWS(msg) {
       const name = msg.type.replace("vzug_panel/", "");
       server.ws.push(msg.type);
