@@ -8,7 +8,7 @@ jede Minute gelesen und der Status alle 5 Minuten.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 import logging
 import re
 from typing import Any
@@ -37,6 +37,8 @@ UPDATE_IDLE, UPDATE_RUNNING, UPDATE_SETTLE = timedelta(hours=6), timedelta(secon
 UPDATE_WINDOW = timedelta(minutes=30)
 # Die Restzeit kommt in ganzen Minuten: kleinere Sprünge des Endes oder des vorgewählten Beginns sind Rundung
 END_TOLERANCE = timedelta(minutes=2)
+# Zustand des Programms, wenn das Gerät gerade nicht antwortet und vorher keines bekannt war
+UNREAD = "unread"
 # Mehr als drei Stellen sprengen jede Zeitrechnung
 DURATION = re.compile(r"(\d{1,3})h(\d{1,3})(?!\d)", re.IGNORECASE)
 
@@ -143,6 +145,8 @@ class Appliance(DataUpdateCoordinator[Readings]):
         self._probes = 0
         self._failures = 0
         self._program_failures = 0
+        self._program_pause: datetime | None = None
+        """Bis dahin nicht nach dem Programm fragen"""
         self.contact: datetime | None = None
         """Letzte Antwort des Geräts"""
         self.present = False
@@ -215,6 +219,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
         if not self.present:
             await self._identify()
             self.present, self._probed = True, None
+            self._program_failures, self._program_pause = 0, None
         try:
             data = await self._read()
         except AuthFailed as err:
@@ -268,10 +273,10 @@ class Appliance(DataUpdateCoordinator[Readings]):
             self.cleared = False
         elif old and not self.cleared:
             eco = old.eco
-        state, selected = await self._program(asked)
+        state, selected, starts = await self._program(asked, old)
         return Readings(
             program, end, str(status.get("Status") or "").strip()[:255] or None, state, note, note_at, eco,
-            selected, steady(beginning(selected, dt_util.utcnow()), old.starts if old else None), await self.client.errors(), self.client.zh_mode, told,
+            selected, starts, await self.client.errors(), self.client.zh_mode, told,
         )
 
     async def async_probe(self) -> None:
@@ -280,23 +285,33 @@ class Appliance(DataUpdateCoordinator[Readings]):
         self._probes += 1
         await self.async_refresh()
 
-    async def _program(self, asked: bool) -> tuple[str | None, dict[str, Any] | None]:
-        """Zustand ("active", "timed", …; "idle" ohne Programm) und Inhalt. Nur neuere Geräte kennen ihn. Im Ruhezustand unnötig,
-        ausser jemand hat gerade etwas gewählt: das Gerät meldet sich dann noch kurz als schlafend."""
-        if (self._asleep and not (asked and self.programs)) or self._program_failures >= MAX_FAILURES:
-            return None, None
+    async def _program(self, asked: bool, old: Readings | None) -> tuple[str | None, dict[str, Any] | None, datetime | None]:
+        """Zustand ("active", "timed", …; "idle" ohne Programm), Inhalt und vorgewählter Beginn. Nur neuere Geräte kennen ihn. Im Ruhezustand
+        unnötig, ausser jemand hat gerade etwas gewählt: das Gerät meldet sich dann noch kurz als schlafend."""
+        now, nothing = dt_util.utcnow(), (None, None, None)
+        kept = (old.state, old.selected, old.starts) if old and old.selected else (UNREAD, None, None)
+        waiting = bool(old and old.starts and now < old.starts)
+        if self._asleep and not (asked and self.programs):
+            return nothing
+        if self._program_pause and now < self._program_pause:
+            return kept if waiting else nothing
         try:
             program = await self.client.program()
         except AuthFailed:
             raise
         except NotSupported:
-            self._program_failures = MAX_FAILURES
+            self._program_pause = datetime.max.replace(tzinfo=UTC)
+            return nothing
         except ApiError:
             self._program_failures += 1
-        else:
-            self._program_failures = 0
-            return (str(program.get("status")), program) if program else ("idle", None)
-        return None, None
+            if self._program_failures >= MAX_FAILURES:
+                self._program_pause = now + PROBE
+            # Ein Aussetzer sagt nichts, und vor dem angesagten Beginn kann es nicht laufen: sonst gälte ein vorgewählter Start als laufendes Programm
+            return kept if self._program_failures < MAX_FAILURES or waiting else nothing
+        self._program_failures, self._program_pause = 0, None
+        if not program:
+            return "idle", None, None
+        return str(program.get("status")), program, steady(beginning(program, dt_util.utcnow()), old.starts if old else None)
 
 
 class Options(DataUpdateCoordinator[dict[str, Option]]):

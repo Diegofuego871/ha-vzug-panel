@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from itertools import takewhile
 import logging
 import re
 from typing import Any
@@ -24,7 +25,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import ABORT_MINUTES, MAX_AGE_MINUTES, STANDBY_HOLD, STORE_CYCLES
-from .coordinator import Readings
+from .coordinator import UNREAD, Readings
 from .devices import Machine, async_machines
 
 _LOGGER = logging.getLogger(__name__)
@@ -169,16 +170,19 @@ class Tracker:
         if readings is None:
             self._away.add(key)
             return  # nicht erreichbar oder am Wandschalter aus: keine Aussage
-        self._read_note(key, machine, cycle, readings, now)
+        for stamp, text in self._new_notes(key, cycle, readings):
+            self._read_note(key, machine, cycle, readings, now, stamp, text)
         self._notes.setdefault(key, set()).update(at for at, _ in readings.notes)
         program, end = readings.program, readings.end
+        standby = program == "standby"
+        named = None if program in ("standby", "active") else program
+        creasing = any(word in (readings.status or "").casefold() for word in CREASE)
+        if readings.state == UNREAD and end is not None and cycle["phase"] != RUNNING and not creasing:
+            return  # läuft oder ist nur vorgewählt? Das sagt eine der nächsten Abfragen
         first = key not in self._seen
         self._seen.add(key)
         watched = not first and key not in self._away
         self._away.discard(key)
-        standby = program == "standby"
-        named = None if program in ("standby", "active") else program
-        creasing = any(word in (readings.status or "").casefold() for word in CREASE)
 
         if not standby and (unsub := self._holds.pop(key, None)):
             unsub()
@@ -220,13 +224,21 @@ class Tracker:
             self.async_save()
             self._emit("resume" if first else "start", key)
 
-    def _read_note(self, key: str, machine: Machine, cycle: dict[str, Any], readings: Readings, now: datetime) -> None:
-        text, stamp = readings.note, readings.note_at
-        if not text or stamp is None:
-            return
-        previous, known, found = parse(cycle["note"]), self._notes.get(key, set()), FINISHED.search(text)
-        if stamp == previous or stamp in known:
-            return
+    def _new_notes(self, key: str, cycle: dict[str, Any], readings: Readings) -> list[tuple[datetime, str]]:
+        """
+        Was seit der letzten Abfrage erschienen ist, ältestes zuerst: gleich nach dem Ende verlangt eine Maschine vielleicht noch Glanzmittel.
+        Es zählt die Reihenfolge der Liste, denn die Uhr des Geräts kann falsch gehen.
+        """
+        previous, known = parse(cycle["note"]), self._notes.get(key, set())
+        fresh = list(takewhile(lambda note: note[0] != previous and note[0] not in known, readings.notes))
+        if key not in self._seen and len(fresh) == len(readings.notes):
+            return fresh[:1]  # nichts Bekanntes darunter: die neuste ist nur der Ausgangspunkt
+        # Von mehreren beendeten Programmen zählt das letzte, die anderen trägt das Protokoll nach
+        ended = next((i for i, (_, text) in enumerate(fresh) if FINISHED.search(text)), len(fresh))
+        return fresh[ended::-1]
+
+    def _read_note(self, key: str, machine: Machine, cycle: dict[str, Any], readings: Readings, now: datetime, stamp: datetime, text: str) -> None:
+        previous, found = parse(cycle["note"]), FINISHED.search(text)
         # Kennung der Meldung bleibt der Zeitpunkt des Geräts, auch wenn er nicht stimmt
         told, live = stamp, key in self._seen and key not in self._away
         if live and (real := self._corrected(cycle, stamp, now, bool(found), readings.end is None)):

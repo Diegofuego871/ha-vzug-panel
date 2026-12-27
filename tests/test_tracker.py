@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import httpx2
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar, device_registry as dr
@@ -15,6 +16,9 @@ from custom_components.vzug_panel.devices import guess_kind
 from custom_components.vzug_panel.tracker import usage
 
 from .common import Appliance, advance
+
+DONE = "Programm 40°C Buntwäsche beendet – Energie: 0,4kWh, Wasser: 102ℓ"
+RINSE_AID = "Glanzmittel nachfüllen!"
 
 
 @pytest.fixture
@@ -227,6 +231,183 @@ async def test_door_opened_right_after_the_end(hass: HomeAssistant, washer: Appl
     await washer.standby()
     await advance(hass, freezer, 300)
     assert washer.events == ["start", "done"]
+
+
+def tell(machine: Appliance, *texts: str, apart: int = 19) -> None:
+    """Mehrere Meldungen vor der nächsten Abfrage, die letzte ist die neuste."""
+    for i, text in enumerate(texts):
+        at = dt_util.utcnow() - timedelta(seconds=apart * (len(texts) - 1 - i))
+        machine.notes.insert(0, {"date": at.strftime("%Y-%m-%dT%H:%M:%SZ"), "message": text})
+
+
+def runs(hass: HomeAssistant, machine: Appliance) -> list[tuple[str | None, bool, str | None]]:
+    return [(e["program"], e["start"] is not None, e["energy"]) for e in hass.data[DATA_MANAGER].log.entries(machine.id)][1:]
+
+
+async def test_another_note_right_after_the_end(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Aufzeichnung einer AdoraDish V6000: 19 Sekunden nach dem Ende verlangt sie Glanzmittel. Eine Abfrage sieht beide Meldungen."""
+    await washer.run(10)
+    await advance(hass, freezer, 600)
+    tell(washer, DONE, RINSE_AID)
+    await washer.set(program_end=None)
+    assert washer.events == ["start", "done"] and (washer.cycle["noted"], washer.cycle["energy"]) == (True, "0.4")
+    await washer.standby()
+    await advance(hass, freezer, 900)
+    assert washer.events == ["start", "done"] and runs(hass, washer) == [("40°C Buntwäsche", True, "0.4")]
+
+
+@pytest.mark.parametrize("restart", [False, True])
+async def test_another_note_while_away(hass: HomeAssistant, washer: Appliance, freezer, restart: bool) -> None:
+    await washer.run(10)
+    await advance(hass, freezer, 300)
+    if restart:
+        await hass.config_entries.async_unload(washer.entry.entry_id)
+    else:
+        await washer.set(program="unavailable")
+    freezer.tick(600)
+    tell(washer, DONE, RINSE_AID)
+    washer.reachable, washer.program, washer.end = True, "standby", None
+    if restart:
+        await washer.setup()
+        hass.data[DATA_MANAGER].tracker.async_listen(lambda event, m, c: event not in ("tick", "notes", "noted") and washer.events.append(event))
+    else:
+        await washer.poll()
+    await advance(hass, freezer, 900)
+    assert washer.cycle["phase"] == "done" and washer.cycle["noted"] and runs(hass, washer) == [("40°C Buntwäsche", True, "0.4")]
+    assert washer.events == (["start"] if restart else ["start", "done"])
+
+
+async def test_crease_end_followed_by_another_note(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await advance(hass, freezer, 60)
+    tell(washer, "Knitterschutz endet in 5 Minuten - bitte entnehmen Sie die Wäsche!", "Bitte Flusensieb reinigen")
+    await washer.poll()
+    assert washer.events == ["crease"]
+
+
+async def test_two_ends_while_away_are_reported_once(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Gemeldet wird das letzte. Das andere trägt das Protokoll nach."""
+    await washer.run(10)
+    await advance(hass, freezer, 300)
+    await washer.set(program="unavailable")
+    freezer.tick(1800)
+    tell(washer, DONE, "Knitterschutz endet in 5 Minuten", "Programm Schleudern beendet", RINSE_AID, apart=400)
+    await washer.standby()
+    await advance(hass, freezer, 900)
+    assert washer.events == ["start", "done"] and washer.cycle["program"] == "Schleudern"
+    assert runs(hass, washer) == [("40°C Buntwäsche", True, "0.4"), ("Schleudern", False, None)]
+
+
+async def test_first_notes_ever(hass: HomeAssistant, freezer, setup) -> None:
+    """Ein neues Gerät hat noch nichts gemeldet: auch dann zählt das Ende, wenn gleich noch etwas folgt."""
+    machine = Appliance(hass)
+    await setup()
+    await machine.run(10)
+    await advance(hass, freezer, 600)
+    tell(machine, DONE, RINSE_AID)
+    await machine.set(program_end=None)
+    assert machine.cycle["phase"] == "done" and machine.cycle["noted"]
+
+
+async def test_old_notes_of_a_new_appliance_say_nothing(hass: HomeAssistant, freezer, setup) -> None:
+    machine = Appliance(hass)
+    tell(machine, "Knitterschutz endet in 5 Minuten", DONE, RINSE_AID)
+    seen: list[str] = []
+    await setup()
+    hass.data[DATA_MANAGER].tracker.async_listen(lambda event, m, c: seen.append(event))
+    await machine.poll(2)
+    assert machine.cycle["phase"] == "idle" and "done" not in seen
+
+
+BROKEN = httpx2.Response(500)
+
+
+async def test_missed_answer_is_no_start(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Bei fünf Stunden Aufschub fragt die Integration rund 600-mal: eine misslungene Antwort heisst nicht, dass es läuft."""
+    await washer.set(state="timed")
+    await washer.run(300)
+    for _ in range(3):
+        washer.answers["hh getProgram"] = BROKEN
+        await washer.poll(2)
+        assert washer.appliance.data.state == "timed" and washer.events == []
+        del washer.answers["hh getProgram"]
+        await washer.poll()
+    await washer.set(state="active")
+    assert washer.events == ["start"]
+
+
+async def test_long_disturbance_before_the_announced_start(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Vor dem angesagten Beginn kann es nicht laufen. Danach gilt die Restzeit, auch wenn das Gerät nichts zum Programm sagt."""
+    washer.programs = {50: {"id": 50, "name": "Eco"}}
+    washer.selected = {"id": 50, "name": "Eco", "status": "timed", "starttime": {"act": 3600}}
+    await washer.run(120)
+    starts = washer.appliance.data.starts
+    washer.answers["hh getProgram"] = BROKEN
+    await advance(hass, freezer, 3300)
+    assert washer.events == [] and (washer.appliance.data.state, washer.appliance.data.starts) == ("timed", starts)
+    await advance(hass, freezer, 420)
+    assert washer.events == ["start"]
+
+
+async def test_missed_answer_right_after_choosing(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Vorher schlief das Gerät: über das Programm ist noch nichts bekannt."""
+    washer.answers["hh getProgram"] = BROKEN
+    washer.state = "timed"
+    await washer.run(300)
+    assert washer.events == [] and washer.cycle["phase"] == "idle"
+    del washer.answers["hh getProgram"]
+    await washer.poll()
+    assert washer.events == [] and washer.appliance.data.state == "timed"
+
+
+async def test_missed_answer_after_a_restart(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Der Lauf begann, während Home Assistant weg war. Der Beginn bleibt unbekannt, und es kommt kein "gestartet"."""
+    await hass.config_entries.async_unload(washer.entry.entry_id)
+    washer.program, washer.end, washer.state = "40°C Buntwäsche", dt_util.utcnow() + timedelta(minutes=50), "active"
+    washer.answers["hh getProgram"] = BROKEN
+    await washer.setup()
+    hass.data[DATA_MANAGER].tracker.async_listen(lambda event, m, c: event not in ("tick", "notes", "noted") and washer.events.append(event))
+    assert washer.cycle["phase"] == "idle"
+    del washer.answers["hh getProgram"]
+    await washer.poll()
+    assert washer.events == ["resume"] and washer.cycle["start_known"] is False
+
+
+async def test_run_without_any_program_state(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Ein Gerät, das nie sagt, was mit dem Programm ist: dann gilt die Restzeit allein."""
+    washer.answers["hh getProgram"] = BROKEN
+    await washer.run(60)
+    await washer.poll(2)
+    assert washer.events == ["start"]
+
+
+async def test_program_state_comes_back(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Auch nach vielen Fehlern hintereinander fragt die Integration wieder, aber nicht bei jeder Abfrage."""
+    await washer.set(state="active")
+    await washer.run(120)
+    washer.answers["hh getProgram"] = BROKEN
+    await washer.poll(3)
+    assert washer.appliance.data.state is None
+    washer.calls.clear()
+    await advance(hass, freezer, 240)
+    assert "ai getDeviceStatus" in washer.calls and "hh getProgram" not in washer.calls
+    del washer.answers["hh getProgram"]
+    await advance(hass, freezer, 120)
+    assert washer.appliance.data.state == "active" and washer.events == ["start"]
+
+
+@pytest.mark.parametrize("answer", [500, 404])
+async def test_program_state_is_asked_again_after_an_outage(hass: HomeAssistant, washer: Appliance, freezer, answer: int) -> None:
+    """Gleich nach dem Einschalten ist das Gerät vielleicht noch nicht bereit."""
+    washer.answers["hh getProgram"] = httpx2.Response(answer)
+    await washer.set(program="active")
+    await washer.poll(3)
+    washer.calls.clear()
+    await washer.poll()
+    assert "hh getProgram" not in washer.calls
+    await washer.set(program="unavailable")
+    del washer.answers["hh getProgram"]
+    await washer.set(program="active", state="selected")
+    assert washer.appliance.data.state == "selected"
 
 
 def test_usage_and_kind() -> None:
