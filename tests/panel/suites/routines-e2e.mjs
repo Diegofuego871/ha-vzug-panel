@@ -238,6 +238,34 @@ if (!devices.includes(false)) {
   check("keine Fehler in der Konsole", !p.errors.length, p.errors.join("; "));
   await p.ctx.close();
 }
+// Escape mit gedrücktem Griff schliesst das Fenster: das Loslassen kommt dort nicht mehr an, der Zeitgeber zum Mitrollen endet trotzdem
+{
+  const p = await open(browser, {});
+  await p.page.evaluate(() => {
+    const win = document.getElementById("panel-frame").contentWindow;
+    const [start, stop] = [win.setInterval, win.clearInterval];
+    window.__rolling = new Set();
+    win.setInterval = (run, ms, ...rest) => { const id = start.call(win, run, ms, ...rest); if (ms === 16) window.__rolling.add(id); return id; };
+    win.clearInterval = (id) => { window.__rolling.delete(id); stop.call(win, id); };
+  });
+  const rolling = (count) => p.page.waitForFunction((n) => window.__rolling.size === n, count, { timeout: 3000 }).then(() => true, () => false);
+  await p.frame.locator(".vz-routines").click();
+  await p.frame.locator('.vz-dlg [aria-label^="Bearbeiten"]').first().click();
+  const edit = p.frame.locator(".vz-dlg").nth(1);
+  await edit.waitFor();
+  await edit.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  const grip = await edit.locator('[data-key="grip1"]').boundingBox();
+  await p.page.mouse.move(grip.x + 16, grip.y + 22);
+  await p.page.mouse.down();
+  await p.page.mouse.move(grip.x + 16, grip.y + 60, { steps: 3 });
+  const during = await rolling(1);
+  await p.page.keyboard.press("Escape");
+  await edit.waitFor({ state: "detached" });
+  await p.page.mouse.up();
+  check("Fenster beim Ziehen geschlossen: kein Zeitgeber bleibt", during && (await rolling(0)), String(during));
+  check("Fenster beim Ziehen geschlossen: keine Fehler in der Konsole", !p.errors.length, p.errors.join("; "));
+  await p.ctx.close();
+}
 const p = await open(browser, { routines: 0, lang: "en" });
 await p.frame.locator(".vz-routines").click();
 check("ohne Routinen ein Hinweis", (await p.frame.locator(".vz-dlg .vz-empty h2").textContent()) === "No routines yet");

@@ -361,16 +361,20 @@ async function openEditor(ctx, routine, deviceId) {
     };
     // Nahe am Rand rollt der Dialog mit, je näher, desto schneller
     const roll = setInterval(() => {
+      if (!card.isConnected) return stop(); // Fenster beim Ziehen geschlossen: dann kommt kein pointerup mehr
       const area = scroller.getBoundingClientRect();
       const by = Math.round(Math.min(10, Math.max(-10, Math.min(0, (y - area.top - 50) / 5) + Math.max(0, (y - area.bottom + 50) / 5))));
       if (by) { scroller.scrollTop += by; follow(); }
     }, 16);
     const onMove = (e) => { y = e.clientY; follow(); };
-    const end = (e) => {
+    const stop = () => {
       clearInterval(roll);
       grip.removeEventListener("pointermove", onMove);
       grip.removeEventListener("pointerup", end);
       grip.removeEventListener("pointercancel", end);
+    };
+    const end = (e) => {
+      stop();
       if (e.type === "pointerup") move(path, target);
       else draw();
     };
