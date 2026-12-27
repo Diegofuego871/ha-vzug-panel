@@ -127,6 +127,7 @@ async def test_soon_comes_close_to_the_chosen_time(hass: HomeAssistant, washer: 
     await washer.run(10)
     end = dt_util.parse_datetime(washer.cycle["end"])
     while not washer.sent:
+        assert dt_util.utcnow() < end
         await advance(hass, freezer, 5)
     assert 100 <= (end - dt_util.utcnow()).total_seconds() <= 120
 
