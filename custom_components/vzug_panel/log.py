@@ -17,7 +17,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import LOG_DAYS, MAX_AGE_MINUTES, STORE_LOG
+from .const import LOG_DAYS, LOG_MOST, MAX_AGE_MINUTES, STORE_LOG
 from .devices import Machine
 from .tracker import FINISHED, Tracker, parse, usage
 
@@ -83,7 +83,7 @@ class Log:
     @callback
     def _add(self, device_id: str, **values: Any) -> None:
         entry = {"id": values["finished"], "start": None, "emptied": None, "program": None, "energy": None, "water": None, "result": "done", "note": None, "lost": False, **values}
-        self._entries[device_id] = sorted([*self.entries(device_id), entry], key=lambda item: parse(item["finished"]))
+        self._entries[device_id] = sorted([*self.entries(device_id), entry], key=lambda item: parse(item["finished"]))[-LOG_MOST:]
         self._save()
 
     @callback
@@ -168,7 +168,7 @@ class Log:
         if self._pruned is not None and now - self._pruned < timedelta(days=1):
             return
         self._pruned, limit = now, now - timedelta(days=LOG_DAYS)
-        kept = {key: [item for item in items if parse(item["finished"]) > limit] for key, items in self._entries.items()}
+        kept = {key: [item for item in items if parse(item["finished"]) > limit][-LOG_MOST:] for key, items in self._entries.items()}
         kept = {key: items for key, items in kept.items() if items}
         if kept != self._entries:
             self._entries = kept

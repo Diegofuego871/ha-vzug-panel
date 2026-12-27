@@ -18,10 +18,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed, UpdateFailedUnreachable
 from homeassistant.util import dt as dt_util
 
-from .api import LONGEST, READS, START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, Stranger, finite, parse_version, same_mac
+from .api import LONGEST, READS, START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, Stranger, Unreachable, finite, parse_version, same_mac
 from .const import DOMAIN
 from .memory import Memory
 
@@ -108,6 +108,18 @@ def remaining(status: dict[str, Any]) -> timedelta | None:
     return timedelta(hours=int(found[1]), minutes=int(found[2])) or None if found else None
 
 
+def counted(eco: dict[str, Any], before: dict[str, Any]) -> dict[str, Any]:
+    """Ein Zähler, der auf 0 fällt oder fehlt, behält den letzten Stand: seine Rückkehr zählte das Energie-Dashboard sonst als Verbrauch."""
+    if not eco:
+        return before
+    return eco | {key: part for key, part in before.items() if part.get("total") and not eco.get(key, {}).get("total")}
+
+
+def failed(err: ApiError) -> UpdateFailed:
+    """Ausgeschaltet ist der Normalfall: Home Assistant schreibt es als Information ins Log, andere Fehler als Fehler."""
+    return (UpdateFailedUnreachable if isinstance(err, Unreachable) else UpdateFailed)(str(err))
+
+
 def steady(at: datetime | None, before: datetime | None) -> datetime | None:
     """Auf die Minute genau, ohne zwischen zwei Minuten zu pendeln."""
     at = at.replace(second=0, microsecond=0) if at else None
@@ -182,7 +194,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
         except AuthFailed as err:
             raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="auth_failed") from err
         except ApiError as err:
-            raise UpdateFailed(str(err)) from err
+            raise failed(err) from err
 
     @callback
     def async_keep(self) -> None:
@@ -231,7 +243,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
                     self.async_keep()
                 # Ab jetzt nur noch kurz nachsehen, dafür oft: so ist es nach dem Einschalten bald wieder da
                 self.present, self._was_away, self.update_interval = False, True, ACTIVE
-                raise UpdateFailed(str(err)) from err
+                raise failed(err) from err
             return self.data
         self._failures, self.contact = 0, dt_util.utcnow()
         if self._was_away:
@@ -269,10 +281,10 @@ class Appliance(DataUpdateCoordinator[Readings]):
         end = steady(now + left if left else None, old.end if old else None)
         program = str(status.get("Program") or "").strip()[:255] or ("standby" if self._asleep else "active")
         eco = await self.client.eco()
-        if eco:
+        if old and not self.cleared:
+            eco = counted(eco, old.eco)
+        elif eco:
             self.cleared = False
-        elif old and not self.cleared:
-            eco = old.eco
         state, selected, starts = await self._program(asked, old)
         return Readings(
             program, end, str(status.get("Status") or "").strip()[:255] or None, state, note, note_at, eco,

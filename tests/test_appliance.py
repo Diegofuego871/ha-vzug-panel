@@ -307,3 +307,41 @@ async def test_mode_of_vzug_home(hass: HomeAssistant, mode: str, state: str) -> 
     await device.setup()
     found = hass.states.get("sensor.waschmaschine_v_zug_home")
     assert found and found.state == state
+
+
+# ----- Ein Zähler auf 0, geschlossene Verbindung -----
+
+
+async def test_one_counter_drops_to_zero(hass: HomeAssistant, setup) -> None:
+    """Das Energie-Dashboard hielte die Rückkehr des alten Stands für neuen Verbrauch."""
+    washer = Appliance(hass)
+    await setup()
+    energy, water = washer.eco["energy"], washer.eco["water"]
+    for missing in ({"total": 0, "program": 0}, {"total": 0.0}, None):
+        washer.eco = {"water": {"total": 6901.0, "program": 7.2}, **({"energy": missing} if missing is not None else {})}
+        await washer.poll()
+        assert washer.appliance.data.eco == {"water": washer.eco["water"], "energy": energy}
+    washer.eco = {"water": {"total": 0}, "energy": {"total": 97.0, "program": 0.7}}
+    await washer.poll()
+    assert washer.appliance.data.eco == {"water": {"total": 6901.0, "program": 7.2}, "energy": washer.eco["energy"]} and water["total"] == 6893.8
+
+
+async def test_counters_cleared_on_purpose(hass: HomeAssistant, setup) -> None:
+    """Nach "Löschen" gilt die 0, auch wenn ein Zähler früher weiterzählt als der andere."""
+    washer = Appliance(hass)
+    await setup()
+    washer.appliance.cleared = True
+    for eco in ({"water": {"total": 0}, "energy": {"total": 0.2}}, {"water": {"total": 0}, "energy": {"total": 0.4}}):
+        washer.eco = eco
+        await washer.poll()
+        assert washer.appliance.data.eco == eco
+
+
+async def test_closed_connection_is_an_ordinary_error(hass: HomeAssistant) -> None:
+    device = Appliance(hass, add=False)
+    client = Client(f"http://{device.host}")
+    await client.status()
+    await client.aclose()
+    with pytest.raises(ApiError) as caught:
+        await client.status()
+    assert str(caught.value) == "getDeviceStatus: closed"

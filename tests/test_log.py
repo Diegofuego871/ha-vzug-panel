@@ -231,3 +231,28 @@ async def test_removed_with_the_integration(hass: HomeAssistant, washer: Applian
         await hass.config_entries.async_remove(item.entry_id)
     await hass.async_block_till_done()
     assert "vzug_panel.log" not in hass_storage
+
+
+async def test_the_log_has_a_limit(hass: HomeAssistant, washer: Appliance, freezer, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ein defektes Gerät meldet ständig neue Programme: die ältesten Einträge fallen weg, je Gerät."""
+    monkeypatch.setattr("custom_components.vzug_panel.log.LOG_MOST", 20)
+    for number in range(30):
+        freezer.tick(60)
+        told(washer, dt_util.utcnow(), f"P{number}")
+        await washer.poll()
+    assert [entry["program"] for entry in entries(hass, washer)] == [f"P{number}" for number in range(10, 30)]
+    await washer.poll(3)
+    assert [entry["program"] for entry in entries(hass, washer)] == [f"P{number}" for number in range(10, 30)]
+
+
+async def test_a_log_that_is_too_long_shrinks(hass: HomeAssistant, washer: Appliance, freezer, hass_storage, monkeypatch: pytest.MonkeyPatch) -> None:
+    for number in range(8):
+        freezer.tick(60)
+        told(washer, dt_util.utcnow(), f"P{number}")
+        await washer.poll()
+    await hass.config_entries.async_unload(washer.entry.entry_id)
+    monkeypatch.setattr("custom_components.vzug_panel.log.LOG_MOST", 5)
+    washer.notes.clear()
+    await washer.setup()
+    await advance(hass, freezer, 60)
+    assert [entry["program"] for entry in entries(hass, washer)] == [f"P{number}" for number in range(3, 8)]

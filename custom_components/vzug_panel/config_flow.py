@@ -9,7 +9,7 @@ from typing import Any
 import voluptuous as vol
 from yarl import URL
 
-from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, ConfigEntry, ConfigEntryState, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, TextSelector, TextSelectorConfig, TextSelectorType
@@ -136,6 +136,9 @@ class VZugPanelConfigFlow(ConfigFlow, domain=DOMAIN):
             # Beim bekannten Gerät ist nur die Adresse neu: https und ein eigener Anschluss bleiben
             known = URL(entry.data[CONF_BASE_URL])
             self._url = known.with_host(discovery_info.ip)
+            # Die MAC nennt der fremde Rechner selbst. Solange das Gerät unter der alten Adresse antwortet, ist die Meldung falsch
+            if self._url != known and await self._still_there(entry):
+                return self.async_abort(reason="already_configured")
             # Ohne Anmeldung nachsehen. Startet das Gerät erst oder verlangt es ein Passwort, gilt die Meldung aus dem Netz
             if self._url != known and await self._read(attempts=1) is None and self._meta and not same_mac(self._meta.mac, discovery_info.macaddress):
                 return self.async_abort(reason="wrong_device")
@@ -145,6 +148,19 @@ class VZugPanelConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason=error)
         self.context["title_placeholders"] = {"name": (self._meta and (self._meta.name or self._meta.model)) or "V-ZUG"}
         return await self.async_step_auth() if error else await self.async_step_confirm()
+
+    @staticmethod
+    async def _still_there(entry: ConfigEntry) -> bool:
+        """Antwortet das Gerät noch unter der gespeicherten Adresse? Es verträgt nur eine Anfrage aufs Mal, darum über die bestehende Verbindung."""
+        running = entry.runtime_data.client if entry.state is ConfigEntryState.LOADED else None
+        client = running or Client(entry.data[CONF_BASE_URL], entry.data.get(CONF_USERNAME), entry.data.get(CONF_PASSWORD))
+        try:
+            return same_mac(await client.mac(), entry.unique_id)
+        except ApiError:
+            return False
+        finally:
+            if not running:
+                await client.aclose()
 
     async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:

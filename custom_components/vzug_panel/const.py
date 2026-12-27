@@ -18,7 +18,7 @@ PANEL_STATIC_URL_PATH = "/vzug_panel_files"
 PANEL_TITLE = "V-ZUG"
 PANEL_URL_PATH = "vzug-panel"
 # Cache-Buster: erhöhen, sobald sich eine Datei unter panel/ ändert
-PANEL_VERSION = "30"
+PANEL_VERSION = "31"
 
 DATA_STATIC = f"{DOMAIN}_static"
 DATA_LOCK = f"{DOMAIN}_lock"
@@ -35,6 +35,8 @@ STORE_DEVICES = f"{DOMAIN}.devices"
 STORE_RUNS = f"{DOMAIN}.runs"
 # So lange bleibt ein Lauf im Protokoll
 LOG_DAYS = 365
+# Einträge je Gerät: mit 13 Läufen am Tag ein Jahr. Mehr kommt nur von einem defekten Gerät
+LOG_MOST = 5000
 
 # Grenze für einen Aufruf (Telefon, Medienplayer): ein totes Gerät hält nie den Rest auf
 SERVICE_TIMEOUT = 10

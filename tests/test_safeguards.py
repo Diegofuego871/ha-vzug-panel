@@ -374,3 +374,29 @@ async def test_two_windows_with_the_same_settings(hass: HomeAssistant, washer: A
     # Bewusst überschrieben, und ein altes offenes Panel ohne diese Angabe speichert weiter wie bisher
     assert (await ask(client, "save_device", device_id=washer.id, options=two, base=one))["success"]
     assert (await ask(client, "save_device", device_id=washer.id, options=one))["success"]
+
+
+# ----- Fremder Rechner gibt sich als Gerät aus -----
+
+
+@pytest.mark.parametrize("loaded", [True, False])
+@pytest.mark.parametrize(("old", "taken"), [("answers", False), ("gone", True), ("other", True), ("locked", True)])
+async def test_new_address_only_if_the_old_one_is_silent(hass: HomeAssistant, freezer, setup, old: str, taken: bool, loaded: bool) -> None:
+    """Die MAC nennt der fremde Rechner selbst. Solange das echte Gerät antwortet, bleibt es dabei."""
+    device, fake = Appliance(hass), Appliance(hass, "Falsch", add=False)
+    if loaded:
+        await setup()
+    fake.mac = device.mac
+    if old == "gone":
+        device.reachable = False
+    elif old == "other":
+        NETWORK[device.host] = Appliance(hass, "Anderes", add=False)
+    elif old == "locked":
+        device.password = "wort"
+    info = DhcpServiceInfo(ip=fake.host, hostname="vzug", macaddress=device.mac.replace(":", ""))
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "dhcp"}, data=info)
+    await hass.async_block_till_done()
+    assert result["reason"] == "already_configured"
+    assert device.entry.data["base_url"] == f"http://{fake.host if taken else device.host}"
+    if not taken:
+        assert not fake.calls

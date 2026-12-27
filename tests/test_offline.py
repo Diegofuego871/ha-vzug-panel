@@ -208,3 +208,20 @@ async def test_damaged_store(hass: HomeAssistant, washer: Appliance, freezer, ha
     hass.config_entries.async_get_entry(washer.entry.entry_id).async_cancel_retry_setup()
     await hass.config_entries.async_remove(washer.entry.entry_id)
     assert STORE_DEVICES not in hass_storage
+
+
+async def test_switching_off_is_no_error_in_the_log(hass: HomeAssistant, washer: Appliance, freezer, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level("INFO")
+    caplog.clear()
+    washer.off = True
+    await advance(hass, freezer, 600)
+    found = [record for record in caplog.records if record.name.startswith("custom_components.vzug_panel")]
+    assert [record.levelname for record in found if "appliance" in record.getMessage()] == ["INFO"]
+    assert not [record.getMessage() for record in found if record.levelname in ("WARNING", "ERROR")]
+
+
+async def test_broken_answers_stay_an_error_in_the_log(hass: HomeAssistant, washer: Appliance, freezer, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.clear()
+    washer.answers["ai getLastPUSHNotifications"] = httpx2.Response(500)
+    await advance(hass, freezer, 600)
+    assert [record.levelname for record in caplog.records if "Error fetching vzug_panel appliance" in record.getMessage()] == ["ERROR"]

@@ -258,6 +258,8 @@ class Client:
     async def _get(self, url: str) -> tuple[int, str]:
         """Status und Text der Antwort."""
         async with self._lock:
+            if self._client.is_closed:
+                raise ApiError("closed")  # entladen, während diese Anfrage wartete
             try:
                 async with asyncio.timeout(WHOLE_TIMEOUT), self._client.stream("GET", url) as response:
                     content = bytearray()
@@ -291,6 +293,8 @@ class Client:
                 # Nie den Text der Ausnahme: er enthält die Adresse
                 error = (Unreachable if isinstance(err, httpx2.ConnectError | httpx2.ConnectTimeout) else ApiError)(f"{command}: {type(err).__name__}")
                 continue
+            except ApiError as err:
+                raise ApiError(f"{command}: {err}") from None
             except (ValueError, NotImplementedError) as err:
                 # Eine Aufforderung zur Anmeldung, die httpx2 nicht versteht
                 error = ApiError(f"{command}: {type(err).__name__}")
@@ -392,7 +396,7 @@ class Client:
         return [item for item in data if isinstance(item, dict) and isinstance(item.get("date"), str) and isinstance(item.get("message"), str)][:NOTES]
 
     async def eco(self) -> dict[str, Any]:
-        """Zählerstände. Nur Nullen heissen "gerade keine Daten" und ergeben ein leeres Ergebnis."""
+        """Zählerstände. Nur Nullen heissen "gerade keine Daten" und ergeben ein leeres Ergebnis; einen einzelnen ersetzt `counted`."""
         # Ohne diese Anfrage davor kommen von manchen Geräten Nullen
         mode = (await self.optional("hh", "getZHMode", attempts=1)).get("value")
         self.zh_mode = mode if isinstance(mode, int) and mode in (0, 1, 2) else self.zh_mode
