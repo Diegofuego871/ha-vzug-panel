@@ -3,9 +3,11 @@ import { check, devices, done, launch, open, outDir, overflow, tooSmall } from "
 
 const METRICS = ["runs", "energy", "water", "duration"];
 const PERIODS = [1, 7, 30, 90, 180, 365];
-// Zwei Läufe an jedem dritten Tag, davor anderthalbmal so viel Strom
+// Zwei Läufe an jedem dritten Tag, davor anderthalbmal so viel Strom, dazu einer eben und einer vor 20 Stunden
 const seed = `(() => { const s = window.__server; const now = Date.now(); const iso = (t) => new Date(t).toISOString(); s.log.d1 = [];
-  for (let day = 398; day >= 0; day -= 3) for (const hours of [2, 5]) { const end = now - day * 864e5 - hours * 36e5; if (end < now) s.log.d1.push({ id: day + "/" + hours, start: iso(end - 100 * 6e4), finished: iso(end), emptied: null, program: hours === 2 ? "40 °C Buntwäsche" : "60 °C Kochwäsche", energy: day > 30 ? "0.6" : "0.4", water: "50", result: "done" }); } })()`;
+  const add = (day, hours) => { const end = now - day * 864e5 - hours * 36e5; s.log.d1.push({ id: day + "/" + hours, start: iso(end - 100 * 6e4), finished: iso(end), emptied: null, program: hours === 2 ? "40 °C Buntwäsche" : "60 °C Kochwäsche", energy: day > 30 ? "0.6" : "0.4", water: "50", result: "done" }); };
+  for (let day = 398; day >= 0; day -= 3) for (const hours of [2, 5]) add(day, hours);
+  add(0, 20); add(0, 0); })()`;
 
 const browser = await launch();
 for (const mobile of devices) {
@@ -89,6 +91,13 @@ for (const mobile of devices) {
   }
   await p.page.clock.setFixedTime(now);
   await dlg.locator(".vz-plot").evaluate((el) => { el.style.letterSpacing = ""; });
+  // Ein Tag sind 24 Stundenabschnitte, der letzte ist die laufende Stunde
+  await pick(7);
+  await pick(1);
+  await p.page.waitForTimeout(60);
+  const filled = await dlg.locator(".vz-bars path").evaluateAll((all) => all.flatMap((el, i) => (el.getAttribute("d") ? [i] : [])).join());
+  const due = await p.page.evaluate(() => window.__server.log.d1.slice(-2).map((e) => 23 - ((new Date().getHours() - new Date(e.finished).getHours() + 24) % 24)).join());
+  check(`${where}: 1 Tag: beide Läufe in ihrer Stunde`, (await hero()) === "2 Läufe" && filled === due, `${await hero()}, ${filled} statt ${due}`);
   await pick(30);
   await pick("energy");
   check(`${where}: Vergleich mit dem Zeitraum davor`, /^\d+\u0020% weniger$/.test(await dlg.locator(".vz-delta strong").textContent()) && (await dlg.locator(".vz-delta span").textContent()) === "als davor", await dlg.locator(".vz-hero").textContent());
