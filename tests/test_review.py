@@ -26,6 +26,7 @@ from custom_components.vzug_panel.const import DATA_MANAGER
 from custom_components.vzug_panel.discovery import PONG, _Answers
 from custom_components.vzug_panel.settings import DEVICE, ROUTINE
 from custom_components.vzug_panel.sounds import SOUNDS
+from custom_components.vzug_panel.tracker import ENERGY, FINISHED, WATER
 
 from .common import Appliance, advance, record
 from .test_notifier import finish, shown
@@ -558,6 +559,14 @@ def test_blacking_out_takes_no_time() -> None:
         began = time.perf_counter()
         _ADDRESS.sub("<address>", text)
         assert time.perf_counter() - began < 1, text[:8]
+
+
+@pytest.mark.parametrize(("pattern", "text"), [(FINISHED, "Programm" + " " * 992), (ENERGY, "Energie:" + " " * 20_000), (WATER, "Wasser:" + " " * 20_000)])
+def test_reading_a_note_takes_no_time(pattern: re.Pattern[str], text: str) -> None:
+    """Lauter Leerzeichen: Rechenzeit statt Uhr, damit ein beschäftigter Rechner nicht stört."""
+    began = time.thread_time()
+    assert pattern.search(text) is None
+    assert time.thread_time() - began < 0.1
 
 
 def test_search_takes_a_limited_number() -> None:

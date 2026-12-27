@@ -32,11 +32,12 @@ _LOGGER = logging.getLogger(__name__)
 TICK = timedelta(seconds=10)
 
 # Texte der Maschine. Nur Deutsch ist belegt (Berichte von Nutzern); in anderen Sprachen bleibt der Standby als Rückfall
-FINISHED = re.compile(r"^Programm\s+(?P<program>.{1,255}?)\s+beendet\b", re.IGNORECASE)
+# "++" und "*+" probieren eine Lücke nur einmal: lauter Leerzeichen kosteten sonst über eine halbe Sekunde je Meldung
+FINISHED = re.compile(r"^Programm\s++(?P<program>.{1,255}?)\s++beendet\b", re.IGNORECASE)
 CREASE_END = re.compile(r"Knitterschutz endet", re.IGNORECASE)
 CREASE = ("auflockern", "knitterschutz")
-ENERGY = re.compile(r"Energie:\s*(<?\s*\d+(?:[.,]\d+)?)\s*kWh", re.IGNORECASE)
-WATER = re.compile(r"Wasser:\s*(<?\s*\d+(?:[.,]\d+)?)\s*(?:l|ℓ)", re.IGNORECASE)
+ENERGY = re.compile(r"Energie:\s*+(<?\s*+\d+(?:[.,]\d+)?)\s*kWh", re.IGNORECASE)
+WATER = re.compile(r"Wasser:\s*+(<?\s*+\d+(?:[.,]\d+)?)\s*(?:l|ℓ)", re.IGNORECASE)
 
 IDLE, RUNNING, CREASING, DONE = "idle", "running", "crease", "done"
 type Listener = Callable[[str, Machine, dict[str, Any]], None]
