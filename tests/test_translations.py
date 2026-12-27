@@ -39,6 +39,11 @@ def test_german_and_english_have_same_keys() -> None:
     assert de - en == set(), f"fehlt auf Englisch: {sorted(de - en)}"
 
 
+def test_no_text_home_assistant_never_reads() -> None:
+    """Diese Abbrüche meldet Home Assistant mit seinen eigenen Texten (translation_domain "homeassistant"), unsere sähe niemand."""
+    assert not {"already_in_progress", "reauth_successful", "reconfigure_successful"} & _load("strings.json")["config"]["abort"].keys()
+
+
 def test_placeholders_match() -> None:
     en, de = _load("translations/en.json"), _load("translations/de.json")
 

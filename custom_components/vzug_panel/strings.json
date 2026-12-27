@@ -3,11 +3,8 @@
     "flow_title": "{name}",
     "abort": {
       "already_configured": "This appliance is already set up.",
-      "already_in_progress": "This appliance is already being set up.",
       "cannot_connect": "The appliance does not answer.",
       "no_device": "This entry from version 0.2 has no appliance. It disappears once the first appliance has been added.",
-      "reauth_successful": "Signed in again.",
-      "reconfigure_successful": "The address has been changed.",
       "wrong_device": "A different appliance answers at this address."
     },
     "error": {

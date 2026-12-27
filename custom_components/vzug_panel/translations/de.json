@@ -3,11 +3,8 @@
     "flow_title": "{name}",
     "abort": {
       "already_configured": "Dieses Gerät ist bereits eingerichtet.",
-      "already_in_progress": "Dieses Gerät wird bereits eingerichtet.",
       "cannot_connect": "Das Gerät antwortet nicht.",
       "no_device": "Dieser Eintrag aus Version 0.2 hat kein Gerät. Er verschwindet, sobald das erste Gerät hinzugefügt ist.",
-      "reauth_successful": "Neu angemeldet.",
-      "reconfigure_successful": "Die Adresse ist geändert.",
       "wrong_device": "Unter dieser Adresse antwortet ein anderes Gerät."
     },
     "error": {
