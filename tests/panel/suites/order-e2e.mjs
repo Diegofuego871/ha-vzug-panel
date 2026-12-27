@@ -11,7 +11,7 @@ for (const mobile of devices) {
   check(`${where}: Griffe erst beim Ordnen`, !(await p.frame.locator(".vz-move:visible").count()));
   await p.page.evaluate(() => { window.__server.devices.push({ ...window.__server.devices[2], id: "d4", name: "Backofen", kind: "other", area: "Waschküche", area_id: "waschkueche" }); window.__server.devices.splice(2, 0, window.__server.devices.pop()); window.__publish(); });
   await p.frame.locator(".vz-order").click();
-  check(`${where}: Modus Ordnen`, (await p.frame.locator(".vz-ready").isVisible()) && !(await p.frame.locator(".vz-add").isVisible()) && (await p.frame.locator(".vz-move:visible").count()) === 4 && !(await p.frame.locator('[title="Einstellungen"]:visible').count()));
+  check(`${where}: Modus Ordnen`, (await p.frame.locator(".vz-ready").isVisible()) && !(await p.frame.locator(".vz-add").isVisible()) && (await p.frame.locator(".vz-move:visible").count()) === 6 && !(await p.frame.locator('[title="Einstellungen"]:visible').count()));
   check(`${where}: Griffe gross genug`, !(await tooSmall(p.frame)), await tooSmall(p.frame));
 
   const cdp = mobile && (await p.ctx.newCDPSession(p.page));
@@ -59,6 +59,40 @@ for (const mobile of devices) {
   await p.page.keyboard.press("ArrowUp");
   await p.frame.locator(".vz-toast").getByText("Dieses Gerät gibt es nicht mehr.").waitFor();
   check(`${where}: Fehler stellt die Reihenfolge zurück`, (await names()) === "Tumb,Back,Wasc", await names());
+  await p.page.evaluate(() => { window.__server.fail = {}; });
+
+  // Ganze Bereiche, wie im OpenPlantbook Panel: mit der Tastatur und gezogen
+  const rooms = async () => (await frames.locator("h2").allTextContents()).join();
+  const room = (n) => frames.nth(n).locator('[data-key="movearea"]');
+  await room(1).focus();
+  await p.page.keyboard.press("ArrowUp");
+  await p.page.waitForTimeout(400);
+  check(`${where}: Bereich mit der Pfeiltaste, Fokus bleibt`, (await rooms()) === "Küche,Waschküche" && (await calls(p.page, "save_areas")).at(-1)?.area_ids.join() === "kueche,waschkueche" && (await room(0).evaluate((el) => el === el.getRootNode().activeElement)), await rooms());
+  await room(1).scrollIntoViewIfNeeded();
+  const spot = await at(room(1));
+  if (!mobile) await p.page.mouse.move(spot.x, spot.y);
+  await point("Start", spot.x, spot.y);
+  await point("Move", spot.x, spot.y - 6);
+  await point("Move", spot.x, spot.y - 10);
+  await p.page.waitForTimeout(60);
+  const held = await p.frame.locator(".vz-frame.vz-lift").boundingBox();
+  check(`${where}: beim Ziehen bleiben nur die Namen, unter dem Finger`, (await p.frame.locator(".vz-tile:visible").count()) === 0 && held.height < 80 && Math.abs(held.y + held.height / 2 - spot.y + 10) < 40, JSON.stringify([held, spot]));
+  // Ein Stand des Servers dazwischen reisst den Bereich nicht aus der Hand
+  await p.page.evaluate(() => window.__publish());
+  await p.page.screenshot({ path: `${outDir}areas-${mobile ? "mobile" : "desktop"}.png` });
+  for (let y = spot.y - 10; y > 90; y -= 30) await point("Move", spot.x, y);
+  await p.page.waitForTimeout(500);
+  await point("Move", spot.x, 80);
+  await p.page.waitForTimeout(100);
+  await point("End", spot.x, 80);
+  await p.page.waitForTimeout(350);
+  check(`${where}: Bereich nach oben gezogen, danach ist alles wieder da`, (await rooms()) === "Waschküche,Küche" && (await p.frame.locator(".vz-tile:visible").count()) === 4 && !(await p.frame.locator(".vz-folded, .vz-sorting, .vz-lift").count()), await rooms());
+  await p.page.evaluate(() => { window.__server.fail.save_areas = "unknown_area"; });
+  await room(0).focus();
+  await p.page.keyboard.press("ArrowDown");
+  await p.frame.locator(".vz-toast").getByText("Diesen Bereich gibt es nicht mehr.").waitFor();
+  check(`${where}: Bereich abgelehnt, die alte Reihenfolge kommt zurück`, (await rooms()) === "Waschküche,Küche", await rooms());
+  await p.page.evaluate(() => { window.__server.fail = {}; });
   await p.frame.locator(".vz-ready").click();
   check(`${where}: Modus beendet`, !(await p.frame.locator(".vz-move:visible").count()) && (await p.frame.locator(".vz-order").isVisible()));
   check(`${where}: nichts ragt hinaus`, !(await overflow(p.frame)), await overflow(p.frame));

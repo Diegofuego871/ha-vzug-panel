@@ -45,7 +45,7 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 - **Entscheid des Nutzers (2026-12-23):** jede Einstellung, jeder Wert und jede Aktion des Geräts ist eine Entität. Das Fenster "Gerät" liest `hass.states` und ruft die Dienste der Entitäten auf; es hat keine eigenen Befehle. Was dort geht, geht auch in Automationen.
 - Welche Einstellungen es gibt, sagt das Gerät. Unbekannte erscheinen von selbst mit dem Namen vom Gerät. Meldet es vorübergehend nichts, bleiben sie bestehen.
 - "Programm starten" ist ab Werk deaktiviert (Start aus der Ferne ohne Aufsicht) und fehlt darum auch im Fenster.
-- **Bereiche:** Rahmen im Panel sind die Bereiche von Home Assistant, in deren Reihenfolge. Eigene Rahmen gibt es nicht. Gespeichert wird nur die Reihenfolge der Kacheln innerhalb eines Bereichs (`order` in `settings.py`). Ohne einen einzigen Bereich bleibt das Raster ohne Rahmen.
+- **Bereiche:** Rahmen im Panel sind die Bereiche von Home Assistant, zuerst in der eigenen Reihenfolge (`areas` in `settings.py`, Wunsch des Nutzers 2026-12-27, gebaut wie im OpenPlantbook Panel), was darin fehlt, in jener von Home Assistant. Home Assistant selbst bleibt, wie es ist. Eigene Rahmen gibt es nicht. Ebenfalls gespeichert wird die Reihenfolge der Kacheln innerhalb eines Bereichs (`order`). Geordnet wird im Modus "Ordnen" mit dem Griff oder den Pfeiltasten; beim Ziehen eines Bereichs zeigt jeder nur seinen Namen, weil ganze Bereiche am Telefon höher als der Bildschirm sind. Ohne einen einzigen Bereich bleibt das Raster ohne Rahmen.
 
 ## Anmeldung und Sicherheit
 

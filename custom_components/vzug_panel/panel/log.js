@@ -13,6 +13,13 @@ const minutes = (from, to) => (from && to ? Math.max(0, Math.round((Date.parse(t
 const amount = (value) => (value ? Number(value.replace("<", "")) : null);
 const clock = (count) => (count === null ? "–" : `${Math.floor(count / 60)}:${String(count % 60).padStart(2, "0")}`);
 
+// Nur ein Tipp ist genau. Alles andere hat die Integration erkannt (unloading.py): "ca.", und liegt die Schranke weit weg, "max."
+const waited = (t, e) => {
+  const exact = clock(e.waited);
+  if (e.waited === null || !e.emptied_by || e.emptied_by === "tap") return exact;
+  return t(["dryer", "next"].includes(e.emptied_by) && e.waited > 60 ? "atLatest" : "about", { time: exact });
+};
+
 export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
   const { t, root } = ctx;
   const device = () => ctx.data().devices.find((d) => d.id === deviceId);
@@ -109,7 +116,7 @@ export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
       h("td", { class: "vz-c-duration", "data-label": t("col_duration") }, clock(e.minutes)),
       h("td", { class: "vz-c-energy" }, e.energy ? `${ctx.number(e.energy)} kWh` : "–"),
       h("td", { class: "vz-c-water" }, e.water ? `${ctx.number(e.water)} l` : "–"),
-      h("td", { class: "vz-c-emptied" }, clock(e.waited)))));
+      h("td", { class: "vz-c-emptied", title: e.emptied && e.emptied_by ? t(`sign_${e.emptied_by}`) : null }, waited(t, e)))));
     table.hidden = !hits.length;
     more.hidden = hits.length <= shown;
     none.hidden = !!hits.length;

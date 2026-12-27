@@ -249,3 +249,32 @@ async def test_reason_of_a_failed_test(hass: HomeAssistant, setup, hass_ws_clien
     assert (error["code"], error["translation_domain"], error["translation_key"]) == ("test_failed", "vzug_panel", key)
     assert (error.get("translation_placeholders") or {}).get("action") == action and "geheim" not in str(answer)
     await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_order_of_areas(hass: HomeAssistant, setup, hass_ws_client) -> None:
+    """Zuerst die eigene Reihenfolge, was darin fehlt, folgt jener von Home Assistant; ohne Bereich zuletzt. Auch für Benutzer, die nur lesen."""
+    machines = [Appliance(hass, name) for name in ("Waschmaschine", "Geschirrspüler", "Backofen")]
+    await setup()
+    client, areas = await hass_ws_client(hass), ar.async_get(hass)
+    cellar, kitchen = areas.async_create("Waschküche").id, areas.async_create("Küche").id
+    for machine, area in zip(machines, (cellar, kitchen, None)):
+        dr.async_get(hass).async_update_device(machine.id, area_id=area)
+    manager = hass.data[DATA_MANAGER]
+    manager.tracker.async_rebuild()
+
+    def shown() -> list[str | None]:
+        return [device["area"] for device in manager.view(manager.snapshot())["devices"]]
+
+    async def save(ids: list[str]) -> dict[str, Any]:
+        await client.send_json_auto_id({"type": "vzug_panel/save_areas", "area_ids": ids})
+        return await client.receive_json()
+
+    assert shown() == ["Waschküche", "Küche", None]
+    assert (await save(["", kitchen, cellar]))["success"] and shown() == [None, "Küche", "Waschküche"]
+    # Bereiche, die gerade kein Gerät haben, behalten ihren Platz
+    assert (await save([kitchen, cellar]))["success"] and manager.settings.areas == ["", kitchen, cellar]
+    assert (await save(["fehlt"]))["error"]["code"] == "unknown_area"
+    assert not (await save([kitchen, kitchen]))["success"] and not (await save([]))["success"]
+    fresh = type(manager.settings)(hass)
+    await fresh.async_load()
+    assert fresh.areas == ["", kitchen, cellar] and manager.settings.device(machines[0].id) == fresh.device(machines[0].id)

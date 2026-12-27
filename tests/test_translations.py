@@ -142,6 +142,7 @@ def test_panel_strings_complete() -> None:
 def test_panel_uses_only_known_strings() -> None:
     """Jeder im Panel benutzte Schlüssel hat einen Text, auch die aus Werten des Servers zusammengesetzten; keiner bleibt übrig."""
     from custom_components.vzug_panel.content import PIECES
+    from custom_components.vzug_panel.log import SIGNS
     from custom_components.vzug_panel.settings import ACTIONS, CONDITIONS, DETAILS, EVENTS, STEPS, SYMBOLS
     from custom_components.vzug_panel.sounds import SOUNDS
 
@@ -151,6 +152,7 @@ def test_panel_uses_only_known_strings() -> None:
     built |= {f"service_{name}" for services in ACTIONS.values() for name in services}
     built |= {f"symbol_{name}" for name in SYMBOLS} | {f"detail_{name}" for name in (*DETAILS, *PIECES, "standard")} | {f"done_{name}" for name in ("wash", "dry", "dish", "other")}
     built |= {f"{prefix}_{name}" for prefix in ("quiet", "quietSummary", "stateSummary") for name in ("end", "start", "for")} | {"step_group", "step_group_text"} | {f"filter_{name}" for name in ("motion", "door", "person", "light", "switch", "cover", "sensor", "media", "other")} | {f"{prefix}_{name}" for prefix in ("after", "afterSummary") for name in ("end", "start")}
+    built |= {f"sign_{name}" for name in SIGNS}
     for prefix, names in (("step", STEPS), ("cond", CONDITIONS)):
         built |= {f"{prefix}_{name}" for name in names} | {f"{prefix}_{name}_text" for name in names if name != "after"}
     built |= {f"{prefix}_{name}" for prefix in ("flowAsk", "flowEvent") for name in EVENTS} | {f"flowSay_{name}" for name in ("remind", "soon", "start", "crease")} | {f"flowStop_{name}" for name in ("unloaded", "finished", "running", "never")} | {f"flowStops_{name}" for name in ("first", "next", "repeat")}

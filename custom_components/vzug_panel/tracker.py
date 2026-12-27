@@ -345,6 +345,11 @@ class Tracker:
         return True
 
     @callback
+    def async_visited(self, key: str) -> None:
+        """Bei dieser Maschine hat nach dem Ende ein Türkontakt oder Melder ausgelöst."""
+        self._emit("visit", key)
+
+    @callback
     def _tick(self, now: datetime) -> None:
         for key in list(self.machines):
             cycle = self.cycles[key]

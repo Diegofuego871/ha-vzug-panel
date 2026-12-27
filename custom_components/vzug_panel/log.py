@@ -31,6 +31,8 @@ LOST_WITHIN = timedelta(hours=6)
 EMPTIED_WITHIN = timedelta(hours=12)
 
 TEXT = vol.Any(None, str)
+# Woran das Ausräumen erkannt wurde, siehe unloading.py
+SIGNS = ("tap", "crease", "off", "visit", "dryer", "next")
 
 
 def _stamp(value: Any) -> str:
@@ -47,6 +49,8 @@ ENTRY = vol.Schema(
         vol.Optional("note", default=None): vol.Any(None, _stamp),
         # Unerreichbar geworden: das Ende ist nur das angesagte, bis die Maschine es selbst meldet
         vol.Optional("lost", default=False): bool,
+        # Fehlt in Einträgen bis 1.0.7: damals gab es nur den Tipp
+        vol.Optional("emptied_by", default=None): vol.Any(None, vol.In(SIGNS)),
     }
 )
 
@@ -82,7 +86,7 @@ class Log:
 
     @callback
     def _add(self, device_id: str, **values: Any) -> None:
-        entry = {"id": values["finished"], "start": None, "emptied": None, "program": None, "energy": None, "water": None, "result": "done", "note": None, "lost": False, **values}
+        entry = {"id": values["finished"], "start": None, "emptied": None, "program": None, "energy": None, "water": None, "result": "done", "note": None, "lost": False, "emptied_by": None, **values}
         self._entries[device_id] = sorted([*self.entries(device_id), entry], key=lambda item: parse(item["finished"]))[-LOG_MOST:]
         self._save()
 
@@ -90,19 +94,36 @@ class Log:
     def _on_event(self, event: str, machine: Machine, cycle: dict[str, Any]) -> None:
         if event in ("done", "ended", "aborted"):
             self._finished(event, machine, cycle)
-        elif event == "noted" and (entry := self._current(machine, cycle)) and parse(cycle["last_finished"]) - parse(entry["finished"]) < timedelta(minutes=MAX_AGE_MINUTES):
+        elif event == "noted" and (entry := self.current(machine, cycle)) and parse(cycle["last_finished"]) - parse(entry["finished"]) < timedelta(minutes=MAX_AGE_MINUTES):
             # Der Status hat das Ende vor der Meldung verraten: jetzt ist der Verbrauch bekannt
             entry.update(note=cycle["note"], program=cycle["last_program"] or entry["program"], energy=cycle["energy"], water=cycle["water"])
             self._save()
         elif event == "notes":
             self._fill(machine)
-        elif event == "acknowledged" and (entry := self._current(machine, cycle)) and dt_util.utcnow() - parse(entry["finished"]) < EMPTIED_WITHIN:
-            entry["emptied"] = dt_util.utcnow().isoformat()
-            self._save()
+        elif event == "acknowledged" and (entry := self.current(machine, cycle)):
+            self.mark(entry, dt_util.utcnow(), "tap")
         elif event == "tick":
             self._prune()
 
-    def _current(self, machine: Machine, cycle: dict[str, Any]) -> dict[str, Any] | None:
+    @callback
+    def mark(self, entry: dict[str, Any], at: datetime, by: str) -> None:
+        """
+        Ausgeräumt, erkannt an `by`. Das früheste Zeichen gilt. Nur eine Regung im Raum weicht einem späteren Zeichen, das vom Gerät selbst kommt:
+        wer vorbeiging, hat nicht unbedingt ausgeräumt.
+        """
+        finished, known = parse(entry["finished"]), parse(entry["emptied"])
+        if entry["result"] != "done" or not finished <= at < finished + EMPTIED_WITHIN:
+            return
+        if known is None or at < known or (entry["emptied_by"] == "visit" and by in ("tap", "crease", "off")):
+            entry.update(emptied=at.isoformat(), emptied_by=by)
+            self._save()
+
+    @callback
+    def unmark(self, entry: dict[str, Any]) -> None:
+        entry.update(emptied=None, emptied_by=None)
+        self._save()
+
+    def current(self, machine: Machine, cycle: dict[str, Any]) -> dict[str, Any] | None:
         return next((item for item in reversed(self.entries(machine.id)) if item["id"] == cycle["finished"]), None)
 
     def _told(self, machine: Machine) -> list[tuple[datetime, dict[str, Any]]]:

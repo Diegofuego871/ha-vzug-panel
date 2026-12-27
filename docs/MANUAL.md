@@ -29,7 +29,7 @@ What an appliance can do depends on its type:
 ### Panel
 
 - **Dashboard cards:** one card per appliance like its tile in the panel, for every user
-- **Tiles:** programme, remaining time, progress as a ring and a drum that turns while the machine is running. Grouped by the areas of Home Assistant, ordered within them by dragging
+- **Tiles:** programme, remaining time, progress as a ring and a drum that turns while the machine is running. Grouped by the areas of Home Assistant. Drag to arrange the tiles within them and whole areas
 - **Look:** name, colour and symbol for each appliance. The name in Home Assistant stays unchanged
 - **Appliance:** everything the appliance offers, such as child lock, brightness, consumption and updates of its software
 - **Log:** every programme of the last year with duration, electricity and water, to search, filter and sort

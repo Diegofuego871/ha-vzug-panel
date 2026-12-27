@@ -48,7 +48,7 @@
   const SHOWN = { on: "Ein", off: "Aus", operate: "Bedienen und anzeigen", display: "Nur anzeigen", connected: "Verbunden" };
   // Zustand des nachgestellten Servers; Tests ändern ihn und rufen __publish
   const server = (window.__server = { admin: params.get("admin") !== "0", devices, routines: params.get("routines") === "0" ? [] : [EXAMPLE], rev: 1, calls: [], subscribers: new Set(), fail: {}, language: params.get("lang") || "de", registry: {}, states: { "sun.sun": { state: "above_horizon", attributes: { friendly_name: "Sonne" } }, "input_boolean.ferien": { state: "off", attributes: { friendly_name: "Ferien" } } } });
-  const run = (days, program, minutes, energy, water, waited, result = "done") => ({ id: String(days), start: minutes ? at(-days * 1440 - minutes) : null, finished: at(-days * 1440), emptied: waited ? at(-days * 1440 + waited) : null, program, energy, water, result });
+  const run = (days, program, minutes, energy, water, waited, result = "done") => ({ id: String(days), start: minutes ? at(-days * 1440 - minutes) : null, finished: at(-days * 1440), emptied: waited ? at(-days * 1440 + waited) : null, program, energy, water, result, emptied_by: waited ? "tap" : null });
   server.log = {
     d1: [run(200, "95 °C Kochwäsche", 150, "2.1", "99", 5), run(12, "40 °C Buntwäsche", 14, null, null, null, "aborted"), run(9, "60 °C <b>Kochwäsche</b>", null, "1.1", "96", null), run(4, "Sprint 20", 22, "<0.1", "38", 31), run(3, "40 °C Buntwäsche", 115, "0.4", "102", 12), run(1, "40 °C Buntwäsche", 117, "0.5", "99", 65)],
     d2: [run(2, "Normal trocken", 95, "0.9", null, 20)],
@@ -75,6 +75,7 @@
   const answers = {
     choices: () => ({ notify: ["notify.familie", "notify.mobile_app_anna", "notify.mobile_app_ben"], players: entity("media_player", ["Bad", "Kueche"]), visits: [{ id: "binary_sensor.flur", name: "Bewegung Flur", kind: "motion" }, { id: "binary_sensor.waschkueche", name: "Tür Waschküche", kind: "door" }, ...(server.visits || [])], sounds: ["bell", "chime", "marimba", "pip"],
       actions: { light: { services: TURN, entities: entity("light", ["Bad", "Esstisch", "Flur", "Garten", "Keller", "Kueche", "Lese", "Stube", "Treppe", "Waschkueche"]) }, scene: { services: ["turn_on"], entities: entity("scene", ["Abend"]) } } }),
+    save_areas: (m) => { const place = (d) => m.area_ids.indexOf(d.area_id || ""); server.devices = [...server.devices].sort((a, b) => place(a) - place(b)); },
     save_order: (m) => { const own = m.device_ids.map((id) => server.devices.find((d) => d.id === id)); server.devices = server.devices.map((d) => (m.device_ids.includes(d.id) ? own.shift() : d)); },
     save_device: (m) => {
       const device = server.devices.find((d) => d.id === m.device_id);

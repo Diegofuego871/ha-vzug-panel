@@ -20,6 +20,8 @@ for (const mobile of devices) {
   check(`${where}: Unbekanntes bleibt leer`, (await dlg.locator("tbody tr").nth(3).locator(".vz-c-duration").textContent()) === "–");
   check(`${where}: Abbruch ist erkennbar`, (await dlg.locator(".vz-aborted").allTextContents()).join() === " · Abgebrochen");
   check(`${where}: nichts ragt hinaus`, !(await overflow(p.frame)), await overflow(p.frame));
+  // Safari behält sonst nach dem Drehen alte Höhen. Nachstellen lässt es sich nur mit WebKit, hier zählt die Regel dagegen
+  check(`${where}: Felder nehmen ihre Höhe vom Inhalt`, (await dlg.locator(".vz-sums").evaluate((el) => { const probe = el.cloneNode(); probe.className = "vz-pick"; el.after(probe); const all = [el, probe].map((x) => getComputedStyle(x).gridAutoRows).join(); probe.remove(); return all; })) === "max-content,max-content");
   check(`${where}: Knöpfe gross genug`, !(await tooSmall(p.frame)), await tooSmall(p.frame));
   await p.page.waitForTimeout(350);
   await p.page.screenshot({ path: `${outDir}log-${mobile ? "mobile" : "desktop"}.png` });
@@ -269,6 +271,19 @@ for (const mobile of devices) {
   await again();
   check(`${where}: unlesbarer Zeitpunkt stört nicht`, (await chart.locator(".vz-hero b").textContent()) === `${(await wanted("Asia/Tokyo")).split("|")[1]} Läufe` && !q.errors.length, q.errors.join("; "));
   await q.ctx.close();
+}
+// Erkanntes Ausräumen ist als ungefähr gekennzeichnet und sagt, woran es erkannt wurde
+if (devices.includes(false)) {
+  const o = await open(browser);
+  await o.page.evaluate(() => {
+    const at = (m) => new Date(Date.now() + m * 6e4).toISOString();
+    window.__server.log.d1 = [["tap", 7], ["next", 6], ["dryer", 125], ["off", 90], [null, 5], [null, null]].map(([sign, after], i) => ({ id: String(i), start: null, finished: at(-9000 + i * 300), emptied: after === null ? null : at(-9000 + i * 300 + after), emptied_by: sign, program: "A", energy: null, water: null, result: "done" })).reverse();
+  });
+  await o.frame.locator('.vz-tile [title="Protokoll"]').first().click();
+  await o.frame.locator("tbody .vz-c-emptied").first().waitFor();
+  const cells = await o.frame.locator("tbody .vz-c-emptied").evaluateAll((all) => all.map((el) => `${el.textContent}|${el.title}`).join(", "));
+  check("Ausgeräumt: genau, ungefähr, höchstens", cells === "–|, 0:05|, ca. 1:30|Erkannt: Gerät ausgeschaltet, max. 2:05|Erkannt: Tumbler daneben gestartet, ca. 0:06|Erkannt: nächstes Programm gestartet, 0:07|\"Ausgeräumt\" getippt", cells);
+  await o.ctx.close();
 }
 // In der Schweiz steht auf Deutsch der Punkt, wie in den Meldungen (test_push); Österreich und Deutschland haben das Komma
 if (devices.includes(false)) {

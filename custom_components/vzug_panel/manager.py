@@ -16,6 +16,7 @@ from .notifier import Notifier
 from .routines import Routines
 from .settings import Settings
 from .tracker import Tracker
+from .unloading import Unloading
 from .visits import Visits
 
 _CYCLE_KEYS = ("phase", "program", "start", "end", "finished", "energy", "water", "last_program", "last_finished")
@@ -29,6 +30,7 @@ class Manager:
         self.tracker = Tracker(hass, self.async_changed)
         self.log = Log(hass, self.tracker)
         self.notifier = Notifier(hass, self.tracker, self.settings)
+        self.unloading = Unloading(self.tracker, self.log, self.notifier.kind)
         self.visits = Visits(hass, self.tracker, self.settings)
         self.routines = Routines(hass, self.tracker, self.settings, self.notifier, self.visits)
         # Überlebt ein Neuladen der Integration: offene Panels bleiben sonst still auf dem alten Stand stehen
@@ -40,10 +42,12 @@ class Manager:
         await self.memory.async_start()
         # Zuerst zuhören, dann verfolgen: der erste Stand nach einem Neustart kann schon ein Ende sein
         await self.log.async_start()
+        self.unloading.async_start()
         self.notifier.async_start()
         await self.routines.async_start()
         self.visits.async_start()
         await self.tracker.async_start()
+        self.unloading.async_derive()
         self.routines.async_resume()
         self.async_changed()
 
@@ -114,7 +118,9 @@ class Manager:
 
     @callback
     def snapshot(self) -> dict[str, Any]:
-        # Eigene Reihenfolge innerhalb des Bereichs; was noch nie geordnet wurde, folgt danach
-        machines, own, places = self.tracker.machines, self.settings.order, list(dict.fromkeys(m.area_id for m in self.tracker.machines.values()))
-        keys = sorted(machines, key=lambda k: (places.index(machines[k].area_id), own.index(k) if k in own else len(own)))
+        # Eigene Reihenfolge der Bereiche und innerhalb des Bereichs; was noch nie geordnet wurde, folgt danach wie in Home Assistant
+        machines, own, areas = self.tracker.machines, self.settings.order, self.settings.areas
+        shown = list(dict.fromkeys(m.area_id or "" for m in machines.values()))
+        places = [*(item for item in areas if item in shown), *(item for item in shown if item not in areas)]
+        keys = sorted(machines, key=lambda k: (places.index(machines[k].area_id or ""), own.index(k) if k in own else len(own)))
         return {"devices": [self.device(key) for key in keys], "routines": self.settings.routines, "rev": self.settings.rev, "version": self.version, "admin": True}

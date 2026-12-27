@@ -24,7 +24,9 @@ class VZugPanel extends HTMLElement {
     this._title = h("h1", { class: "vz-title" });
     this._taps = [];
     this._content = h("main", { class: "vz-content" });
+    this._list = h("div", { class: "vz-areas" });
     this._sorter = sorter(this._content, (tiles) => this._saveOrder(tiles));
+    this._areaSorter = sorter(this._content, (frames) => this._saveAreas(frames));
     const style = document.createElement("style");
     style.textContent = STYLES;
     this.shadowRoot.append(style, h("header", { class: "vz-head" }, this._menu, this._logo, this._title, h("span", { class: "vz-headacts" }, this._order, this._add, this._routines, this._ready)), this._content);
@@ -60,6 +62,7 @@ class VZugPanel extends HTMLElement {
   disconnectedCallback() {
     this._egg?.();
     this._sorter.cancel();
+    this._areaSorter.cancel();
     clearInterval(this._clock);
     clearTimeout(this._retry);
     this._unsubscribe?.();
@@ -114,7 +117,7 @@ class VZugPanel extends HTMLElement {
     try {
       const stop = await this._hass.connection.subscribeMessage((data) => {
         // Andere Rechte: andere Knöpfe auf den Kacheln
-        if (this._data && this._data.admin !== data.admin) { this._tiles.clear(); this._sorter.cancel(); }
+        if (this._data && this._data.admin !== data.admin) { this._tiles.clear(); this._sorter.cancel(); this._areaSorter.cancel(); }
         this._data = data;
         this._error = null;
         this._draw();
@@ -139,7 +142,7 @@ class VZugPanel extends HTMLElement {
     this._ctx.changed();
   }
 
-  // Rahmen sind die Bereiche von Home Assistant; der Server schickt die Geräte schon in deren Reihenfolge
+  // Rahmen sind die Bereiche von Home Assistant; der Server schickt die Geräte schon in der Reihenfolge der Bereiche
   _areas() {
     const areas = new Map();
     for (const device of this._data?.devices || []) {
@@ -153,7 +156,8 @@ class VZugPanel extends HTMLElement {
   _drawActions() {
     // Benutzer ohne Administratorrechte schauen nur zu; der Server lehnte jede Änderung ohnehin ab
     const none = !!this._error || !this._data?.devices.length || !this._data.admin;
-    const sortable = !none && this._areas().some((area) => area.devices.length > 1);
+    const areas = none ? [] : this._areas();
+    const sortable = areas.length > 1 || areas.some((area) => area.devices.length > 1);
     if (!sortable) this._ordering = false;
     this._ready.hidden = !this._ordering;
     this._order.hidden = !sortable || !!this._ordering;
@@ -181,6 +185,20 @@ class VZugPanel extends HTMLElement {
     this._patch();
   }
 
+  async _saveAreas(frames) {
+    const ids = frames.map((el) => [...this._frames].find(([, frame]) => frame.el === el)[0]);
+    const data = this._data;
+    const before = data.devices;
+    const of = (d) => d.area_id || "";
+    // Ein Gerät, das inzwischen in einen neuen Bereich kam, bleibt dabei
+    data.devices = [...ids.flatMap((id) => before.filter((d) => of(d) === id)), ...before.filter((d) => !ids.includes(of(d)))];
+    this._saving = (this._saving || 0) + 1;
+    const ok = await this._ctx.busy(null, () => this._ctx.call("save_areas", { area_ids: ids }));
+    this._saving -= 1;
+    if (!ok && this._data === data) data.devices = before;
+    this._patch();
+  }
+
   _patch() {
     if (this._error || !this._data.devices.length) return;
     const { t } = this._ctx;
@@ -201,7 +219,7 @@ class VZugPanel extends HTMLElement {
       this._tiles.get(device.id).update(device);
     }
     // Beim Ziehen und bis alles gespeichert ist nichts umhängen: ein Zwischenstand des Servers risse sonst die Kachel aus der Hand oder dem Griff den Fokus weg
-    if (this._sorter.dragging || this._saving) return;
+    if (this._sorter.dragging || this._areaSorter.dragging || this._saving) return;
     const focused = this.shadowRoot.activeElement;
     const areas = this._areas();
     const framed = areas.some((area) => area.id);
@@ -215,18 +233,24 @@ class VZugPanel extends HTMLElement {
         const title = h("h2");
         const link = h("a", { class: "vz-btn", target: "_top" });
         const grid = h("div", { class: "vz-grid" });
-        this._frames.set(area.id, { title, link, grid, el: h("section", {}, h("div", { class: "vz-fh" }, title, link), grid) });
+        const grip = iconButton("drag", "", null, { extra: "vz-move", "data-key": "movearea", onpointerdown: (e) => this._areaSorter.grab(e, el, { fold: true }), onkeydown: (e) => this._areaSorter.key(e, el) });
+        const el = h("section", {}, h("div", { class: "vz-fh" }, title, link, grip), grid);
+        this._frames.set(area.id, { title, link, grid, grip, el });
       }
       const frame = this._frames.get(area.id);
       frame.el.className = framed ? "vz-frame" : "";
       frame.title.parentElement.hidden = !framed;
       frame.title.textContent = area.name || t("noArea");
+      frame.grip.hidden = !this._data.admin || areas.length < 2;
+      frame.grip.setAttribute("aria-label", t("moveOf", { name: frame.title.textContent }));
+      frame.grip.title = t("moveHint");
       frame.link.hidden = !!area.id || !this._data.admin;
       frame.link.textContent = t("chooseArea");
       frame.link.href = `/config/devices/device/${area.devices[0].id}`;
       arrange(frame.grid, area.devices.map((d) => this._tiles.get(d.id).el));
     }
-    arrange(this._content, areas.map((area) => this._frames.get(area.id).el));
+    arrange(this._list, areas.map((area) => this._frames.get(area.id).el));
+    arrange(this._content, [this._list]);
     if (focused?.isConnected && focused !== this.shadowRoot.activeElement) focused.focus({ preventScroll: true });
   }
 

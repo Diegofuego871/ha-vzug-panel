@@ -27,6 +27,8 @@ class Visits:
         self._unsub: CALLBACK_TYPE | None = None
         self._unlisten: CALLBACK_TYPE = lambda: None
         self._watched: dict[str, set[str]] = {}
+        # Davon jene, die für "jemand war bei der Maschine" stehen. Bedingungen von Routinen fragen oft nach ganz anderen Räumen
+        self._near: dict[str, set[str]] = {}
         # Letzte beobachtete Regung je Entität. Nicht last_changed: das beginnt nach jedem Neustart und nach jedem Ausfall des Melders neu
         self._last: dict[str, datetime] = {}
 
@@ -60,15 +62,19 @@ class Visits:
     def _watch(self) -> None:
         """Entität -> Geräte, bei denen sie zählt. Nach jedem Speichern neu, weil die Auswahl geändert haben kann."""
         watched: dict[str, set[str]] = {}
+        near: dict[str, set[str]] = {}
         for key, options in self.settings.devices.items():
             for entity in options["remind_unless"]:
                 watched.setdefault(entity, set()).add(key)
+                near.setdefault(entity, set()).add(key)
         for routine in self.settings.routines:
             steps = list(flat_steps(routine))
+            for entity in (e for step in steps for e in step.get("unless", ())):
+                near.setdefault(entity, set()).add(routine["device_id"])
             conditions = [*routine["conditions"], *(item for step in steps for item in step.get("conditions", ()))]
             for entity in (*(e for step in steps for e in step.get("unless", ())), *(e for item in conditions for e in item.get("entities", ()))):
                 watched.setdefault(entity, set()).add(routine["device_id"])
-        self._watched = watched
+        self._watched, self._near = watched, near
         if self._unsub:
             self._unsub()
         self._unsub = async_track_state_change_event(self.hass, list(watched), self._changed) if watched else None
@@ -89,3 +95,5 @@ class Visits:
             if cycle and cycle["phase"] in (CREASING, DONE) and entity not in cycle["seen"]:
                 cycle["seen"].append(entity)
                 self.tracker.async_save()
+                if key in self._near.get(entity, ()):
+                    self.tracker.async_visited(key)

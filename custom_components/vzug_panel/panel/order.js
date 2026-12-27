@@ -1,4 +1,4 @@
-// Kacheln innerhalb ihres Bereichs und Details der Meldung ordnen: mit Finger, Maus oder Pfeiltasten am Griff.
+// Kacheln innerhalb ihres Bereichs, die Bereiche selbst und Details der Meldung ordnen: mit Finger, Maus oder Pfeiltasten am Griff.
 // Umgehängt werden nur die anderen Kacheln: die gezogene verlöre sonst den Finger und den Fokus.
 const EDGE = 70;
 
@@ -31,6 +31,11 @@ export function sorter(scroller, onDrop) {
     const box = grid.getBoundingClientRect();
     const [x, y] = [point.x - box.x - start.dx, point.y - box.y - start.dy];
     const middle = { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 };
+    // Bereiche stehen untereinander: über dem ersten heisst zuoberst, unter dem letzten zuunterst
+    if (active.fold) {
+      const [first, last] = [grid.firstElementChild, grid.lastElementChild];
+      middle.y = Math.min(last.offsetTop + last.offsetHeight - 1, Math.max(first.offsetTop + 1, middle.y));
+    }
     const from = index(el);
     const hit = [...grid.children].findIndex((tile) => tile !== el && middle.x >= tile.offsetLeft && middle.x <= tile.offsetLeft + tile.offsetWidth && middle.y >= tile.offsetTop && middle.y <= tile.offsetTop + tile.offsetHeight);
     if (hit >= 0) {
@@ -39,7 +44,7 @@ export function sorter(scroller, onDrop) {
       const past = tile.offsetTop === el.offsetTop ? middle.x - tile.offsetLeft - tile.offsetWidth / 2 : middle.y - tile.offsetTop - tile.offsetHeight / 2;
       if (hit > from ? past > 0 : past < 0) place(el, hit);
     }
-    el.style.transform = `translate(${x - el.offsetLeft}px, ${y - el.offsetTop}px)${calm.matches ? "" : " rotate(-1deg)"}`;
+    el.style.transform = `translate(${x - el.offsetLeft}px, ${y - el.offsetTop}px)${calm.matches || active.fold ? "" : " rotate(-1deg)"}`;
     for (const [name, value] of [["left", el.offsetLeft], ["top", el.offsetTop], ["width", el.offsetWidth], ["height", el.offsetHeight]]) grid.style.setProperty(`--h-${name}`, `${value}px`);
   }
 
@@ -56,16 +61,17 @@ export function sorter(scroller, onDrop) {
 
   function end(cancel) {
     if (!active) return;
-    const { el, grid, first, frame, stop } = active;
+    const { el, grid, first, frame, stop, fold } = active;
     cancelAnimationFrame(frame);
     stop();
     if (cancel) place(el, first);
     const from = el.style.transform;
     active = null;
     el.style.transform = "";
-    grid.classList.remove("vz-sorting");
+    grid.classList.remove("vz-sorting", "vz-folded");
+    grid.style.paddingTop = "";
     const finish = () => el.classList.remove("vz-lift");
-    if (calm.matches || cancel) finish();
+    if (fold) { finish(); el.scrollIntoView({ block: "nearest" }); } else if (calm.matches || cancel) finish();
     else el.animate([{ transform: from }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.2, .9, .3, 1)" }).finished.then(finish, finish);
     if (!cancel && index(el) !== first) onDrop([...grid.children]);
   }
@@ -73,7 +79,8 @@ export function sorter(scroller, onDrop) {
   return {
     get dragging() { return !!active; },
     cancel: () => end(true),
-    grab(event, el) {
+    // fold: während des Ziehens zeigt jeder Bereich nur seinen Namen. Ganze Bereiche sind am Telefon höher als der Bildschirm
+    grab(event, el, { fold = false } = {}) {
       if (event.button || active) return;
       event.preventDefault();
       const grip = event.currentTarget;
@@ -88,12 +95,20 @@ export function sorter(scroller, onDrop) {
         e.stopPropagation();
         end(true);
       };
+      if (fold) {
+        const grid = el.parentElement;
+        grid.classList.add("vz-folded");
+        // Der gezogene Bereich bleibt unter dem Finger, obwohl darüber alles zusammenrückt
+        const gap = rect.y - el.getBoundingClientRect().y;
+        if (gap > 0) grid.style.paddingTop = `${gap}px`;
+        else scroller.scrollTop -= gap;
+      }
       grip.focus({ preventScroll: true });
       grip.setPointerCapture(event.pointerId);
       const events = [["pointermove", move], ["pointerup", drop], ["pointercancel", cancel], ["keydown", escape]];
       for (const [name, fn] of events) grip.addEventListener(name, fn);
       active = {
-        el, grid: el.parentElement, first: index(el), point: { x: event.clientX, y: event.clientY }, start: { dx: event.clientX - rect.x, dy: event.clientY - rect.y },
+        el, fold, grid: el.parentElement, first: index(el), point: { x: event.clientX, y: event.clientY }, start: { dx: event.clientX - rect.x, dy: event.clientY - rect.y },
         stop: () => { for (const [name, fn] of events) grip.removeEventListener(name, fn); },
       };
       el.classList.add("vz-lift");

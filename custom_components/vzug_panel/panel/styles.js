@@ -218,6 +218,8 @@ b { font-weight: 600; }
 .vz-facts span { display: block; color: var(--vz-muted); font-size: 13px; line-height: 1.3; }
 
 /* Protokoll */
+/* Raster aus Knöpfen: ohne diese Zeilenhöhe behält Safari nach dem Drehen des iPhones die Höhe aus einem schmalen Zwischenschritt */
+.vz-sums, .vz-pick { grid-auto-rows: max-content; }
 .vz-sums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 .vz-sums > button { position: relative; min-width: 0; min-height: 44px; padding: 10px 26px 10px 14px; border: 1px solid var(--vz-line); border-radius: 16px; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; transition: transform .1s ease-out, background .15s; }
 .vz-sums > button:active { transform: scale(.97); background: var(--vz-soft); }
@@ -255,13 +257,19 @@ section + .vz-frame { margin-top: 18px; }
 .vz-fh { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 4px 6px; }
 .vz-fh h2 { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 .vz-grid { position: relative; }
-.vz-content:not(.vz-ordering) .vz-move, .vz-ordering .vz-tl .vz-ib:not(.vz-move) { display: none; }
+.vz-ordering .vz-fh .vz-btn, .vz-content:not(.vz-ordering) .vz-move, .vz-ordering .vz-tl .vz-ib:not(.vz-move) { display: none; }
 .vz-ordering .vz-frame { border: 2px dashed color-mix(in srgb, var(--vz-accent) 55%, transparent); padding: 9.5px 13.5px 13.5px; }
 .vz-ordering .vz-tile > .vz-btn { pointer-events: none; opacity: .5; }
 .vz-move { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .vz-tile.vz-lift { position: relative; z-index: 3; box-shadow: 0 18px 40px rgba(0, 0, 0, .35); }
 .vz-lift .vz-move { cursor: grabbing; }
 .vz-sorting::before { content: ""; position: absolute; left: var(--h-left); top: var(--h-top); width: var(--h-width); height: var(--h-height); border: 2px dashed var(--vz-accent); border-radius: 22px; background: color-mix(in srgb, var(--vz-accent) 10%, transparent); }
+/* Bereiche verschieben: beim Ziehen bleibt von jedem nur der Name */
+.vz-areas { position: relative; }
+.vz-fh .vz-move { margin-right: -4px; }
+.vz-frame.vz-lift { position: relative; z-index: 4; background: var(--primary-background-color, #fafafa); box-shadow: 0 18px 40px rgba(0, 0, 0, .35); }
+.vz-folded .vz-grid { display: none; }
+.vz-folded.vz-sorting::before { border-radius: 26px; }
 
 /* Fenster "Gerät" */
 .vz-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; }

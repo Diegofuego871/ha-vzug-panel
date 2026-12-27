@@ -14,6 +14,7 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import area_registry as ar
 
 from .calls import problems
 from .const import DATA_MANAGER, DOMAIN, SERVICE_TIMEOUT
@@ -30,7 +31,7 @@ type Msg = dict[str, Any]
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for command in (ws_subscribe, ws_choices, ws_save_device, ws_save_order, ws_save_routine, ws_delete_routine, ws_test_routine, ws_test_step, ws_test_push, ws_test_live, ws_log, ws_acknowledge):
+    for command in (ws_subscribe, ws_choices, ws_save_device, ws_save_order, ws_save_areas, ws_save_routine, ws_delete_routine, ws_test_routine, ws_test_step, ws_test_push, ws_test_live, ws_log, ws_acknowledge):
         websocket_api.async_register_command(hass, command)
 
 
@@ -121,6 +122,23 @@ async def ws_save_order(hass: HomeAssistant, connection: Connection, msg: Msg) -
         connection.send_error(msg["id"], "unknown_device", "unknown_device")
         return
     await manager.settings.async_save_order(msg["device_ids"])
+    manager.async_changed()
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/save_areas", vol.Required("area_ids"): vol.All([vol.All(str, vol.Length(max=255))], vol.Length(min=1, max=100), vol.Unique())}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_save_areas(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
+    """Reihenfolge der Bereiche im Panel. Ein leerer Text steht für "ohne Bereich"; Home Assistant selbst bleibt, wie es ist."""
+    if (manager := _manager(hass, connection, msg)) is None:
+        return
+    if {area_id for area_id in msg["area_ids"] if area_id} - set(ar.async_get(hass).areas):
+        connection.send_error(msg["id"], "unknown_area", "unknown_area")
+        return
+    await manager.settings.async_save_areas(msg["area_ids"])
     manager.async_changed()
     connection.send_result(msg["id"])
 

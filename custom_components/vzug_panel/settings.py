@@ -238,6 +238,8 @@ class Settings:
         self.devices: dict[str, dict[str, Any]] = {}
         self.routines: list[dict[str, Any]] = []
         self.order: list[str] = []
+        # Reihenfolge der Bereiche im Panel, "" für Geräte ohne Bereich. Was fehlt, folgt der Reihenfolge von Home Assistant
+        self.areas: list[str] = []
         self.rev = 0
         self._listeners: list[CALLBACK_TYPE] = []
 
@@ -246,6 +248,7 @@ class Settings:
         data = await self._store.async_load() or {}
         self.rev = data.get("rev", 0) if isinstance(data.get("rev"), int) else 0
         self.order = [item for item in data.get("order") or [] if isinstance(item, str)]
+        self.areas = [item for item in data.get("areas") or [] if isinstance(item, str)]
         for key, value in (data.get("devices") or {}).items():
             try:
                 self.devices[key] = DEVICE(value)
@@ -262,11 +265,11 @@ class Settings:
     def device(self, device_id: str) -> dict[str, Any]:
         return self.devices.get(device_id) or DEVICE({})
 
-    async def _save(self, devices: dict[str, Any], routines: list[dict[str, Any]], rev: int, order: list[str] | None = None) -> None:
-        order = self.order if order is None else order
+    async def _save(self, devices: dict[str, Any], routines: list[dict[str, Any]], rev: int, order: list[str] | None = None, areas: list[str] | None = None) -> None:
+        order, areas = self.order if order is None else order, self.areas if areas is None else areas
         # Erst schreiben, dann übernehmen: scheitert das Schreiben, gilt weiter der alte Stand
-        await self._store.async_save({"rev": rev, "order": order, "devices": devices, "routines": routines})
-        self.devices, self.routines, self.rev, self.order = devices, routines, rev, order
+        await self._store.async_save({"rev": rev, "order": order, "areas": areas, "devices": devices, "routines": routines})
+        self.devices, self.routines, self.rev, self.order, self.areas = devices, routines, rev, order, areas
         for listener in list(self._listeners):
             listener()
 
@@ -287,6 +290,11 @@ class Settings:
         """Reihenfolge der Kacheln eines Bereichs. Die anderen Bereiche behalten ihre."""
         async with self._lock:
             await self._save(self.devices, self.routines, self.rev, [*(item for item in self.order if item not in device_ids), *device_ids])
+
+    async def async_save_areas(self, areas: list[str]) -> None:
+        """Reihenfolge der gezeigten Bereiche. Andere, etwa gerade ohne Gerät, behalten ihren Platz davor."""
+        async with self._lock:
+            await self._save(self.devices, self.routines, self.rev, areas=[*(item for item in self.areas if item not in areas), *areas])
 
     async def async_take_over(self, old: str, new: str) -> None:
         """Einstellungen und Routinen eines Geräts unter neuer Kennung weiterführen, falls es dort noch keine gibt."""

@@ -221,7 +221,7 @@ async def test_damaged_store(hass: HomeAssistant, setup, hass_storage) -> None:
     hass_storage["vzug_panel.log"] = {"version": 1, "minor_version": 1, "key": "vzug_panel.log", "data": {"a": "kaputt", "b": [good, 5, {"finished": "nie"}]}}
     await setup()
     log = hass.data[DATA_MANAGER].log
-    assert log.entries("a") == [] and log.entries("b") == [{**good, "note": None, "lost": False}]
+    assert log.entries("a") == [] and log.entries("b") == [{**good, "note": None, "lost": False, "emptied_by": None}]
 
 
 async def test_removed_with_the_integration(hass: HomeAssistant, washer: Appliance, hass_storage) -> None:

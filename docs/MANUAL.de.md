@@ -29,7 +29,7 @@ Was ein Gerät kann, hängt von seiner Art ab:
 ### Panel
 
 - **Dashboard-Karten:** je Gerät eine Karte wie die Kachel im Panel, für jeden Benutzer
-- **Kacheln:** Programm, Restzeit, Fortschritt als Ring und eine Trommel, die sich dreht, solange die Maschine läuft. Gruppiert nach den Bereichen von Home Assistant, darin durch Ziehen geordnet
+- **Kacheln:** Programm, Restzeit, Fortschritt als Ring und eine Trommel, die sich dreht, solange die Maschine läuft. Gruppiert nach den Bereichen von Home Assistant. Die Kacheln darin und ganze Bereiche ordnest du durch Ziehen
 - **Aussehen:** Name, Farbe und Symbol je Gerät. Der Name in Home Assistant bleibt unverändert
 - **Gerät:** alles, was das Gerät anbietet, etwa Kindersicherung, Helligkeit, Verbrauch und Aktualisierungen seiner Software
 - **Protokoll:** jedes Programm des letzten Jahres mit Dauer, Strom und Wasser, zum Suchen, Filtern und Sortieren
