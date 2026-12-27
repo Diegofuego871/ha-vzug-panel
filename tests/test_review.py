@@ -15,7 +15,7 @@ import orjson
 import pytest
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_capture_events
@@ -553,6 +553,19 @@ async def test_number_and_length_are_limited(hass: HomeAssistant, what: str) -> 
     assert what == "options" or len(device.appliance.programs) == api.MOST
     assert max(len(state.name) for state in states) <= 400 and max(len(json.dumps(dict(state.attributes), default=str)) for state in states) < 64 * 1024
     assert "B" * 255 in {state.state for state in states}
+
+
+async def test_long_firmware_is_shortened_everywhere(hass: HomeAssistant, setup) -> None:
+    """Nur an einer Stelle gekürzt, unterschieden sich Geräteliste und Aktualisierung."""
+    device = Appliance(hass)
+    device.api = "1.7.0"
+    device.answers["ai getFWVersion"] = httpx2.Response(200, json={"SW": "V" * 3000, "apiVersion": "1.7.0"})
+    await setup()
+    registry = dr.async_get(hass)
+    assert registry.async_get(device.id).sw_version == device.appliance.version == "V" * 100
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert device.appliance.updates.data.installed == "V" * 100
+    assert registry.async_get(device.id).sw_version == device.appliance.version == "V" * 100
 
 
 async def test_only_the_newest_notes_are_read(hass: HomeAssistant, freezer, setup) -> None:

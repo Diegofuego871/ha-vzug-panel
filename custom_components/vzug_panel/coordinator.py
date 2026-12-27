@@ -21,7 +21,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import READS, START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, Stranger, finite, parse_version, same_mac
+from .api import LONGEST, READS, START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, Stranger, finite, parse_version, same_mac
 from .const import DOMAIN
 from .memory import Memory
 
@@ -172,7 +172,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
             meta.mac, self._serial = self.config_entry.unique_id or meta.mac, None
             await self.client.versions(meta)
             firmware = await self.client.firmware()
-            self.version = str(firmware["SW"]) if firmware.get("SW") else self.version
+            self.version = str(firmware["SW"])[:LONGEST] if firmware.get("SW") else self.version
             meta.api = meta.api or parse_version(firmware.get("apiVersion"))
             self.meta = meta
         except AuthFailed as err:
@@ -391,7 +391,7 @@ class Updates(DataUpdateCoordinator[Firmware]):
                 cloud = await appliance.client.cloud()
         except AuthFailed as err:
             raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="auth_failed") from err
-        installed = str(firmware["SW"]) if firmware.get("SW") else old.installed or appliance.version
+        installed = str(firmware["SW"])[:LONGEST] if firmware.get("SW") else old.installed or appliance.version
         if status.get("status") not in ("idle", None):
             self.async_touch()
         if not status and installed == old.installed:
