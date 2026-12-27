@@ -119,9 +119,15 @@ for (const mobile of devices) {
     const after = await state();
     check(`${where}: Suche klebt oben und ist erreichbar`, after.stuck && after.search >= 4 && after.search <= 12 && after.reach && !after.over && (mobile ? after.select < 0 : Math.abs(after.select - after.search) <= 4), JSON.stringify(after));
     await o.page.screenshot({ path: `${outDir}log-stuck-${mobile ? "mobile" : "desktop"}.png` });
-    // Wer dort sucht, sieht die Treffer gleich darunter, und das Feld bleibt, wo es ist
-    await box.locator('input[type="search"]').fill("wolle");
-    await o.page.waitForTimeout(300);
+    // Wer dort sucht, sieht die Treffer gleich darunter, und das Feld bleibt bei jedem Buchstaben, wo es ist
+    await box.locator('input[type="search"]').focus();
+    const places = [];
+    for (const letter of "wolle") {
+      await o.page.keyboard.type(letter);
+      await o.page.waitForTimeout(200);
+      places.push((await state()).search);
+    }
+    check(`${where}: Suchfeld springt bei keinem Buchstaben`, places.every((top) => Math.abs(top - after.search) <= 1), `${places} statt ${after.search}`);
     const found = await state();
     check(`${where}: Suche bleibt beim Tippen stehen, Treffer darunter`, (await box.locator("tbody tr").count()) === 1 && Math.abs(found.search - after.search) <= 1 && found.row > found.search && found.row < (mobile ? 80 : 130), JSON.stringify(found));
     await o.page.screenshot({ path: `${outDir}log-found-${mobile ? "mobile" : "desktop"}.png` });
@@ -130,6 +136,32 @@ for (const mobile of devices) {
     await o.page.waitForTimeout(400);
     const back = await state();
     check(`${where}: ganz oben wieder wie zuvor`, !back.stuck && back.search === before.search, JSON.stringify([before, back]));
+
+    // Ist der Browser beschäftigt, liefert der Beobachter mehrere Stände auf einmal: hier sammeln und zusammen übergeben
+    await box.locator(".vz-df button").click();
+    await box.waitFor({ state: "detached" });
+    await o.page.evaluate(() => {
+      const win = document.getElementById("panel-frame").contentWindow;
+      window.__seen = [];
+      win.IntersectionObserver = class extends win.IntersectionObserver {
+        constructor(tell, options) {
+          super((all) => window.__seen.push(...all), options);
+          window.__tell = () => tell(window.__seen.splice(0));
+        }
+      };
+    });
+    await o.frame.locator('.vz-tile [title="Protokoll"]').first().click();
+    await box.waitFor();
+    const collected = (count) => o.page.waitForFunction((n) => window.__seen.length === n, count);
+    await collected(1);
+    await o.page.evaluate(() => window.__tell());
+    for (const [i, top] of [900, 0].entries()) {
+      await box.locator(".vz-db").evaluate((el, y) => { el.scrollTop = y; }, top);
+      await collected(i + 1);
+    }
+    await o.page.evaluate(() => window.__tell());
+    const jumped = await state();
+    check(`${where}: rasch hinunter und wieder hinauf klebt nichts`, !jumped.stuck && jumped.scroll === 0, JSON.stringify(jumped));
     await o.ctx.close();
   }
 

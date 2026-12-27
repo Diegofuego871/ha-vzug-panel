@@ -121,13 +121,14 @@ export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
   // Wer weiter unten sucht oder filtert, sieht die Treffer gleich unter der Leiste. Auch wenige Treffer lassen sie dort stehen: sonst spränge das Feld unter dem Finger weg
   function refine() {
     const box = dialog.content;
-    const stuck = bar.classList.contains("vz-stuck");
+    const held = getComputedStyle(bar).display === "contents" ? bar.firstChild : bar;
+    // Gemessen, nicht an vz-stuck abgelesen: am Computer fehlt es, sobald die Treffer direkt unter der Leiste stehen, und das Feld spränge beim nächsten Buchstaben
+    const stuck = held.getBoundingClientRect().top - box.getBoundingClientRect().top < 1;
     shown = PAGE;
     draw();
     page.style.minHeight = "";
     if (!stuck) return;
     const list = table.hidden ? none : table;
-    const held = getComputedStyle(bar).display === "contents" ? bar.firstChild : bar;
     const top = Math.max(0, Math.round(list.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - held.offsetHeight + 1));
     page.style.minHeight = `${top + box.clientHeight}px`;
     box.scrollTop = top;
@@ -166,7 +167,10 @@ export async function openLog(ctx, deviceId, { onClose = () => {} } = {}) {
     body: page,
     footer: [button(t("close"), { iconName: "close", onclick: () => dialog.ask() })],
   });
-  const watcher = new IntersectionObserver(([seen]) => bar.classList.toggle("vz-stuck", !seen.isIntersecting && seen.boundingClientRect.top < seen.rootBounds.top), { root: dialog.content });
+  const watcher = new IntersectionObserver((all) => {
+    const seen = all.at(-1); // nach einer Pause kommen mehrere Stände auf einmal, der letzte gilt
+    bar.classList.toggle("vz-stuck", !seen.isIntersecting && seen.boundingClientRect.top < seen.rootBounds.top);
+  }, { root: dialog.content });
   watcher.observe(mark);
   paintHead();
   return dialog;
