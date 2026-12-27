@@ -169,6 +169,8 @@ async def test_messages_match_the_real_ones(hass: HomeAssistant, washer: Applian
         # Eine andere Tageszeit als jetzt: die Routine entscheidet, auch wenn sie selbst gar nicht läuft
         await routine(hass, washer, steps, conditions=[{"type": "time", "from": "01:00", "to": "02:00"}])
     await finish(hass, washer, freezer)
+    # Die Meldung kommt aus einem eigenen Thread: sonst läse sie unter Last schon die nächste Minute
+    await hass.async_block_till_done(wait_background_tasks=True)
     for _ in range(13 * 60):
         freezer.tick(60)
         manager.tracker._tick(dt_util.utcnow())
