@@ -76,7 +76,7 @@ Regeln:
 - "Nicht erreichbar" ist nie "fertig". Läuft → nicht erreichbar → fertig wird einmal gemeldet, mit Höchstalter.
 - Nach einem Neustart wird nichts nachgemeldet, was schon gemeldet ist.
 - **"Fertig" erkennen, in dieser Reihenfolge:**
-  1. Neue Meldung des Geräts mit "beendet". Neu heisst: anderer `timestamp`. Der Text allein reicht nicht, er kann zweimal nacheinander gleich sein (Testdaten: "Programm Daunen dick beendet"). Sie wird auch im Standby jede Minute abgefragt, ohne die Maschine zu wecken.
+  1. Neue Meldung des Geräts mit "beendet". Neu heisst: anderer `timestamp`. Der Text allein reicht nicht, er kann zweimal nacheinander gleich sein (Testdaten: "Programm Daunen dick beendet"). Sie wird auch im Standby jede Minute abgefragt, ohne die Maschine zu wecken. Erscheinen zwischen zwei Abfragen mehrere, zählen alle ab dem letzten Programmende, der Reihe nach (`_new_notes`); frühere Programme trägt das Protokoll nach.
   2. Status "Auflockern" (Knitterschutz).
   3. Rückfall: ein bestätigter Lauf geht in "standby" über und bleibt dort.
 - Das gemeldete Programmende treibt nur den Countdown, nie die Fertig-Meldung.
@@ -84,7 +84,7 @@ Regeln:
 - Einschränkung: die Texte kommen vom Gerät in dessen Sprache. Bekannt sind nur deutsche; für andere bleibt der Rückfall.
 - Verzögerung: rund 30 bis 60 s über die Meldung. Ein von Hand gestarteter Lauf wird bis zu 5 Minuten später bemerkt.
 - Abbruch: geht die Maschine mit mehr als 15 Minuten Restzeit in den Standby, wird nichts gemeldet.
-- Neuere Geräte melden den Zustand des Programms; er kann nach dem Ende noch dastehen, darum belegt er keinen Lauf. "timed" (vorgewählter Start) verhindert einen, solange es dasteht.
+- Neuere Geräte melden den Zustand des Programms; er kann nach dem Ende noch dastehen, darum belegt er keinen Lauf. "timed" (vorgewählter Start) verhindert einen, solange es dasteht. Misslingt die Abfrage des Zustands, bleibt der letzte stehen, höchstens zweimal nacheinander oder bis zum angesagten Beginn. War keiner bekannt (`UNREAD`), gilt noch nichts als gestartet. Nach drei Fehlern fragt sie alle 5 Minuten wieder, sonst gilt die Restzeit allein.
 - **Falsche Uhr am Gerät (Entscheid des Nutzers 2026-12-24):** Erscheint eine Meldung während eines beobachteten Laufs und liegt ihr Zeitpunkt über eine Stunde daneben, gilt die Zeit von Home Assistant (`_corrected`). Kennung der Meldung (`note`) bleibt der Zeitpunkt des Geräts. Eine verspätete Meldung liegt nahe beim angesagten Ende und behält ihre Zeit. Nach einem Ausfall oder Neustart lässt es sich nicht unterscheiden: dann gilt weiter die Uhr des Geräts. Ebenso beim zweiten von zwei Programmen, zwischen denen keine Abfrage eine Pause sah: geht die Uhr nach, fehlt dessen Meldung.
 - **Fremdes Gerät (Entscheid des Nutzers 2026-12-24):** `coordinator.py` vergleicht die MAC bei jedem Verbinden mit dem Eintrag, im Betrieb zeigt eine andere Nummer im Status (`Serial`, nur im Speicher) den Wechsel. Ein fremdes Gerät gilt sofort als "nicht erreichbar". Im Ruhezustand wird der Status nur alle 5 Minuten gelesen; so lange kann ein Tausch ohne Ausfall unbemerkt bleiben.
 - **Offen:** echte Werte einer laufenden Maschine. Belegt sind bisher nur Antworten im Ruhezustand.

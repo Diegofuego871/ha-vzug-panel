@@ -88,6 +88,7 @@ Alarmageddon 1 fragt nach weiteren Sprachen: Texte von Anfang an in einer Datei 
 |---|---|
 | `program` wechselte im Standby alle 30 s zwischen "standby" und "active". Das Flattern gilt als behoben, aber fehlende Daten ergeben im Code weiterhin "active" | "active" allein ist kein Beweis für einen Lauf |
 | `program_end` kam einige Minuten vor dem wirklichen Ende | Restzeit 0 heisst "gleich fertig", nicht "fertig" |
+| 19 Sekunden nach "Programm … beendet" folgte "Glanzmittel nachfüllen!" (Aufzeichnung einer AdoraDish V6000) | Alle neuen Meldungen beurteilen, nicht nur die neuste |
 | Knitterschutz erschien im Status als "Auflockern" (AdoraWash V4000) | Eigene Phase, nicht mehr "läuft" |
 | Entitäten fielen zeitweise auf `unknown`, Energiewerte auf 0 | `unknown` und `unavailable` sind "keine Daten" |
 | Schweizer Waschküche: Maschine am Wandschalter aus, stundenlang nicht im Netz. Start von Home Assistant 26 bis 55 s verzögert | "Ausgeschaltet" ist normal, kein Fehler. Entitäten können erst nach dem Start erscheinen. Beim Start nur ein kurzer Versuch (`START_CONNECT`), den nächsten macht Home Assistant gleich danach, weitere in wachsenden Abständen bis 10 Minuten. Ein Gerät, das die Verbindung annimmt, aber nie antwortet, hält den Start weiterhin bis 20 s auf |
@@ -103,3 +104,5 @@ Alarmageddon 1 fragt nach weiteren Sprachen: Texte von Anfang an in einer Datei 
 - Ein Dienstaufruf für mehrere Entitäten wirft den Fehler der ersten, die ablehnt, auch wenn die übrigen mitmachen. Darum bekommt jeder Medienplayer den Ton einzeln. Und ein Protokolleintrag nur mit der Art des Fehlers hilft niemandem: Grund und Entität gehören dazu, Adressen heraus (`calls.py`).
 - `ConfigEntryNotReady` wartet zwischen den Versuchen bis 10 Minuten. Für Geräte, die oft aus sind, darum einrichten statt ablehnen und selbst nachsehen (`Appliance.recall()`).
 - Beim Beenden entlädt Home Assistant keine Einträge. Was noch in eine Datei soll, bei `EVENT_HOMEASSISTANT_STOP` mit `async_delay_save` vormerken. Beim Entladen dagegen sofort speichern, sonst entsteht die Datei nach dem Entfernen neu.
+- Ein Regler (`<input type="range">`) meldet "change" erst nach dem Loslassen und nur, wenn sich der Wert seit dem Anfassen geändert hat. Setzt der Code ihn dazwischen zurück, kommt nichts. Darum liest ihn niemand nach, solange ihn ein Zeiger hält (`panel/device-dialog.js`).
+- Tests, die ein Textfeld in einem Zug füllen (`fill`), sehen Fehler nicht, die erst beim zweiten Zeichen kommen: Zeichen für Zeichen tippen.

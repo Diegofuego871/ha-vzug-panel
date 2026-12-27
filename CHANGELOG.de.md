@@ -2,6 +2,21 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.6] - 2026-12-27
+
+### Behoben
+
+- Meldete ein Gerät kurz nach dem Programmende noch etwas, zum Beispiel "Glanzmittel nachfüllen!", kam die Fertig-Meldung später und ohne Verbrauch, und der Lauf stand doppelt im Protokoll und in der Statistik. Schon doppelte Einträge bleiben stehen.
+- Bei einem vorgewählten Start genügte eine misslungene Antwort des Geräts, und "Gestartet" kam Stunden zu früh.
+- Scheiterte die Abfrage des Programms dreimal nacheinander, blieben Programmzustand und gewähltes Programm bis zum Neuladen leer. Sie kommen jetzt von selbst zurück.
+- Fenster "Gerät": Ein Regler sprang beim Ziehen zurück, sobald sich etwas im Haus änderte, und der Wert wurde nicht gesendet.
+- Protokoll: Am Computer sprang das Suchfeld beim Tippen weg.
+- Statistik: Bei bestimmten Fenstergrössen flackerte die Grafik am Computer ohne Ende.
+
+### Sicherheit
+
+- Präparierte Antworten aus dem Heimnetz konnten Home Assistant für viele Sekunden anhalten. Zeichensatz, Länge und Anzahl der Meldungen sind jetzt begrenzt.
+
 ## [1.0.5] - 2026-12-26
 
 ### Geändert
@@ -329,6 +344,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[1.0.6]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.6
 [1.0.5]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.5
 [1.0.4]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.4
 [1.0.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.3

@@ -2,6 +2,21 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.6] - 2026-12-27
+
+### Fixed
+
+- If an appliance reported something else shortly after the end of a program, such as "Refill rinse aid!", the finished message came later and without the consumption, and the run was listed twice in the log and the statistics. Entries that are already doubled stay.
+- With a delayed start, a single failed answer of the appliance was enough for "Started" to arrive hours too early.
+- If reading the program failed three times in a row, the program state and the selected program stayed empty until a reload. They now come back on their own.
+- "Appliance" window: a slider jumped back while being dragged as soon as anything in the house changed, and the value was not sent.
+- Log: on a computer the search field jumped away while typing.
+- Statistics: at certain window sizes the chart flickered endlessly on a computer.
+
+### Security
+
+- Crafted answers from the home network could freeze Home Assistant for many seconds. The character set, the length and the number of messages are now limited.
+
 ## [1.0.5] - 2026-12-26
 
 ### Changed
@@ -329,6 +344,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
+[1.0.6]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.6
 [1.0.5]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.5
 [1.0.4]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.4
 [1.0.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.3
