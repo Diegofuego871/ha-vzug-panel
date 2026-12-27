@@ -1,5 +1,7 @@
 # Türkontakt oder Melder gilt als "Ausgeräumt" (kontakt-v1)
 
+**Rückmeldung des Nutzers 2026-12-27: Ort wie in A, sonst neu gezeichnet in `kontakt-v2`.**
+
 Wunsch des Nutzers 2026-12-27: In den Einstellungen der Maschine beliebig viele Türkontakte und Bewegungsmelder wählen. Löst nach dem Ende einer davon aus, gilt die Maschine als ausgeräumt. Freiwillig, unabhängig von der Auswahl bei der Erinnerung und zusätzlich zur Erkennung im Protokoll.
 Zeichnen: `node docs/mockups/kontakt-v1/src/build.mjs`. Alle Werte sind erfunden.
 
