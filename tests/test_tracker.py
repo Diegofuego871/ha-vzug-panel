@@ -284,6 +284,15 @@ async def test_crease_end_followed_by_another_note(hass: HomeAssistant, washer: 
     assert washer.events == ["crease"]
 
 
+async def test_two_crease_ends_while_away_are_reported_once(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await advance(hass, freezer, 60)
+    await washer.set(program="unavailable")
+    freezer.tick(1800)
+    tell(washer, "Knitterschutz endet in 5 Minuten", "Knitterschutz endet in 5 Minuten", RINSE_AID, apart=400)
+    await washer.standby()
+    assert washer.events == ["crease"]
+
+
 async def test_two_ends_while_away_are_reported_once(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     """Gemeldet wird das letzte. Das andere trägt das Protokoll nach."""
     await washer.run(10)

@@ -233,9 +233,11 @@ class Tracker:
         fresh = list(takewhile(lambda note: note[0] != previous and note[0] not in known, readings.notes))
         if key not in self._seen and len(fresh) == len(readings.notes):
             return fresh[:1]  # nichts Bekanntes darunter: die neuste ist nur der Ausgangspunkt
-        # Von mehreren beendeten Programmen zählt das letzte, die anderen trägt das Protokoll nach
+        # Von mehreren beendeten Programmen zählt das letzte, die anderen trägt das Protokoll nach. Ebenso beim Ende des Knitterschutzes
         ended = next((i for i, (_, text) in enumerate(fresh) if FINISHED.search(text)), len(fresh))
-        return fresh[ended::-1]
+        fresh = fresh[:ended + 1]
+        crease = next((i for i, (_, text) in enumerate(fresh) if CREASE_END.search(text)), None)
+        return [note for i, note in enumerate(fresh) if i == crease or not CREASE_END.search(note[1])][::-1]
 
     def _read_note(self, key: str, machine: Machine, cycle: dict[str, Any], readings: Readings, now: datetime, stamp: datetime, text: str) -> None:
         previous, found = parse(cycle["note"]), FINISHED.search(text)
