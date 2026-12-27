@@ -231,6 +231,27 @@ async def test_written_when_home_assistant_stops(hass: HomeAssistant, washer: Ap
     assert run["step"] == 1 and run["until"].startswith("2026-12-23T08:2")
 
 
+async def test_visits_written_when_home_assistant_stops(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock, hass_storage) -> None:
+    """Ein Besuch allein bestellt kein Speichern: ohne das beim Beenden wüsste nach dem Neustart niemand davon."""
+
+    async def saved() -> dict[str, Any]:
+        freezer.tick(5)
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done()
+        return hass_storage[STORE_RUNS]["data"]
+
+    group = {"type": "group", "minutes": 20, "times": 3, "conditions": [{**QUIET, "minutes": 30}], "steps": [LAMP]}
+    await begin(hass, washer, freezer, clock, [group])
+    await saved()
+    hass.states.async_set(MOTION, "on", {"device_class": "motion"})
+    hass.states.async_set(MOTION, "off", {"device_class": "motion"})
+    data = await saved()
+    assert data["runs"] and data["visits"] == {}
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    data = await saved()
+    assert data["runs"] and list(data["visits"]) == [MOTION]
+
+
 @pytest.mark.parametrize("damage", ["kaputt", {"runs": {"x": 5}}, {"runs": {"x": {"step": "a"}}, "visits": 3}])
 async def test_damaged_store(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock, hass_storage, damage: Any) -> None:
     await begin(hass, washer, freezer, clock, [LAMP, WAIT, SCENE])
