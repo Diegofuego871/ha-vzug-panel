@@ -31,6 +31,10 @@ for (const mobile of devices) {
 
   // Gleich wie im Panel, Zeile für Zeile
   const p = await open(browser, { mobile, theme: mobile ? "dark" : "light" });
+  // Beide Seiten rechnen ihre Zeiten ab dem Öffnen: dieselben geben und beide gleich danach neu zeichnen, sonst scheitert der Vergleich am Minutenwechsel
+  const same = await p.page.evaluate(() => window.__server.devices.map(({ start, end, finished, last_finished }) => ({ start, end, finished, last_finished })));
+  await page.evaluate((all) => all.forEach((times, i) => window.__set(i, times)), same);
+  await p.page.evaluate(() => window.__publish());
   const shown = (el) => ({
     text: [".vz-tl h3", ".vz-state", ".vz-big", ".vz-info", ".vz-notice"].map((part) => el.querySelector(part).innerText).join("|"),
     look: [getComputedStyle(el).backgroundImage, el.className, getComputedStyle(el.querySelector(".vz-sym")).backgroundColor, el.querySelector(".vz-arc").style.strokeDasharray.split(".")[0], el.querySelector(".vz-drum svg").childElementCount].join("|"),
