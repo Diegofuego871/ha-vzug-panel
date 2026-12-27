@@ -7,6 +7,7 @@ Adresse, Benutzername und Passwort stehen nie in einem Fehlertext oder im Log.
 from __future__ import annotations
 
 import asyncio
+import codecs
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 import itertools
@@ -168,8 +169,10 @@ def parse_url(host: str) -> URL | None:
 
 
 def _text(response: httpx2.Response, content: bytes) -> str:
+    charset = response.charset_encoding or "utf-8"
     try:
-        text = content.decode(response.charset_encoding or "utf-8", "replace")
+        # "punycode" liest Python mit quadratischem Aufwand: 1 MB hielte Home Assistant viele Sekunden an. Verglichen wird der Name, den Python daraus macht
+        text = content.decode("utf-8" if codecs.lookup(charset).name == "punycode" else charset, "replace")
     except LookupError, UnicodeError, ValueError:
         text = content.decode("utf-8", "replace")
     # "utf-7" kann halbe Zeichenpaare liefern

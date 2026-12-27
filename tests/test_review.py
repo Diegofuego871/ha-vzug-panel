@@ -484,6 +484,13 @@ async def test_odd_charset(hass: HomeAssistant, charset: str) -> None:
     await client.aclose()
 
 
+@pytest.mark.parametrize("charset", ["punycode", '" punycode"', '"-punycode!"'])
+def test_punycode_is_not_decoded(charset: str) -> None:
+    """Python braucht dafür quadratisch viel Zeit und hält Home Assistant so lange an. Es nimmt den Namen auch ungenau geschrieben an."""
+    response = httpx2.Response(200, headers={"Content-Type": f"application/json; charset={charset}"})
+    assert api._text(response, b"a-b") == "a-b"
+
+
 async def test_answer_before_the_login_is_limited(monkeypatch) -> None:
     """Den Inhalt der Aufforderung zur Anmeldung liest httpx2 selbst und ganz ein."""
     stream = Endless(0)
