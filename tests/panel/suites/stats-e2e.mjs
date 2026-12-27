@@ -60,7 +60,7 @@ for (const mobile of devices) {
   await pick("runs");
   const shown = await hero();
   check(`${where}: Protokoll und Statistik zählen dieselben Läufe`, shown === `${await log.locator('[data-metric="runs"] b').textContent()} Läufe`, shown);
-  const truth = (days) => p.page.evaluate((n) => { const from = new Date(); from.setHours(0, 0, 0, 0); return window.__server.log.d1.filter((e) => Date.parse(e.finished) >= from - (n - 1) * 864e5).length; }, days);
+  const truth = (days) => p.page.evaluate((n) => { const from = new Date(); if (n === 1) from.setHours(from.getHours() - 23, 0, 0, 0); else { from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - (n - 1)); } return window.__server.log.d1.filter((e) => Date.parse(e.finished) >= from).length; }, days);
   for (const period of PERIODS) {
     await pick(period);
     for (const metric of METRICS) {
