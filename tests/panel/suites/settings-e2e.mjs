@@ -149,10 +149,11 @@ for (const mobile of devices) {
   const [start, style] = [await pill(), await bar.locator(".vz-pill").evaluate((el) => getComputedStyle(el).transition)];
   check(`${where}: Kapsel mit den Werten von Alarmageddon`, style.includes("transform 0.46s cubic-bezier(0.3, 1.35, 0.5, 1)"), style);
   const way = await bar.evaluate(async (el) => {
-    const seen = [], x = () => new DOMMatrix(getComputedStyle(el.querySelector(".vz-pill")).transform).m41;
+    const shape = el.querySelector(".vz-pill"), seen = [], x = () => new DOMMatrix(getComputedStyle(shape).transform).m41;
     el.querySelector('[data-tab="look"]').click();
-    for (const t0 = performance.now(); performance.now() - t0 < 600;) { seen.push(x()); await new Promise(requestAnimationFrame); }
-    return seen;
+    // Bis zum Ende der Animation: auf einem langsamen Rechner beginnt sie später
+    for (const t0 = performance.now(); performance.now() - t0 < 600 || (shape.getAnimations().length && performance.now() - t0 < 5000);) { seen.push(x()); await new Promise(requestAnimationFrame); }
+    return [...seen, x()];
   });
   check(`${where}: Kapsel gleitet und schwingt nach`, way.some((x) => x > 10 && x < start - 10) && Math.min(...way) < way.at(-1) - 0.5 && Math.abs(way.at(-1) - 3) < 1, `${start} ${way.map(Math.round).join()}`);
   const stuck = await above();
