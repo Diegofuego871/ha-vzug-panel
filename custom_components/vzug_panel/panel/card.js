@@ -18,8 +18,6 @@ const machines = (hass) => Object.values(hass.entities || {}).filter((e) => e.pl
 const CARD = `
 :host { display: block; height: 100%; padding: 0; container-type: inline-size; }
 .vz-tile { height: 100%; }
-.vz-tile h3 { font-size: 17px; }
-.vz-tl .vz-sym { width: 36px; height: 36px; }
 .vz-none { padding: 20px 16px; border: 1px solid var(--vz-line); border-radius: 22px; background: var(--vz-card); color: var(--vz-muted); }
 @container (max-width: 290px) { .vz-ringrow { flex-direction: column; align-items: flex-start; } }`;
 
