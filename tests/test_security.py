@@ -185,9 +185,10 @@ def test_other_text_stays(text: str) -> None:
 
 async def test_credentials_never_leave_the_entry(hass: HomeAssistant, setup, hass_ws_client, caplog: pytest.LogCaptureFixture) -> None:
     """Weder im Panel noch in Zuständen oder im Log, auch nicht bei einem Ausfall und mit ausführlichem Log."""
-    caplog.set_level(logging.DEBUG)
     # Wie Home Assistant beim Start (bootstrap.py): httpx2 schriebe sonst jede Adresse ins Log
     caplog.set_level(logging.WARNING, logger="httpx2")
+    # Zuletzt, denn jeder Aufruf setzt auch die Schwelle des Mitschnitts
+    caplog.set_level(logging.DEBUG)
     washer = Appliance(hass, password="geheim")
     hass.config_entries.async_update_entry(washer.entry, data={**washer.entry.data, "username": "geheim-name", "password": "geheim"})
     await setup()
@@ -200,7 +201,9 @@ async def test_credentials_never_leave_the_entry(hass: HomeAssistant, setup, has
     await washer.poll(3)
     states = [state.as_dict() for state in hass.states.async_all() if state.entity_id.startswith("sensor.waschmaschine")]
     assert states
-    ours = "\n".join(record.getMessage() + str(record.exc_text or "") for record in caplog.records if record.name.startswith(("custom_components.vzug_panel", "httpx")))
+    records = [record for record in caplog.records if record.name.startswith(("custom_components.vzug_panel", "httpx"))]
+    assert any(record.levelno == logging.DEBUG for record in records), "das ausführliche Log fehlt im Mitschnitt"
+    ours = "\n".join(record.getMessage() + str(record.exc_text or "") for record in records)
     assert "ConnectError" in ours
     text = json.dumps([answer, states], default=str) + ours
     assert not [value for value in ("geheim", washer.host, washer.mac, washer.mac.upper(), "11111 222222") if value in text]
