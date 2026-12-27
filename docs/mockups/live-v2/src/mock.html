@@ -1,0 +1,59 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{--primary-background-color:#f4f6f9;--card-background-color:#fff;--primary-text-color:#1f2328;--secondary-text-color:#6b7280;--divider-color:rgba(15,23,42,.09);color-scheme:light}
+:root.dark{--primary-background-color:#111;--card-background-color:#1c1c1c;--primary-text-color:#e6e6e6;--secondary-text-color:#9ba1a8;--divider-color:rgba(255,255,255,.08);color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--primary-background-color)}vz-mock{display:block;height:100%}</style></head><body><script type="module">
+// Nur gezeichnet, mit den echten Bausteinen des Panels: ?v=plaetze-a|antippen-b|stile-c|uebersicht, &dark
+const P = "/custom_components/vzug_panel/panel/";
+const q = new URLSearchParams(location.search), v = q.get("v");
+if (q.has("dark")) document.documentElement.classList.add("dark");
+const [{ STYLES }, { translate }, ui, { ICONS }] = await Promise.all(["styles", "strings", "ui", "icons"].map((n) => import(`${P}${n}.js`)));
+const { h, icon, button, chips, section, tabs, openDialog } = ui;
+const t = (k, x) => translate("de-CH", k, x), no = () => {}, C = "#2563eb";
+customElements.define("vz-mock", class extends HTMLElement {});
+const root = document.body.appendChild(document.createElement("vz-mock")).attachShadow({ mode: "open" });
+const css = document.createElement("style");
+css.textContent = `${STYLES}
+.m-wall { padding: 14px 12px; border-radius: 22px; background: linear-gradient(140deg,#3b4a57,#5b4a55 55%,#2f3a33); display: grid; gap: 10px; max-width: 420px; }
+.m-ios { box-sizing: border-box; padding: 16px; border-radius: 26px; background: var(--bg, rgba(0,0,0,.72)); color: #fff; display: grid; gap: 12px; }
+.m-row { display: flex; gap: 12px; align-items: flex-start; } .m-ic { flex: none; width: 48px; height: 48px; box-sizing: border-box; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 25%, transparent); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); color: color-mix(in srgb, var(--c) 70%, #fff); }
+.m-tx { flex: 1; min-width: 0; display: grid; gap: 4px; } .m-tx > * { font-size: 18px; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .m-tx b { font-weight: 600; } .m-tx span { color: rgba(255,255,255,.66); font-variant-numeric: tabular-nums; } .m-tx span.m-long { font-size: 15px; }
+.m-right { flex: none; font-size: 17px; line-height: 24px; font-weight: 600; } .m-bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.16); overflow: hidden; } .m-bar i { display: block; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--c) 75%, #fff); }
+.m-and { box-sizing: border-box; display: flex; gap: 14px; padding: 14px 16px; border-radius: 26px; background: #e9edf7; color: #1d2433; } .m-and .m-ic { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--c); color: #fff; } .m-and > div:last-child { flex: 1; min-width: 0; font-size: 15px; line-height: 21px; } .m-and .m-bar { flex: none; height: 5px; margin: 8px 0; background: rgba(29,36,51,.18); } .m-and .m-bar i { height: 5px; background: var(--c); }
+.m-spot { cursor: pointer; outline: 2px dashed rgba(255,255,255,.45); outline-offset: 4px; border-radius: 6px; } .m-spot.on { outline: 2px solid #5eead4; }
+.m-styles { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; } .m-style { padding: 0; border: 2px solid var(--vz-line); border-radius: 24px; background: none; color: inherit; font: inherit; text-align: left; overflow: hidden; } .m-style.on { border-color: var(--vz-accent); }
+.m-style .m-wall { border-radius: 0; padding: 10px; } .m-style > span { display: block; padding: 9px 14px; font-weight: 600; } .m-style.on > span { color: var(--vz-accent); }
+.m-switch { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; } .m-two { display: grid; gap: 0 28px; } @media (min-width: 701px) { .m-two { grid-template-columns: 420px 1fr; } .m-two > div:first-child { position: sticky; top: 0; align-self: start; } }
+.m-all { display: grid; grid-template-columns: repeat(2, 372px); gap: 18px 24px; padding: 24px; } .m-all h4 { margin: 0 0 8px; font-size: 14px; }`;
+root.append(css);
+
+const at = { end: "16:12", left: "1:27:14", percent: 45, program: "Normal trocken" };
+const RIGHT = { end: `ca. ${at.end}`, percent: `${at.percent}%`, both: `${at.percent}% · ${at.end}` };
+const wrap = (el, key, on) => { if (key) { el.classList.add("m-spot"); if (on) el.classList.add("on"); } return el; };
+const ios = (o, spot) => h("div", { class: "m-ios", style: `--c:${C};${o.bg === "color" ? `--bg:color-mix(in srgb, ${C} 38%, #0b0d12)` : ""}` },
+  h("div", { class: "m-row" }, h("div", { class: "m-ic" }, icon("dry", 28)), h("div", { class: "m-tx" }, h("b", {}, "Tumbler"), wrap(h("span", { class: o.line === "text" ? "m-long" : "" }, o.line === "text" ? `${at.program} · ${at.end}` : at.left), spot, spot === "line")), wrap(h("span", { class: "m-right" }, RIGHT[o.right]), spot, spot === "right")),
+  o.bar === "none" ? null : wrap(h("div", { class: "m-bar" }, h("i", { style: `width:${o.bar === "drain" ? 100 - at.percent : at.percent}%` })), spot, spot === "bar"));
+const android = (o) => h("div", { class: "m-and", style: `--c:${C}` }, h("div", { class: "m-ic" }, icon("dry", 20)), h("div", {}, h("b", {}, "Tumbler"), " · ", at.left, o.bar === "none" ? null : h("div", { class: "m-bar" }, h("i", { style: `width:${at.percent}%` })), h("span", { style: "display:block" }, o.right === "end" ? `${at.program} · Fertig um ${at.end}` : `${at.program} · ${at.percent}% · Fertig um ${at.end}`)));
+const pick = (title, value, items) => section(title, chips({ label: title, value, onChange: no, items: items.map(([id, label]) => ({ id, label })) }));
+const LINE = ["Unter dem Namen", "count", [["count", "Countdown"], ["text", "Programm und Endzeit"]]];
+const SIDE = ["Oben rechts", "end", [["end", "Endzeit"], ["percent", "Prozent"], ["both", "Beides"]]];
+const BAR = ["Balken", "fill", [["fill", "Füllt sich"], ["drain", "Leert sich"], ["none", "Kein Balken"]]];
+const BG = ["Hintergrund", "color", [["black", "Schwarz"], ["color", "Farbe des Geräts"]]];
+const base = { line: "count", right: "end", bar: "fill", bg: "color" };
+const flip = (items, value) => { const el = chips({ label: "Ansicht", value, onChange: no, items }); return el; };
+const heads = () => h("div", { class: "m-switch" }, flip([{ id: "i", label: "iPhone" }, { id: "a", label: "Android" }], "i"), flip([{ id: "r", label: "Läuft" }, { id: "d", label: "Fertig" }], "r"));
+const pages = {
+  "plaetze-a": () => h("div", { class: "m-two" }, h("div", {}, section("Vorschau", heads(), h("div", { class: "m-wall" }, ios(base)))), h("div", {}, pick(...SIDE), pick(...LINE), pick(...BAR), pick(...BG))),
+  "antippen-b": () => h("div", { class: "m-two" }, h("div", {}, section("Vorschau", h("p", { class: "vz-sub vz-why" }, "Tippe auf die Stelle, die du ändern möchtest."), heads(), h("div", { class: "m-wall" }, ios(base, "right")))), h("div", {}, pick(...SIDE), pick(...BG))),
+  "stile-c": () => section("Stil", h("div", { class: "m-styles" }, [["Endzeit", base, 1], ["Prozent", { ...base, right: "percent" }], ["Programm", { ...base, line: "text", right: "percent", bar: "drain" }], ["Schlicht", { ...base, bar: "none", bg: "black" }]].map(([name, o, on]) => h("button", { type: "button", class: `m-style${on ? " on" : ""}` }, h("div", { class: "m-wall" }, ios(o)), h("span", {}, name))))),
+};
+if (v === "uebersicht") {
+  document.documentElement.style.setProperty("--card-background-color", "#fff");
+  const cell = (name, el) => h("div", {}, h("h4", {}, name), h("div", { class: "m-wall" }, el));
+  root.append(h("div", { class: "m-all" }, cell("iPhone: wie heute", ios({ ...base, bg: "black" })), cell("iPhone: Prozent, Farbe des Geräts", ios({ ...base, right: "percent" })), cell("iPhone: beides, Balken leert sich", ios({ ...base, right: "both", bar: "drain" })),
+    cell("iPhone: Programm statt Countdown", ios({ ...base, line: "text", right: "percent" })), cell("Android: Endzeit", android(base)), cell("Android: Prozent oder beides", android({ ...base, right: "both" }))));
+} else {
+  const items = [["look", "palette", "Anzeige"], ["routines", "flow", "Routinen"], ["push", "bell", "Meldungen"], ["live", "cell", "Live"]].map(([id, iconName, label]) => ({ id, iconName, label }));
+  openDialog(root, t, { title: "Tumbler", look: { color: C, symbol: "tumble-dryer", where: "Einstellungen · Waschküche" }, bar: h("div", { class: "vz-tabs" }, tabs(items, "live", no)), body: h("div", { class: "vz-pane" }, pages[v]()), footer: [button("Abbrechen", { iconName: "close", onclick: no }), button("Speichern", { iconName: "check", primary: true, onclick: no })] });
+}
+document.body.dataset.ready = "1";
+</script></body></html>
