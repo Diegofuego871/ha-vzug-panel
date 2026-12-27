@@ -2,7 +2,28 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
-## [1.0.6] - 2026-12-27
+## [1.0.7] - 2026-12-27
+
+### Changed
+
+- Log per appliance: at most 5000 entries, after that the oldest ones go. That is enough for 13 runs a day for a year.
+- An appliance that is switched off at the wall now only shows up as information in the log of Home Assistant, no longer as an error.
+
+### Fixed
+
+- If "Finished" was still on the phone after a restart of Home Assistant, no Live Activity appeared for the next run.
+- Whoever switched the reminders off still got one more. One requested with "Later" still arrives.
+- "Nobody there" forgot after a restart who had been there shortly before.
+- If an appliance reported only one of its counters as 0, the energy dashboard then counted the whole reading as new consumption.
+- In Switzerland the panel shows numbers in German with a point, as the messages already did: 0.4 kWh.
+- If an appliance was reloaded while it was reading data, "Unexpected error" appeared in the log of Home Assistant.
+- The text for the display name also mentions the dashboard card. The manual correctly says that only administrators may update the software.
+
+### Security
+
+- A new address from the home network only counts if the appliance no longer answers at the old one. Another computer can no longer replace it while it is switched on.
+
+## 1.0.6 - 2026-12-27
 
 ### Fixed
 
@@ -344,7 +365,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
-[1.0.6]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.6
+[1.0.7]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.7
 [1.0.5]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.5
 [1.0.4]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.4
 [1.0.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.3

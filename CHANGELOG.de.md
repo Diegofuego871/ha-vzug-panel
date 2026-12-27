@@ -2,7 +2,28 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
-## [1.0.6] - 2026-12-27
+## [1.0.7] - 2026-12-27
+
+### Geändert
+
+- Protokoll je Gerät: höchstens 5000 Einträge, danach fallen die ältesten weg. Das reicht für 13 Läufe am Tag, ein Jahr lang.
+- Ein Gerät, das am Wandschalter ausgeschaltet wird, steht im Log von Home Assistant nur noch als Information, nicht mehr als Fehler.
+
+### Behoben
+
+- Stand nach einem Neustart von Home Assistant noch "Fertig" auf dem Telefon, erschien für den nächsten Lauf keine Live-Aktivität.
+- Wer die Erinnerungen ausschaltete, bekam trotzdem noch eine. Eine mit "Später" bestellte kommt weiterhin.
+- "Niemand da" vergass bei einem Neustart, wer kurz davor da war.
+- Meldete ein Gerät nur einen seiner Zähler als 0, zählte das Energie-Dashboard danach den ganzen Stand als neuen Verbrauch.
+- In der Schweiz zeigt das Panel auf Deutsch Zahlen mit Punkt, wie schon die Meldungen: 0.4 kWh.
+- Wurde ein Gerät neu geladen, während es Daten las, stand "Unexpected error" im Log von Home Assistant.
+- Der Text zum Anzeigenamen nennt auch die Dashboard-Karte. Das Handbuch sagt richtig, dass nur Administratoren die Software aktualisieren dürfen.
+
+### Sicherheit
+
+- Eine neue Adresse aus dem Heimnetz gilt nur noch, wenn das Gerät unter der alten nicht mehr antwortet. Ein fremder Rechner kann es so nicht mehr ersetzen, solange es eingeschaltet ist.
+
+## 1.0.6 - 2026-12-27
 
 ### Behoben
 
@@ -344,7 +365,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
-[1.0.6]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.6
+[1.0.7]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.7
 [1.0.5]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.5
 [1.0.4]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.4
 [1.0.3]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.3

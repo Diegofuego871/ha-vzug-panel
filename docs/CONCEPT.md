@@ -86,12 +86,14 @@ Regeln:
 - Abbruch: geht die Maschine mit mehr als 15 Minuten Restzeit in den Standby, wird nichts gemeldet.
 - Neuere Geräte melden den Zustand des Programms; er kann nach dem Ende noch dastehen, darum belegt er keinen Lauf. "timed" (vorgewählter Start) verhindert einen, solange es dasteht. Misslingt die Abfrage des Zustands, bleibt der letzte stehen, höchstens zweimal nacheinander oder bis zum angesagten Beginn. War keiner bekannt (`UNREAD`), gilt noch nichts als gestartet. Nach drei Fehlern fragt sie alle 5 Minuten wieder, sonst gilt die Restzeit allein.
 - **Falsche Uhr am Gerät (Entscheid des Nutzers 2026-12-24):** Erscheint eine Meldung während eines beobachteten Laufs und liegt ihr Zeitpunkt über eine Stunde daneben, gilt die Zeit von Home Assistant (`_corrected`). Kennung der Meldung (`note`) bleibt der Zeitpunkt des Geräts. Eine verspätete Meldung liegt nahe beim angesagten Ende und behält ihre Zeit. Nach einem Ausfall oder Neustart lässt es sich nicht unterscheiden: dann gilt weiter die Uhr des Geräts. Ebenso beim zweiten von zwei Programmen, zwischen denen keine Abfrage eine Pause sah: geht die Uhr nach, fehlt dessen Meldung.
+- **Neue Adresse per DHCP:** Die MAC nennt der Rechner selbst, sie beweist nichts. Darum gilt die Adresse nur, wenn das Gerät unter der alten nicht mehr antwortet (`_still_there`). Ist es aus, lässt sich ein Fremder nicht erkennen.
+- **Ein Zähler auf 0:** Fällt nur einer auf 0 oder fehlt er, bleibt sein letzter Stand (`counted`), ausser nach "Löschen".
 - **Fremdes Gerät (Entscheid des Nutzers 2026-12-24):** `coordinator.py` vergleicht die MAC bei jedem Verbinden mit dem Eintrag, im Betrieb zeigt eine andere Nummer im Status (`Serial`, nur im Speicher) den Wechsel. Ein fremdes Gerät gilt sofort als "nicht erreichbar". Im Ruhezustand wird der Status nur alle 5 Minuten gelesen; so lange kann ein Tausch ohne Ausfall unbemerkt bleiben.
 - **Offen:** echte Werte einer laufenden Maschine. Belegt sind bisher nur Antworten im Ruhezustand.
 
 ## Protokoll
 
-- Je Gerät, höchstens ein Jahr, in einer eigenen Datei (`log.py`). Quelle sind die Meldungen der Maschine ("beendet"), ergänzt mit Start und Verbrauch des beobachteten Laufs. Unbekanntes bleibt leer.
+- Je Gerät, höchstens ein Jahr und 5000 Einträge (`LOG_MOST`), in einer eigenen Datei (`log.py`). Quelle sind die Meldungen der Maschine ("beendet"), ergänzt mit Start und Verbrauch des beobachteten Laufs. Unbekanntes bleibt leer.
 - Ein Beginn zählt nur, wenn er beobachtet wurde (`start_known`): nicht nach einem Neustart oder einem Ausfall mitten im Lauf. Jede Meldung gehört zu genau einem Eintrag (`note`). Verschwindet das Gerät bis lange nach dem Ende, steht der Lauf als abgebrochen am angesagten Ende (`lost`), bis die Meldung ihn berichtigt.
 - Beim ersten Lesen kommen die rund zehn letzten Meldungen dazu, ohne Start.
 - Lesen nur über `vzug_panel/log`, für jeden Benutzer. Ein Lauf bleibt bis zu seinem Ablauf; mit dem letzten Gerät verschwindet die ganze Datei.
