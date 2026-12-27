@@ -288,6 +288,29 @@ button.vz-railspot { padding: 17px 0; margin: -17px 0; }
 .vz-android .vz-livegone .vz-livebar { background: none; }
 @media (min-width: 701px) { .vz-live { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); } }
 
+/* Ausräumen erkennen: zwei Stufen, von einer Linie verbunden */
+.vz-stages { display: grid; gap: 22px; margin: 0; padding: 0; list-style: none; }
+.vz-stage { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; }
+.vz-stage:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 32px; bottom: -18px; width: 2px; background: var(--vz-line); }
+.vz-stagenumber { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--vz-accent) 16%, transparent); color: var(--vz-accent); font-size: 13px; font-weight: 600; }
+.vz-stage b { display: block; line-height: 28px; }
+.vz-stage p { margin: 0; line-height: 1.45; }
+.vz-stage .vz-sensors { margin-top: 12px; }
+/* Gewählte Sensoren mit X, dahinter das Plus */
+.vz-sensors .vz-chip { padding-right: 10px; }
+.vz-sensors .vz-chip .vz-i:last-child { color: var(--vz-muted); }
+.vz-addsensor { border-style: dashed; color: var(--vz-accent); }
+.vz-sensors .vz-check { margin-top: 12px; }
+.vz-sensorhead { margin: 18px 0 6px; color: var(--vz-muted); font-size: 13px; font-weight: 600; }
+.vz-sensorlist { border: 1px solid var(--vz-line); border-radius: 16px; overflow: hidden; }
+.vz-sensor { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px; border: 0; background: none; text-align: left; }
+.vz-sensor + .vz-sensor { border-top: 1px solid var(--vz-line); }
+.vz-sensor > .vz-i { color: var(--vz-muted); }
+.vz-sensor .vz-tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.vz-tick { flex: none; width: 24px; height: 24px; border: 2px solid color-mix(in srgb, var(--vz-text) 30%, var(--vz-card)); border-radius: 8px; display: grid; place-items: center; color: transparent; }
+.vz-sensor[aria-pressed="true"] > .vz-i { color: var(--vz-accent); }
+.vz-sensor[aria-pressed="true"] .vz-tick { border-color: var(--vz-accent); background: var(--vz-accent); color: var(--vz-on-accent); }
+
 /* Bereiche und Ordnen */
 .vz-frame { padding: 10px 14px 14px; border: 1.5px solid var(--vz-line); border-radius: 26px; }
 section + .vz-frame { margin-top: 18px; }
@@ -377,6 +400,7 @@ section + .vz-frame { margin-top: 18px; }
 .vz-db { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; --vz-dt: 6px; padding: var(--vz-dt) 22px 20px; }
 .vz-df { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--vz-line); }
 .vz-left { margin-right: auto; }
+.vz-df > .vz-sub { align-self: center; }
 .vz-prev { max-width: 360px; }
 .vz-pane .vz-flow { max-width: none; margin: 0; }
 /* Reiter stehen fest zwischen Kopf und Inhalt, nur der Inhalt rollt */

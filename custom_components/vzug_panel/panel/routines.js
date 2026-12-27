@@ -1,6 +1,6 @@
 // Routinen: Liste und Editor als Ablauf von oben nach unten (Entscheid "Routinen A").
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, iconButton, badge, toggle, chips, picker, stepper, minuteStepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems, visitChoice, visitPicker }, { lookOf }, { STEPS, CONDITIONS, openFlow, silenced }, { contentPart, contentText }] = await Promise.all(["ui", "tiles", "flow", "content"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, iconButton, badge, toggle, chips, picker, stepper, minuteStepper, field, section, toggleRow, openDialog, confirm, toast, phoneItems }, { lookOf }, { STEPS, CONDITIONS, openFlow, silenced }, { contentPart, contentText }, { sensorField }] = await Promise.all(["ui", "tiles", "flow", "content", "sensors"].map((name) => import(`./${name}.js${V}`)));
 
 const EVENTS = { done: "check", soon: "timer", crease: "hanger", start: "play" };
 // Filter in der Auswahl einer Entität, mit Symbol
@@ -237,6 +237,7 @@ async function openEditor(ctx, routine, deviceId) {
     return part.el;
   };
   const targets = (s, changed) => section(t("recipients"), picker(t, { label: t("recipients"), multi: true, items: phones, value: s.targets, onChange: (v) => { s.targets = v; changed(); } }));
+  const sensors = (label, value, onChange) => sensorField(ctx, { label: t(label), items: choices.visits, value, own: () => devices.find((d) => d.id === draft.device_id)?.area, onChange });
   const lasting = (s, label, changed) => section(t(label), minuteStepper(t, { label: t(label), value: s.minutes, onChange: (v) => { s.minutes = v; changed(); } }));
   const count = (s, key, label, min, max, step, unit, changed) => section(t(label), stepper(t, { label: t(label), value: s[key], min, max, step, unit, onChange: (v) => { s[key] = v; changed(); } }));
   const times = (c, changed) => h("div", { class: "vz-times" }, ["from", "to"].map((key, i) => [i ? h("span", {}, "–") : null, h("input", {
@@ -280,7 +281,7 @@ async function openEditor(ctx, routine, deviceId) {
       return [section(t("target"), picker(t, { label: t("target"), items, groups, value: s.entity_id, onChange: (v) => { s.entity_id = v; drawServices(); changed(); } })), services];
     },
     wait: (s, changed) => [lasting(s, "duration", changed)],
-    remind: (s, changed) => [targets(s, changed), said(s, changed), lasting(s, "every", changed), count(s, "times", "atMost", 1, 100, 1, "×", changed), visitPicker(t, choices.visits, s.unless, (v) => { s.unless = v; changed(); })],
+    remind: (s, changed) => [targets(s, changed), said(s, changed), lasting(s, "every", changed), count(s, "times", "atMost", 1, 100, 1, "×", changed), section(t("unless"), h("p", { class: "vz-sub vz-why" }, t("unlessText")), sensors("unless", s.unless, (v) => { s.unless = v; changed(); }))],
     time: (c, changed) => [times(c, changed)],
     home: () => [h("p", { class: "vz-sub" }, t("homeText"))],
     after: (c, changed) => [lasting(c, `after_${sinceWhat()}`, changed), h("p", { class: "vz-sub" }, t("afterText"))],
@@ -288,7 +289,7 @@ async function openEditor(ctx, routine, deviceId) {
       const length = minuteStepper(t, { label: t("quiet_for"), value: c.minutes || 30, onChange: (v) => { c.minutes = v; changed(); } });
       length.hidden = !c.minutes;
       return [
-        picker(t, { label: t("cond_quiet"), multi: true, ...visitChoice(t, choices.visits), value: c.entities, onChange: (v) => { c.entities = v; changed(); } }),
+        sensors("cond_quiet", c.entities, (v) => { c.entities = v; changed(); }),
         section(t("quietSince"), chips({ label: t("quietSince"), value: c.minutes ? "for" : "since", items: [{ id: "since", label: t(`quiet_${sinceWhat()}`) }, { id: "for", label: t("quiet_for") }],
           onChange: (v) => { length.hidden = v !== "for"; c.minutes = v === "for" ? Number(length.querySelector("input").value) : 0; changed(); } })), length,
       ];

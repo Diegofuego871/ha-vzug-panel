@@ -97,9 +97,11 @@ Regeln:
 - Je Gerät, höchstens ein Jahr und 5000 Einträge (`LOG_MOST`), in einer eigenen Datei (`log.py`). Quelle sind die Meldungen der Maschine ("beendet"), ergänzt mit Start und Verbrauch des beobachteten Laufs. Unbekanntes bleibt leer.
 - Ein Beginn zählt nur, wenn er beobachtet wurde (`start_known`): nicht nach einem Neustart oder einem Ausfall mitten im Lauf. Jede Meldung gehört zu genau einem Eintrag (`note`). Verschwindet das Gerät bis lange nach dem Ende, steht der Lauf als abgebrochen am angesagten Ende (`lost`), bis die Meldung ihn berichtigt.
 - Beim ersten Lesen kommen die rund zehn letzten Meldungen dazu, ohne Start.
-- **Ausgeräumt nach (Wunsch des Nutzers 2026-12-27):** `unloading.py` erkennt es an Zeichen des Geräts und des Hauses, `emptied_by` sagt an welchem. Das früheste gilt, ausser ein späteres ist sicherer (`SURER` in `log.py`). Es füllt nur das Protokoll: ein Irrtum würde Erinnerungen und Routinen sonst still abstellen.
+- **Ausgeräumt nach (Wunsch des Nutzers 2026-12-27):** `unloading.py` erkennt es an Zeichen des Geräts und des Hauses, `emptied_by` sagt an welchem. Das früheste gilt, ausser ein späteres ist sicherer (`SURER` in `log.py`). Ohne gewählte Sensoren füllt es nur das Protokoll: ein Irrtum würde Erinnerungen und Routinen sonst still abstellen.
   - "Geweckt" (`Appliance.woken`): Der Status zeigt das Gerät wach, obwohl es schlief und unsere letzte weckende Anfrage über 2 Minuten zurückliegt. Zählt nur, wenn es sonst ruhig schläft (`CALM`), denn ob einzelne Modelle von selbst aufwachen, ist nicht belegt.
   - War der Beginn des nächsten Laufs nicht zu sehen, folgt er aus dessen Ende und der üblichen Dauer desselben Programms (Median).
+  - **Ausräumen erkennen (Entscheid des Nutzers 2026-12-27, `kontakt-v2`, Variante A):** `detect` schaltet alles ab ausser dem Tipp. Sensoren aus `unloaded_by` zählen wie der Tipp (`Tracker.async_sensed`), Zeichen "sensor", unabhängig von `remind_unless`. Löst einer aus, bevor wir das Ende kennen, gilt er bis zwei Minuten zurück (`LATE` in `visits.py`), aber nicht vor dem Ende, das die Maschine meldet.
+  - Sensoren wählt überall `panel/sensors.js`: hier nur das Gewählte, hinter dem Plus ein Fenster mit Suche und Filtern.
   - Die Tür des Geräts selbst meldet die Schnittstelle bei Waschmaschine, Tumbler und Geschirrspüler nicht. Genau würde es nur mit einem Türkontakt am Gerät.
 - Lesen nur über `vzug_panel/log`, für jeden Benutzer. Ein Lauf bleibt bis zu seinem Ablauf; mit dem letzten Gerät verschwindet die ganze Datei.
 - **Statistik (Entscheid 2026-12-23, Variante A):** `panel/stats.js` rechnet im Browser aus denselben Einträgen, ohne eigenen Befehl. Protokoll und Statistik zählen über `within()` dieselben Tage, in der Zeitzone des Profils. Abgebrochene Läufe zählen mit Strom und Wasser, nicht mit ihrer Dauer. Den Vergleich gibt es nur, wenn das Protokoll den ganzen Zeitraum davor kennt.
@@ -127,7 +129,7 @@ Regeln:
 ## Panel
 
 - **Zwei Fenster (Entscheid des Nutzers 2026-12-24):** `save_device` bekommt mit `base` den Stand, von dem das Fenster ausging. Gilt inzwischen ein anderer, kommt "conflict"; nochmals speichern überschreibt bewusst.
-- **Live-Aktivität gestalten (Entscheid des Nutzers 2026-12-27, `live-v2`, Variante B):** `live_side`, `live_line`, `live_bar` und `live_back` je Gerät. `panel/live.js` zeichnet als Vorschau, was die Apps aus `live_payload` machen, auch wo sie sich nicht an die Wahl halten: Wer dort etwas ändert, ändert beides.
+- **Live-Aktivität gestalten (Entscheid des Nutzers 2026-12-27, `live-v2`, Variante B):** `live_side`, `live_line`, `live_bar`, `live_back` (solange es läuft) und `live_back_done` (nach dem Ende) je Gerät. `panel/live.js` zeichnet als Vorschau, was die Apps aus `live_payload` machen, auch wo sie sich nicht an die Wahl halten: Wer dort etwas ändert, ändert beides.
 - **Anzeigename:** eigene Einstellung (`name`), nur für Panel, Meldungen und Protokoll. Das Panel bekommt dazu `ha_name`; Home Assistant wird nie umbenannt.
 - **Einstellungen (Wunsch des Nutzers, 2026-12-23):** Vorschau nur unter "Anzeige", zuunterst. Die Leiste der Reiter steht fest über dem Inhalt, links, höchstens 540 px breit.
 

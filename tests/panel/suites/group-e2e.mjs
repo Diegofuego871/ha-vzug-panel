@@ -91,7 +91,9 @@ for (const mobile of devices) {
   check(`${where}: Bedingungen passen in die Kacheln`, !(await cut()), await cut());
   await layout("bedingungen");
   await edit.locator('.vz-group [data-type="quiet"]').click();
-  await edit.locator('[data-id="binary_sensor.flur"]').click();
+  await edit.locator('[data-key="addSensor"]').click();
+  await p.frame.locator('.vz-sensor[data-id="binary_sensor.flur"]').click();
+  await p.frame.locator(".vz-dlg").last().getByText("Übernehmen").click();
   const sub = edit.locator(".vz-group > .vz-step > .vz-tx .vz-sub");
   check(`${where}: Zusammenfassung seit dem Ende`, (await sub.textContent()) === "alle 35 Min., höchstens 2× · solange: Bewegung Flur: ruhig seit dem Programmende", await sub.textContent());
   await edit.locator('[data-id="for"]').click();

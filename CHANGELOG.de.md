@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.9] - 2026-12-27
+
+### Neu
+
+- Live-Aktivität: Der Hintergrund lässt sich für "Läuft" und "Fertig" getrennt wählen, zum Beispiel farbig erst, wenn die Maschine fertig ist. Oben in der Vorschau umschalten, dann wählen.
+- "Ausräumen erkennen" im Reiter "Meldungen": Zusätzlich zur automatischen Erkennung lassen sich beliebige Türkontakte und Bewegungsmelder wählen, bis zu 20. Löst nach dem Ende einer davon aus, gilt das wie der Tipp auf "Ausgeräumt": Meldung, Erinnerungen, Wiederholungen und Live-Aktivität enden. Wer keine Erkennung möchte, schaltet sie dort aus.
+- Sensoren wählst du in einem eigenen Fenster mit Suche und Filtern nach Art und Bereich, auch bei Erinnerungen und in Routinen. In den Einstellungen steht nur noch, was gewählt ist.
+
 ## [1.0.8] - 2026-12-27
 
 ### Neu
@@ -382,6 +390,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[1.0.9]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.9
 [1.0.8]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.8
 [1.0.7]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.7
 [1.0.5]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.5

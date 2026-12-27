@@ -274,10 +274,15 @@ async def test_live_background(hass: HomeAssistant, washer: Appliance, freezer) 
     """Die Karte in der Farbe des Geräts bleibt dunkel, Symbol und Balken heben sich davon ab. Ohne Wahl bestimmt das Telefon."""
     await washer.run(60)
     manager = hass.data[DATA_MANAGER]
-    payload = lambda **values: manager.notifier.live_payload(manager.tracker.machines[washer.id], washer.cycle, DEVICE({"color": "#2563eb", **values}), update=False)["data"]  # noqa: E731
+    payload = lambda done=False, **values: manager.notifier.live_payload(manager.tracker.machines[washer.id], washer.cycle, DEVICE({"color": "#2563eb", **values}), update=False, done=done)["data"]  # noqa: E731
     assert "background_color" not in payload() and payload()["notification_icon_color"] == "#2563eb"
     tinted = payload(live_back="color")
     assert (tinted["background_color"], tinted["notification_icon_color"], tinted["color"]) == ("#152e64", "#5c8af0", "#2563eb")
+    # Läuft und fertig sind getrennt wählbar
+    only_done = {"live_back": "plain", "live_back_done": "color"}
+    assert "background_color" not in payload(**only_done) and payload(done=True, **only_done)["background_color"] == "#152e64"
+    only_run = {"live_back": "color", "live_back_done": "plain"}
+    assert payload(**only_run)["background_color"] == "#152e64" and "background_color" not in payload(done=True, **only_run)
 
 
 def test_live_choice_of_earlier_versions() -> None:
@@ -285,6 +290,8 @@ def test_live_choice_of_earlier_versions() -> None:
     assert DEVICE({"live_style": "time"}) == DEVICE({"live_bar": "none"}) and DEVICE({"live_style": "bar"}) == DEVICE({})
     with pytest.raises(vol.Invalid):
         DEVICE({"live_style": "erfunden"})
+    # In 1.0.8 galt ein Hintergrund für beides
+    assert DEVICE({"live_back": "color"})["live_back_done"] == "color" and DEVICE({})["live_back_done"] == "plain"
 
 
 async def test_live_swiped_away(hass: HomeAssistant, washer: Appliance, freezer) -> None:
@@ -496,6 +503,23 @@ async def test_no_reminder_after_a_visit(hass: HomeAssistant, washer: Appliance,
     hass.states.async_set(door, new)
     await advance(hass, freezer, 3 * 3600)
     assert len(shown(washer)[1:]) == count
+
+
+async def test_chosen_sensor_ends_everything(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Wie der Tipp auf "Ausgeräumt": Fertig-Meldung und Live-Aktivität verschwinden, keine Erinnerung mehr."""
+    door = "binary_sensor.maschinentuer"
+    await options(hass, washer, push=True, recipients=[PHONE], remind=True, remind_minutes=30, live=True, live_recipients=[PHONE], live_keep="ack", unloaded_by=[door])
+    hass.states.async_set(door, "off")
+    await finish(hass, washer, freezer)
+    await advance(hass, freezer, 60)
+    before = len(washer.sent)
+    hass.states.async_set(door, "on")
+    await advance(hass, freezer, 1)
+    manager = hass.data[DATA_MANAGER]
+    assert {sent["data"]["tag"] for sent in washer.sent[before:] if sent["message"] == "clear_notification"} == {manager.notifier.push_tag(washer.id), manager.notifier.live_tag(washer.id)}
+    before = len(washer.sent)
+    await advance(hass, freezer, 3 * 3600)
+    assert len(washer.sent) == before
 
 
 async def test_routine_decides_for_its_phone(hass: HomeAssistant, washer: Appliance, freezer) -> None:

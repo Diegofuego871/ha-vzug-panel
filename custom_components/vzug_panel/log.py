@@ -32,9 +32,9 @@ EMPTIED_WITHIN = timedelta(hours=12)
 
 TEXT = vol.Any(None, str)
 # Woran das Ausräumen erkannt wurde, siehe unloading.py
-SIGNS = ("tap", "crease", "off", "awake", "visit", "dryer", "next")
+SIGNS = ("tap", "crease", "off", "awake", "visit", "dryer", "next", "sensor")
 # Eine Regung im Raum weicht einem späteren Zeichen vom Gerät: wer vorbeiging, hat nicht unbedingt ausgeräumt. Ein waches Gerät weicht den genauen
-SURER = {"visit": ("awake", "off", "crease", "tap"), "awake": ("off", "crease", "tap")}
+SURER = {"visit": ("awake", "off", "crease", "tap", "sensor"), "awake": ("off", "crease", "tap", "sensor")}
 
 
 def _stamp(value: Any) -> str:

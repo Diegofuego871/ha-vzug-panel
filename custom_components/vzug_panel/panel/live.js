@@ -4,7 +4,7 @@ const V = new URL(import.meta.url).search;
 const [{ h, icon, chips, section }, { symbolOf }] = await Promise.all(["ui", "tiles"].map((name) => import(`./${name}.js${V}`)));
 
 // Dieselben Werte wie in settings.py (Test)
-export const PLACES = { side: ["end", "percent", "both"], line: ["count", "text"], bar: ["fill", "drain", "none"], back: ["plain", "color"] };
+export const PLACES = { side: ["end", "percent", "both"], line: ["count", "text"], bar: ["fill", "drain", "none"], back: ["plain", "color"], back_done: ["plain", "color"] };
 // Ein erfundener Lauf, Ende zur vollen Stunde
 const SHOWN = { end: "14:00", left: "42:14", percent: 64 };
 
@@ -14,12 +14,14 @@ export function livePreview(ctx, draft, { kind, name, set }) {
   let [phone, phase, spot] = ["ios", "run", "side"];
   const card = h("div", { class: "vz-wall" });
   const choice = h("div");
-  const back = section(t("liveBack"), chips({ label: t("liveBack"), value: draft.live_back, items: items("back"), onChange: pick("back") }));
+  const back = h("div");
   const hint = h("p", { class: "vz-sub vz-why" });
   const note = h("p", { class: "vz-sub vz-livenote", role: "status" });
 
   function items(place) { return PLACES[place].map((id) => ({ id, label: t(`live_${id}`) })); }
   function pick(place) { return (value) => { set(`live_${place}`)(value); draw(); }; }
+  // Läuft und fertig haben je einen eigenen Hintergrund
+  const ground = () => (phase === "done" ? "back_done" : "back");
   const title = (place) => t(place === "bar" ? "liveBar" : `${place === "side" ? "liveSide" : "liveLine"}_${phone}`);
 
   // Eine Stelle der Karte: solange das Programm läuft, antippbar
@@ -42,7 +44,7 @@ export function livePreview(ctx, draft, { kind, name, set }) {
     const symbol = h("div", { class: "vz-liveicon" }, icon(symbolOf(draft, kind()), ios ? 28 : 20));
     const count = running && line === "count";
     card.replaceChildren(ios
-      ? h("div", { class: `vz-ios${draft.live_back === "color" ? " vz-tinted" : ""}`, style: `--c:${draft.color}` },
+      ? h("div", { class: `vz-ios${draft[`live_${ground()}`] === "color" ? " vz-tinted" : ""}`, style: `--c:${draft.color}` },
         h("div", { class: "vz-iosrow" }, symbol,
           part("line", count ? SHOWN.left : text, "vz-ioslines", h("b", {}, name()), h("span", { class: `vz-livemark${count ? "" : " vz-long"}` }, count ? SHOWN.left : text)),
           part("side", right, "vz-iosside", h("span", { class: "vz-livemark" }, right))),
@@ -51,6 +53,8 @@ export function livePreview(ctx, draft, { kind, name, set }) {
         h("div", {}, part("line", count ? SHOWN.left : "–", "vz-head2", h("span", { class: "vz-livemark" }, h("b", {}, name()), count ? ` · ${SHOWN.left}` : "")),
           rail, part("side", text, "vz-androidtext", h("span", { class: "vz-livemark" }, text)))));
     if (shown === null && rail) rail.classList.add("vz-livegone");
+    // Nur das iPhone kennt ihn, und was gleich verschwindet, braucht keinen
+    back.hidden = !ios || (!running && draft.live_keep === "0");
     hint.textContent = t(running ? "liveTap" : "liveTapDone");
     const said = !running ? draft.live_keep === "0" && "liveNoteGone" : forced ? "liveNoteBar" : !ios && fill === "drain" ? "liveNoteDrain" : !ios && line === "text" && side !== "end" && "liveNoteChip";
     note.hidden = !said;
@@ -58,7 +62,8 @@ export function livePreview(ctx, draft, { kind, name, set }) {
   }
   function choose() {
     choice.hidden = phase === "done";
-    back.hidden = phone !== "ios";
+    const place = ground();
+    back.replaceChildren(section(t(`live_${place}`), chips({ label: t(`live_${place}`), value: draft[`live_${place}`], items: items(place), onChange: pick(place) })));
     choice.replaceChildren(section(title(spot), chips({ label: title(spot), value: draft[`live_${spot}`], items: items(spot), onChange: pick(spot) })));
   }
   const flip = (label, ids, value, onChange) => chips({ label, value, items: ids.map((id) => ({ id, label: t(`liveView_${id}`) })), onChange: (id) => { onChange(id); draw(); choose(); } });

@@ -216,7 +216,7 @@ async def test_runs_from_before_the_update(hass: HomeAssistant, machines, freeze
     await log._store.async_save(old)
     fresh = type(log)(hass, manager.tracker)
     await fresh.async_start()
-    type(manager.unloading)(manager.tracker, fresh, manager.notifier.kind).async_derive()
+    type(manager.unloading)(manager.tracker, fresh, manager.settings, manager.notifier.kind).async_derive()
     found = [(entry["emptied"] and round((dt_util.parse_datetime(entry["emptied"]) - base).total_seconds() / 60), entry["emptied_by"]) for entry in fresh.entries(washer.id)]
     assert found == [(66, "next"), (130, None), (310, "dryer"), (None, None), (None, None)]
 
@@ -298,3 +298,84 @@ async def test_run_that_only_the_appliance_knows(hass: HomeAssistant, machines, 
     assert entries[-1]["start"] is None and entries[-2]["emptied_by"] == "next"
     minutes = (dt_util.parse_datetime(entries[-2]["emptied"]) - dt_util.parse_datetime(entries[-2]["finished"])).total_seconds() / 60
     assert 24 <= minutes <= 26
+
+
+async def chosen(hass: HomeAssistant, machine: Appliance, *entities: str, **values: Any) -> None:
+    """Sensoren, die wie der Tipp auf "Ausgeräumt" zählen."""
+    settings = hass.data[DATA_MANAGER].settings
+    await settings.async_save_device(machine.id, {**settings.device(machine.id), "unloaded_by": list(entities), **values})
+
+
+async def opened(hass: HomeAssistant, entity: str, kind: str = "door") -> None:
+    hass.states.async_set(entity, "on", {"device_class": kind})
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("sensor", [DOOR, MOTION])
+async def test_chosen_sensor_counts_as_unloaded(hass: HomeAssistant, machines, freezer, sensor: str) -> None:
+    """Einer von mehreren genügt, und es wirkt wie der Tipp. Während des Laufs zählt er nicht, die andere Maschine betrifft es nicht."""
+    washer, dryer = machines
+    for entity in (DOOR, MOTION):
+        hass.states.async_set(entity, "off", {"device_class": "door"})
+    await chosen(hass, washer, DOOR, MOTION)
+    await wash(hass, dryer, freezer)
+    await washer.run(30)
+    await opened(hass, sensor)
+    hass.states.async_set(sensor, "off", {"device_class": "door"})
+    await advance(hass, freezer, 1800)
+    await washer.note()
+    await washer.standby()
+    assert washer.cycle["phase"] == "done"
+    await advance(hass, freezer, 420)
+    await opened(hass, sensor)
+    assert washer.cycle["phase"] == "idle" and washer.cycle["acked"] and dryer.cycle["phase"] == "done"
+    assert last(hass, washer) == (7, "sensor") and last(hass, dryer) == (None, None)
+
+
+async def test_chosen_sensor_beats_a_guess(hass: HomeAssistant, machines, freezer) -> None:
+    """Was der Nutzer selbst gewählt hat, zählt mehr als eine Regung im Raum davor."""
+    washer, _ = machines
+    for entity in (DOOR, MOTION):
+        hass.states.async_set(entity, "off", {"device_class": "door"})
+    await near(hass, washer, MOTION)
+    await chosen(hass, washer, DOOR)
+    await wash(hass, washer, freezer)
+    await advance(hass, freezer, 120)
+    await opened(hass, MOTION)
+    assert last(hass, washer) == (2, "visit") and washer.cycle["phase"] == "done"
+    await advance(hass, freezer, 180)
+    await opened(hass, DOOR)
+    assert last(hass, washer) == (5, "sensor")
+
+
+@pytest.mark.parametrize(("early", "counts"), [(60, True), (240, False)])
+async def test_opened_before_the_end_is_noticed(hass: HomeAssistant, machines, freezer, early: int, counts: bool) -> None:
+    """Das Ende erfahren wir erst bei der nächsten Abfrage. Wer daneben wartet, ist schneller; wer Minuten vorher hereinkam, zählt nicht."""
+    washer, _ = machines
+    hass.states.async_set(DOOR, "off", {"device_class": "door"})
+    await chosen(hass, washer, DOOR)
+    await washer.run(30)
+    await advance(hass, freezer, 1800 - early)
+    ended = dt_util.utcnow() - timedelta(seconds=10)
+    await opened(hass, DOOR)
+    await advance(hass, freezer, early)
+    await washer.set(last_notification=("Programm 40°C Buntwäsche beendet", ended if counts else dt_util.utcnow()))
+    await washer.standby()
+    await hass.async_block_till_done()
+    assert washer.cycle["phase"] == ("idle" if counts else "done")
+    assert last(hass, washer)[1] == ("sensor" if counts else None)
+
+
+async def test_detection_switched_off(hass: HomeAssistant, machines, freezer) -> None:
+    """Dann zählt nur noch der Tipp."""
+    washer, dryer = machines
+    hass.states.async_set(DOOR, "off", {"device_class": "door"})
+    await chosen(hass, washer, DOOR, detect=False)
+    await near(hass, washer, DOOR)
+    await wash(hass, washer, freezer)
+    await advance(hass, freezer, 300)
+    await opened(hass, DOOR)
+    await dryer.run(60)
+    assert washer.cycle["phase"] == "done" and last(hass, washer) == (None, None)
+    hass.data[DATA_MANAGER].tracker.async_acknowledge(washer.id)
+    assert last(hass, washer) == (5, "tap")

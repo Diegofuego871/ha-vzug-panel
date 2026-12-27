@@ -14,7 +14,7 @@ for (const mobile of devices) {
     await p.page.waitForTimeout(350);
     await p.page.screenshot({ path: `${outDir}settings-${name}-${mobile ? "mobile" : "desktop"}.png` });
   };
-  await p.page.evaluate(() => { window.__server.visits = Array.from({ length: 14 }, (_, i) => ({ id: `binary_sensor.melder_${i}`, name: `Melder ${i}`, kind: "motion" })); });
+  await p.page.evaluate(() => { window.__server.visits = Array.from({ length: 14 }, (_, i) => ({ id: `binary_sensor.melder_${i}`, name: `Melder ${i}`, kind: "motion", area: ["Bad", "Keller", null, "Küche"][i % 4] })); });
   await gear(2);
   await dlg.waitFor();
   check(`${where}: Vorschau zeigt im Ruhezustand einen Lauf`, (await dlg.locator(".vz-tile .vz-big").textContent()).startsWith("0:42"));
@@ -78,7 +78,11 @@ for (const mobile of devices) {
   await edit.locator('[data-key="plus1"]').click();
   await edit.locator('[data-type="remind"]').click();
   await edit.locator('[data-step="1"] [data-id="notify.mobile_app_ben"]').click();
-  await edit.locator('[data-id="binary_sensor.waschkueche"]').click();
+  // Sensoren kommen über das Plus aus einem eigenen Fenster
+  const win = p.frame.locator(".vz-dlg").last(), sensor = (id) => win.locator(`.vz-sensor[data-id="binary_sensor.${id}"]`);
+  await edit.locator('[data-key="addSensor"]').click();
+  await sensor("waschkueche").click();
+  await win.getByText("Übernehmen").click();
   await layout("routine-besuch");
   await edit.getByText("Speichern").click();
   await edit.waitFor({ state: "detached" });
@@ -121,22 +125,43 @@ for (const mobile of devices) {
   check(`${where}: ohne aktive Routine kein Hinweis`, (await rules()) === "", await rules());
   await use(given);
   await dlg.locator('[data-key="remind"]').click();
-  // Lange Auswahl: Gewähltes steigt aus der Liste nach oben und bleibt dort, auch beim Suchen und Rollen
-  const picked = dlg.locator(".vz-chosen");
-  const pinned = () => picked.locator("button").allTextContents().then((all) => all.join());
-  await dlg.locator('.vz-hits [data-id="binary_sensor.melder_9"]').click();
-  await dlg.locator('.vz-hits [data-id="binary_sensor.flur"]').click();
-  check(`${where}: Gewähltes steht oben, nicht mehr in der Liste`, (await pinned()) === "Melder 9,Bewegung Flur" && !(await dlg.locator('.vz-hits [aria-pressed="true"]').count()), await pinned());
-  await dlg.locator(".vz-hits").evaluate((el) => { el.scrollTop = 999; });
-  await dlg.locator(".vz-picker input").fill("tür");
-  check(`${where}: bleibt beim Suchen und Rollen stehen`, (await pinned()) === "Melder 9,Bewegung Flur" && (await dlg.locator(".vz-hits button").count()) === 1);
-  await dlg.locator(".vz-picker input").fill("");
-  await dlg.locator(".vz-groups").getByText("Türen und Fenster").click();
-  check(`${where}: Filter lässt Gewähltes stehen`, (await pinned()) === "Melder 9,Bewegung Flur" && (await dlg.locator(".vz-hits button").count()) === 1);
-  await layout("auswahl");
-  await dlg.locator(".vz-groups").getByText("Alle", { exact: true }).click();
-  await picked.locator('[data-id="binary_sensor.melder_9"]').click();
-  check(`${where}: Abwählen legt es zurück`, (await pinned()) === "Bewegung Flur" && (await dlg.locator('.vz-hits [data-id="binary_sensor.melder_9"]').count()) === 1);
+  // "Nicht, wenn jemand da war": hier steht nur das Gewählte
+  const until = dlg.locator('.vz-sensors[aria-label="Nicht, wenn jemand da war"]'), detect = dlg.locator('.vz-sensors[aria-label="Zusätzlich mit Sensoren"]');
+  const names = (el) => el.locator(".vz-chips .vz-chip").allTextContents().then((all) => all.join());
+  const heads = () => win.locator(".vz-sensorhead").allTextContents().then((all) => all.join());
+  check(`${where}: ohne Wahl nur das Plus`, (await names(until)) === "" && (await until.locator("button").count()) === 1);
+  await until.locator('[data-key="addSensor"]').click();
+  check(`${where}: Fenster nach Bereichen, jener der Maschine zuerst, ohne Bereich zuletzt`, (await heads()) === "Küche · Bereich dieser Maschine,Bad,Flur,Keller,Waschküche,Ohne Bereich", await heads());
+  await sensor("flur").click();
+  await win.getByText("Abbrechen").click();
+  check(`${where}: Abbrechen lässt alles, wie es war`, (await names(until)) === "");
+  await until.locator('[data-key="addSensor"]').click();
+  await sensor("flur").click();
+  await win.getByText("Türen und Fenster").click();
+  check(`${where}: Filter nach Art`, (await win.locator(".vz-sensor").allTextContents()).join() === "Tür Waschküche");
+  await win.getByText("Alle Arten").click();
+  await win.locator('.vz-groups [data-id="Keller"]').click();
+  check(`${where}: Filter nach Bereich`, (await heads()) === "Keller" && (await win.locator(".vz-sensor").count()) === 4, await heads());
+  await win.locator('.vz-groups [data-id="-"]').click();
+  check(`${where}: Filter ohne Bereich`, (await heads()) === "Ohne Bereich", await heads());
+  await win.getByText("Alle Bereiche").click();
+  await win.locator('input[type="search"]').fill("melder 1 bad");
+  check(`${where}: Suche in Name und Bereich`, (await win.locator(".vz-sensor").allTextContents()).join() === "Melder 12", (await win.locator(".vz-sensor").allTextContents()).join());
+  await win.locator('input[type="search"]').fill("");
+  await layout("sensoren");
+  check(`${where}: Gewähltes bleibt beim Filtern gewählt`, (await sensor("flur").getAttribute("aria-pressed")) === "true" && (await win.locator(".vz-left").textContent()) === "1 gewählt");
+  await win.getByText("Übernehmen").click();
+  check(`${where}: danach steht es da`, (await names(until)) === "Bewegung Flur" && !(await until.locator(".vz-check").count()), await names(until));
+  // Ausräumen erkennen: ab Werk an, Sensoren unabhängig von jenen der Erinnerung
+  await detect.locator('[data-key="addSensor"]').click();
+  await sensor("melder_1").click();
+  await sensor("waschkueche").click();
+  await win.getByText("Übernehmen").click();
+  check(`${where}: mehrere Sensoren, Hinweis zum Bewegungsmelder`, (await names(detect)) === "Melder 1,Tür Waschküche" && (await detect.locator(".vz-check").textContent()).startsWith("Ein Bewegungsmelder"), await names(detect));
+  await detect.scrollIntoViewIfNeeded();
+  await layout("erkennen");
+  await detect.locator('[data-id="binary_sensor.melder_1"]').click();
+  check(`${where}: X entfernt ihn, der Fokus bleibt in der Nähe`, (await names(detect)) === "Tür Waschküche" && !(await detect.locator(".vz-check").count()) && (await detect.locator('[data-key="addSensor"]').evaluate((el) => el === el.getRootNode().activeElement)), await names(detect));
 
   // Reiter stehen fest über dem Inhalt, auch ganz nach unten gerollt
   await dlg.locator(".vz-db").evaluate((el) => { el.scrollTop = 9999; });
@@ -255,10 +280,20 @@ for (const mobile of devices) {
   check(`${where}: Text statt Countdown, ohne Balken`, (await drawn()) === "Spüler oben 40 °C Buntwäsche · Fertig um 14:00 64% · 14:00|-" && !(await dlg.locator(".vz-livenote").isVisible()), await drawn());
   check(`${where}: Stelle des Balkens bleibt antippbar`, (await spot("bar").boundingBox()).height >= 43.5);
   await pick("count");
+  // Hintergrund: läuft und fertig je für sich
+  const tinted = () => face.locator(".vz-tinted").count(), back = () => dlg.locator('.vz-live [role="radiogroup"][aria-label^="Hintergrund"]').evaluate((el) => `${el.getAttribute("aria-label")}: ${el.querySelector('[aria-checked="true"]').textContent}`);
+  await pick("done");
   await pick("color");
+  check(`${where}: Hintergrund nur nach dem Ende`, (await tinted()) === 1 && (await back()) === "Hintergrund nach dem Ende: Farbe des Geräts", await back());
+  await layout("live-fertig");
+  await dlg.locator('[data-id="0"]').click();
+  check(`${where}: nach dem Ende gleich weg: nichts zu wählen`, !(await dlg.getByText(/^Hintergrund/).isVisible()));
+  await dlg.locator('[data-id="for"]').click();
+  await pick("run");
+  check(`${where}: solange es läuft bleibt er, wie er war`, (await tinted()) === 0 && (await back()) === "Hintergrund, solange es läuft: Standard", await back());
   await layout("live-iphone");
   await pick("android");
-  check(`${where}: Android zeigt die Prozente im Text und keinen Balken`, (await drawn()) === "Spüler oben · 42:14 40 °C Buntwäsche · 64% · Fertig um 14:00|-" && !(await dlg.getByText("Hintergrund", { exact: true }).isVisible()), await drawn());
+  check(`${where}: Android zeigt die Prozente im Text und keinen Balken`, (await drawn()) === "Spüler oben · 42:14 40 °C Buntwäsche · 64% · Fertig um 14:00|-" && !(await dlg.getByText(/^Hintergrund/).isVisible()), await drawn());
   await layout("live-android");
   await pick("done");
   check(`${where}: nach dem Ende`, (await drawn()) === "Spüler oben 40 °C Buntwäsche · Fertig|-" && !(await face.locator("button").count()), await drawn());
@@ -283,7 +318,7 @@ for (const mobile of devices) {
   await dlg.getByText("Speichern", { exact: true }).click();
   await dlg.waitFor({ state: "detached" });
   const { options } = (await calls(p.page, "save_device")).at(-1);
-  const want = { name: "Spüler oben", kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], push_details: ["water", "program", "duration"], remind: true, remind_minutes: 35, remind_times: 5, remind_unless: ["binary_sensor.flur"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna", "notify.familie"], live_side: "both", live_line: "count", live_bar: "none", live_back: "color", live_keep: "ack", live_minutes: 2, paused: false };
+  const want = { name: "Spüler oben", kind: "other", animation: false, show_end: true, show_usage: true, color: "#db2777", symbol: "silverware-fork-knife", push: true, recipients: ["notify.mobile_app_ben"], push_details: ["water", "program", "duration"], remind: true, remind_minutes: 35, remind_times: 5, remind_unless: ["binary_sensor.flur"], detect: true, unloaded_by: ["binary_sensor.waschkueche"], quiet: true, quiet_from: "21:30", quiet_to: "07:00", others: true, others_all: false, others_devices: ["d2"], live: true, live_recipients: ["notify.mobile_app_anna", "notify.familie"], live_side: "both", live_line: "count", live_bar: "none", live_back: "plain", live_back_done: "color", live_keep: "ack", live_minutes: 2, paused: false };
   check(`${where}: alles gespeichert`, JSON.stringify(options) === JSON.stringify(want), JSON.stringify(options));
 
   await gear(1);
@@ -321,6 +356,23 @@ for (const mobile of devices) {
   await dlg.waitFor({ state: "detached" });
   const saved = await p.page.evaluate(() => { const o = window.__server.devices[1].options; return `${o.name}|${o.paused}`; });
   check(`${where}: nochmals Speichern gilt`, saved === "|true", saved);
+  // Lange Auswahl: Gewähltes steigt aus der Liste nach oben und bleibt dort, auch beim Suchen und Rollen
+  await p.page.evaluate(() => { window.__server.notify = Array.from({ length: 14 }, (_, i) => `notify.mobile_app_telefon_${i}`); });
+  await gear(1);
+  await dlg.locator('[data-tab="live"]').click();
+  await dlg.locator('[data-key="live"]').click();
+  const long = dlg.locator('.vz-picker:has([aria-label^="Telefone"])'), picked = long.locator(".vz-chosen");
+  const pinned = () => picked.locator("button").allTextContents().then((all) => all.join());
+  await long.locator('.vz-hits [data-id="notify.mobile_app_telefon_9"]').click();
+  await long.locator('.vz-hits [data-id="notify.mobile_app_ben"]').click();
+  check(`${where}: Gewähltes steht oben, nicht mehr in der Liste`, (await pinned()) === "Telefon 9,Ben" && !(await long.locator('.vz-hits [aria-pressed="true"]').count()), await pinned());
+  await long.locator(".vz-hits").evaluate((el) => { el.scrollTop = 999; });
+  await long.locator("input").fill("anna");
+  check(`${where}: bleibt beim Suchen und Rollen stehen`, (await pinned()) === "Telefon 9,Ben" && (await long.locator(".vz-hits button").count()) === 1);
+  await long.locator("input").fill("");
+  await layout("auswahl");
+  await picked.locator('[data-id="notify.mobile_app_telefon_9"]').click();
+  check(`${where}: Abwählen legt es zurück`, (await pinned()) === "Ben" && (await long.locator('.vz-hits [data-id="notify.mobile_app_telefon_9"]').count()) === 1);
   const errors = p.errors.filter(Boolean);
   check(`${where}: keine Fehler in der Konsole`, !errors.length, errors.join("; "));
   await p.ctx.close();

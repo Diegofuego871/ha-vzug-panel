@@ -71,15 +71,17 @@ TIMES = vol.All(int, vol.Range(1, 100))
 DETAILS = ("program", "duration", "time", "energy", "water")
 
 
-def _from_style(value: Any) -> Any:
-    """Bis 1.0.7 gab es nur "bar" (Balken und Restzeit) oder "time" (nur Restzeit)."""
+def _from_earlier(value: Any) -> Any:
+    """Bis 1.0.7 gab es nur "bar" (Balken und Restzeit) oder "time" (nur Restzeit), in 1.0.8 nur einen Hintergrund für beides."""
+    if isinstance(value, dict) and "live_back" in value:
+        value = {"live_back_done": value["live_back"], **value}
     if not isinstance(value, dict) or "live_style" not in value:
         return value
     style = vol.In(("bar", "time"))(value["live_style"])
     return ({"live_bar": "none"} if style == "time" else {}) | {key: item for key, item in value.items() if key != "live_style"}
 
 
-DEVICE = vol.All(_from_style, vol.Schema(
+DEVICE = vol.All(_from_earlier, vol.Schema(
     {
         # Anzeigename für Panel und Meldungen; leer heisst: der Name aus Home Assistant
         vol.Optional("name", default=""): vol.All(str, vol.Strip, vol.Length(max=60)),
@@ -96,6 +98,9 @@ DEVICE = vol.All(_from_style, vol.Schema(
         vol.Optional("remind_minutes", default=30): MINUTES,
         vol.Optional("remind_times", default=3): TIMES,
         vol.Optional("remind_unless", default=list): VISITS,
+        # Ausräumen erkennen: Zeichen der Maschine (unloading.py) füllen das Protokoll, ein gewählter Sensor zählt wie der Tipp auf "Ausgeräumt"
+        vol.Optional("detect", default=True): bool,
+        vol.Optional("unloaded_by", default=list): VISITS,
         vol.Optional("quiet", default=False): bool,
         vol.Optional("quiet_from", default="22:00"): CLOCK,
         vol.Optional("quiet_to", default="07:00"): CLOCK,
@@ -110,6 +115,7 @@ DEVICE = vol.All(_from_style, vol.Schema(
         vol.Optional("live_line", default="count"): vol.In(("count", "text")),
         vol.Optional("live_bar", default="fill"): vol.In(("fill", "drain", "none")),
         vol.Optional("live_back", default="plain"): vol.In(("plain", "color")),
+        vol.Optional("live_back_done", default="plain"): vol.In(("plain", "color")),
         # Nach dem Ende: sofort weg, noch live_minutes lang oder bis ausgeräumt. "10" stammt aus Versionen bis 0.5.0
         vol.Optional("live_keep", default="for"): vol.All(vol.In(("0", "10", "for", "ack")), lambda value: "for" if value == "10" else value),
         vol.Optional("live_minutes", default=10): MINUTES,

@@ -1,5 +1,7 @@
 # Ausräumen erkennen, zweistufig (kontakt-v2)
 
+**Entscheid des Nutzers 2026-12-27: Variante A "Stufen".** Dasselbe Fenster gilt auch bei der Erinnerung und in Routinen.
+
 Rückmeldung des Nutzers 2026-12-27 zu `kontakt-v1`: Platz im Reiter "Meldungen" passt. Der Name "Von selbst ausgeräumt" nicht, es heisst nun "Ausräumen erkennen". Zwei Stufen: die eingebaute Erkennung, zusätzlich Sensoren. Sensoren kommen über ein Plus aus einem eigenen Fenster mit Filterpillen (Art, Bereich); hier steht nur, was gewählt ist, ein Tipp auf das X entfernt es.
 Zeichnen: `node docs/mockups/kontakt-v2/src/build.mjs`. Alle Werte sind erfunden.
 

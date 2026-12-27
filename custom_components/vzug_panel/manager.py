@@ -30,7 +30,7 @@ class Manager:
         self.tracker = Tracker(hass, self.async_changed)
         self.log = Log(hass, self.tracker)
         self.notifier = Notifier(hass, self.tracker, self.settings)
-        self.unloading = Unloading(self.tracker, self.log, self.notifier.kind)
+        self.unloading = Unloading(self.tracker, self.log, self.settings, self.notifier.kind)
         self.visits = Visits(hass, self.tracker, self.settings)
         self.routines = Routines(hass, self.tracker, self.settings, self.notifier, self.visits)
         # Überlebt ein Neuladen der Integration: offene Panels bleiben sonst still auf dem alten Stand stehen

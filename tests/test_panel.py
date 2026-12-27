@@ -90,3 +90,11 @@ def test_live_choices_same_in_panel() -> None:
         assert DEVICE({})[f"live_{place}"] == names[0]
         with pytest.raises(vol.Invalid):
             DEVICE({f"live_{place}": "erfunden"})
+
+
+def test_as_many_sensors_as_the_server_takes() -> None:
+    most = int(re.search(r"MOST = (\d+)", (PANEL / "sensors.js").read_text(encoding="utf-8"))[1])
+    entities = [f"binary_sensor.melder_{i}" for i in range(most + 1)]
+    assert len(DEVICE({"unloaded_by": entities[1:]})["unloaded_by"]) == most
+    with pytest.raises(vol.Invalid):
+        DEVICE({"unloaded_by": entities})

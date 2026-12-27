@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import area_registry as ar, device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 
 from custom_components.vzug_panel.const import DATA_MANAGER
 from custom_components.vzug_panel.settings import DEVICE
@@ -79,12 +79,19 @@ async def test_not_loaded(hass: HomeAssistant, entry, hass_ws_client) -> None:
 async def test_choices(hass: HomeAssistant, entry, hass_ws_client) -> None:
     record(hass, "notify", "mobile_app_ben")
     hass.states.async_set("media_player.kueche", "idle", {"friendly_name": "Küche"})
+    # Bereich der Entität, sonst jener ihres Geräts: danach filtert das Panel
+    areas, entities = ar.async_get(hass), er.async_get(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("test", "melder")})
+    dr.async_get(hass).async_update_device(device.id, area_id=areas.async_create("Keller").id)
+    for name in ("flur", "tuer"):
+        entities.async_get_or_create("binary_sensor", "test", name, suggested_object_id=name, original_name=name, device_id=device.id)
+    entities.async_update_entity("binary_sensor.flur", area_id=areas.async_create("Flur").id)
     for name, title, kind in (("tuer", "Tür", "door"), ("flur", "Flur", "motion"), ("akku", "Akku", "battery")):
         hass.states.async_set(f"binary_sensor.{name}", "off", {"friendly_name": title, "device_class": kind})
     result = (await ask(await hass_ws_client(hass), "choices"))["result"]
     assert "notify.mobile_app_ben" in result["notify"] and not {"notify.notify", "notify.send_message", "notify.persistent_notification"} & set(result["notify"])
     # Batterie oder Verbindung zeigen keinen Besuch an
-    assert result["visits"] == [{"id": "binary_sensor.flur", "name": "Flur", "kind": "motion"}, {"id": "binary_sensor.tuer", "name": "Tür", "kind": "door"}]
+    assert result["visits"] == [{"id": "binary_sensor.flur", "name": "Flur", "kind": "motion", "area": "Flur"}, {"id": "binary_sensor.tuer", "name": "Tür", "kind": "door", "area": "Keller"}]
     assert result["players"] == [{"id": "media_player.kueche", "name": "Küche"}] and result["sounds"]
 
 

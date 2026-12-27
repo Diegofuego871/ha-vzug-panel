@@ -1,9 +1,10 @@
 """
-Erkennt, wann eine Maschine ausgeräumt wurde, auch ohne Tipp auf "Ausgeräumt". Füllt nur das Protokoll: Meldungen und Routinen richten sich
+Erkennt, wann eine Maschine ausgeräumt wurde, auch ohne Tipp auf "Ausgeräumt". Abschaltbar je Maschine (`detect`). Füllt nur das Protokoll: Meldungen und Routinen richten sich
 nicht danach, ein Irrtum würde sie sonst still abstellen.
 
 Zeichen, vom genausten zum gröbsten:
 - "tap": jemand hat "Ausgeräumt" getippt
+- "sensor": ein Sensor hat ausgelöst, den der Nutzer dafür gewählt hat (visits.py). Als einziges Zeichen wirkt es auch wie der Tipp
 - "crease": der Knitterschutz endete ohne seine Ankündigung, also hat jemand die Tür geöffnet oder ihn gestoppt
 - "off": die Maschine ging nach dem Ende vom Netz (Wandschalter), die anderen nicht
 - "awake": die Maschine schlief nach dem Ende und ist wach, ohne dass wir sie geweckt haben (coordinator.py): Tür oder Taste
@@ -25,6 +26,7 @@ from homeassistant.util import dt as dt_util
 
 from .devices import Machine
 from .log import EMPTIED_WITHIN, Log
+from .settings import Settings
 from .tracker import CREASE_END, CREASING, DONE, FINISHED, RUNNING, Tracker, parse
 
 # So lange muss eine Maschine weg sein, damit es kein Aussetzer ist
@@ -34,8 +36,8 @@ TOGETHER = timedelta(minutes=3)
 
 
 class Unloading:
-    def __init__(self, tracker: Tracker, log: Log, kind: Callable[[Machine], str]) -> None:
-        self.tracker, self.log, self.kind = tracker, log, kind
+    def __init__(self, tracker: Tracker, log: Log, settings: Settings, kind: Callable[[Machine], str]) -> None:
+        self.tracker, self.log, self.settings, self.kind = tracker, log, settings, kind
         # Phase beim letzten Takt, für das Ende des Knitterschutzes
         self._phases: dict[str, str] = {}
         # Seit dem Start von Home Assistant schon erreicht: nur dann ist ihr Verschwinden beobachtet
@@ -59,11 +61,16 @@ class Unloading:
                     self._moved_on(machine, start)
 
     @callback
+    def _mark(self, key: str, entry: dict[str, Any], at: datetime, by: str) -> None:
+        if self.settings.device(key)["detect"]:
+            self.log.mark(entry, at, by)
+
+    @callback
     def _follow(self, key: str) -> None:
         items = self.log.entries(key)
         for entry, following in zip(items, items[1:]):
             if entry["emptied"] is None and (start := self._began(key, following)):
-                self.log.mark(entry, start, "next")
+                self._mark(key, entry, start, "next")
 
     def _usual(self, key: str, program: str | None) -> timedelta | None:
         """Übliche Dauer dieses Programms auf dieser Maschine."""
@@ -89,10 +96,12 @@ class Unloading:
                 begun = end - usual
                 start = begun if begun < start and not (items and begun < parse(items[-1]["finished"])) else start
             if items:
-                self.log.mark(items[-1], start, "next")
+                self._mark(machine.id, items[-1], start, "next")
             self._moved_on(machine, start)
+        elif event == "sensed" and (entry := self.log.current(machine, cycle)):
+            self._mark(machine.id, entry, dt_util.utcnow(), "sensor")
         elif event == "visit" and (entry := self.log.current(machine, cycle)):
-            self.log.mark(entry, dt_util.utcnow(), "visit")
+            self._mark(machine.id, entry, dt_util.utcnow(), "visit")
         elif event == "notes":
             items = self.log.entries(machine.id)
             for entry, following in zip(items, items[1:]) if machine.id in self._absent else ():
@@ -101,7 +110,7 @@ class Unloading:
             self._follow(machine.id)
         elif event == "tick":
             if (woken := machine.woken) and cycle["phase"] in (CREASING, DONE) and (entry := self.log.current(machine, cycle)):
-                self.log.mark(entry, woken, "awake")
+                self._mark(machine.id, entry, woken, "awake")
             self._crease(machine, cycle)
             self._gone(machine, cycle)
 
@@ -115,9 +124,9 @@ class Unloading:
                 continue
             entry = next((item for item in reversed(self.log.entries(machine.id)) if parse(item["finished"]) <= start), None)
             if entry and entry["result"] == "done" and start - parse(entry["finished"]) < EMPTIED_WITHIN and (entry["emptied"] is None or (entry["emptied_by"] and parse(entry["emptied"]) > start)):
-                waiting.append(entry)
+                waiting.append((machine.id, entry))
         if len(waiting) == 1:
-            self.log.mark(waiting[0], start, "dryer")
+            self._mark(*waiting[0], start, "dryer")
 
     def _crease(self, machine: Machine, cycle: dict[str, Any]) -> None:
         before, now = self._phases.get(machine.id), cycle["phase"]
@@ -133,7 +142,7 @@ class Unloading:
         # Neuste zuerst: steht die Ankündigung vor dem Ende des Programms, gehört sie zu diesem Lauf
         announced = next((bool(CREASE_END.search(text)) for text in texts if CREASE_END.search(text) or FINISHED.search(text)), True)
         if not announced and any(CREASE_END.search(text) for text in texts):
-            self.log.mark(entry, dt_util.utcnow(), "crease")
+            self._mark(machine.id, entry, dt_util.utcnow(), "crease")
 
     def _gone(self, machine: Machine, cycle: dict[str, Any]) -> None:
         key, contact = machine.id, machine.contact
@@ -151,4 +160,4 @@ class Unloading:
         if any(other.id != key and other.id in self._present and other.readings is None and other.contact and abs(other.contact - contact) < TOGETHER for other in self.tracker.machines.values()):
             self._outage.add(key)
         if key not in self._outage and cycle["phase"] in (CREASING, DONE) and dt_util.utcnow() - contact >= AWAY and (entry := self.log.current(machine, cycle)):
-            self.log.mark(entry, contact, "off")
+            self._mark(machine.id, entry, contact, "off")

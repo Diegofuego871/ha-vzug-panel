@@ -23,8 +23,8 @@
   window.__case = params.get("case") || "devices";
   window.__menu = 0;
   const at = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
-  const OPTIONS = { name: "", kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", symbol: "auto", push: false, recipients: [], push_details: ["program", "energy", "water"], remind: false, remind_minutes: 30, remind_times: 3, remind_unless: [], quiet: false,
-    quiet_from: "22:00", quiet_to: "07:00", others: false, others_all: true, others_devices: [], live: false, live_recipients: [], live_side: "end", live_line: "count", live_bar: "fill", live_back: "plain", live_keep: "for", live_minutes: 10, paused: false };
+  const OPTIONS = { name: "", kind: "auto", animation: true, show_end: true, show_usage: true, color: "#0d9488", symbol: "auto", push: false, recipients: [], push_details: ["program", "energy", "water"], remind: false, remind_minutes: 30, remind_times: 3, remind_unless: [], detect: true, unloaded_by: [], quiet: false,
+    quiet_from: "22:00", quiet_to: "07:00", others: false, others_all: true, others_devices: [], live: false, live_recipients: [], live_side: "end", live_line: "count", live_bar: "fill", live_back: "plain", live_back_done: "plain", live_keep: "for", live_minutes: 10, paused: false };
   const base = { area: "Waschküche", area_id: "waschkueche", sw_version: null, reachable: true, contact: null, status: null, phase: "idle", program: null, start: null, end: null, finished: null, energy: null, water: null, last_program: null, last_finished: null };
   const devices = [
     { ...base, id: "d1", name: "Waschmaschine <b>EG</b>", model: "AdoraWash V6000", kind: "wash", guess: "wash", phase: "running", program: "40 °C Buntwäsche", start: at(-75), end: at(41.5), energy: "0.5", water: "46", last_finished: at(-1500), options: { ...OPTIONS } },
@@ -73,7 +73,7 @@
   const entity = (domain, names) => names.map((name) => ({ id: `${domain}.${name.toLowerCase().replaceAll(" ", "_")}`, name }));
   const TURN = ["turn_on", "turn_off", "toggle"];
   const answers = {
-    choices: () => ({ notify: ["notify.familie", "notify.mobile_app_anna", "notify.mobile_app_ben"], players: entity("media_player", ["Bad", "Kueche"]), visits: [{ id: "binary_sensor.flur", name: "Bewegung Flur", kind: "motion" }, { id: "binary_sensor.waschkueche", name: "Tür Waschküche", kind: "door" }, ...(server.visits || [])], sounds: ["bell", "chime", "marimba", "pip"],
+    choices: () => ({ notify: ["notify.familie", "notify.mobile_app_anna", "notify.mobile_app_ben", ...(server.notify || [])], players: entity("media_player", ["Bad", "Kueche"]), visits: [{ id: "binary_sensor.flur", name: "Bewegung Flur", kind: "motion", area: "Flur" }, { id: "binary_sensor.waschkueche", name: "Tür Waschküche", kind: "door", area: "Waschküche" }, ...(server.visits || [])], sounds: ["bell", "chime", "marimba", "pip"],
       actions: { light: { services: TURN, entities: entity("light", ["Bad", "Esstisch", "Flur", "Garten", "Keller", "Kueche", "Lese", "Stube", "Treppe", "Waschkueche"]) }, scene: { services: ["turn_on"], entities: entity("scene", ["Abend"]) } } }),
     save_areas: (m) => { const place = (d) => m.area_ids.indexOf(d.area_id || ""); server.devices = [...server.devices].sort((a, b) => place(a) - place(b)); },
     save_order: (m) => { const own = m.device_ids.map((id) => server.devices.find((d) => d.id === id)); server.devices = server.devices.map((d) => (m.device_ids.includes(d.id) ? own.shift() : d)); },

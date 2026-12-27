@@ -345,6 +345,13 @@ class Tracker:
         return True
 
     @callback
+    def async_sensed(self, key: str) -> None:
+        """Ein Sensor hat ausgelöst, den der Nutzer dafür gewählt hat: das zählt wie der Tipp auf "Ausgeräumt"."""
+        if self.cycles[key]["phase"] in (CREASING, DONE):
+            self._emit("sensed", key)
+            self.async_acknowledge(key)
+
+    @callback
     def async_visited(self, key: str) -> None:
         """Bei dieser Maschine hat nach dem Ende ein Türkontakt oder Melder ausgelöst."""
         self._emit("visit", key)

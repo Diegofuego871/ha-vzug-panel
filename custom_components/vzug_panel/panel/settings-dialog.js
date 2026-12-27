@@ -1,6 +1,6 @@
 // Einstellungen einer Maschine: vier Reiter, die Vorschau nur unter "Anzeige" und dort zuunterst (Wunsch des Nutzers).
 const V = new URL(import.meta.url).search;
-const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, visitPicker, toggle, iconButton }, { createTile, lookOf, symbolOf }, { routineList }, { openFlowAll }, { silenced }, { samples }, { sorter }, { livePreview }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "flow", "content", "order", "live"].map((name) => import(`./${name}.js${V}`)));
+const [{ h, icon, button, toggleRow, chips, picker, stepper, minuteStepper, section, tabs, openDialog, confirm, toast, phoneItems, toggle, iconButton }, { createTile, lookOf, symbolOf }, { routineList }, { openFlowAll }, { silenced }, { samples }, { sorter }, { livePreview }, { sensorField }] = await Promise.all(["ui", "tiles", "routines", "flow-all", "flow", "content", "order", "live", "sensors"].map((name) => import(`./${name}.js${V}`)));
 
 const COLORS = ["#0d9488", "#2563eb", "#9333ea", "#db2777", "#d97706", "#64748b"];
 // Dieselben wie SYMBOLS in settings.py (Test)
@@ -117,6 +117,16 @@ export async function openSettings(ctx, deviceId) {
     return row("others", "clock", h("div", {}, line("others_all", t("allDevices"), t("allDevicesText"), draft.others_all, (on) => { draft.others_all = on; each.hidden = on; }), each), "#0d9488");
   };
 
+  const sensors = (label, key, warn) => sensorField(ctx, { label: t(label), items: choices.visits, value: draft[key], own: () => device()?.area, warn, onChange: set(key) });
+
+  // Ausräumen erkennen: die Zeichen der Maschine füllen das Protokoll, ein gewählter Sensor zählt wie der Tipp auf "Ausgeräumt"
+  const detectPart = () => {
+    const step = (number, ...content) => h("li", { class: "vz-stage" }, h("span", { class: "vz-stagenumber", "aria-hidden": "true" }, number), h("div", {}, content));
+    return row("detect", "door", h("ol", { class: "vz-stages" },
+      step(1, h("b", {}, t("detectAuto")), h("p", { class: "vz-sub" }, t("detectAutoText"))),
+      step(2, h("b", {}, t("detectSensors")), h("p", { class: "vz-sub" }, t("detectSensorsText")), sensors("detectSensors", "unloaded_by", true))));
+  };
+
   const panes = {
     look: () => [
       row("animation", "sync"), row("show_end", "clock"), row("show_usage", "leaf", null, "#2e9e4f"),
@@ -152,9 +162,9 @@ export async function openSettings(ctx, deviceId) {
         row("remind", "repeat", h("div", {}, h("div", { class: "vz-pair" },
           section(t("every"), minuteStepper(t, { label: t("every"), value: draft.remind_minutes, onChange: set("remind_minutes") })),
           section(t("atMost"), stepper(t, { label: t("atMost"), value: draft.remind_times, min: 1, max: 100, unit: "×", onChange: set("remind_times") }))),
-          visitPicker(t, choices.visits, draft.remind_unless, set("remind_unless"))), "#d97706"),
+          section(t("unless"), h("p", { class: "vz-sub vz-why" }, t("unlessText")), sensors("unless", "remind_unless"))), "#d97706"),
         row("quiet", "moon", h("div", { class: "vz-times" }, time("quiet_from"), h("span", {}, "–"), time("quiet_to")), "#6366f1"));
-      return [row("push", "bell", targets, "#2563eb"), detailsPart(), othersPart()].filter(Boolean);
+      return [row("push", "bell", targets, "#2563eb"), detailsPart(), othersPart(), detectPart()].filter(Boolean);
     },
     live: () => {
       const test = button(t("testLive"), { iconName: "play", onclick: () => (draft.live_recipients.length

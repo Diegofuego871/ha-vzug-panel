@@ -2,6 +2,14 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.9] - 2026-12-27
+
+### Added
+
+- Live Activity: the background can be chosen separately for "Running" and "Finished", for example coloured only once the machine is finished. Switch at the top of the preview, then choose.
+- "Detect unloading" in the "Messages" tab: in addition to the automatic detection you can choose door contacts and motion sensors, up to 20. If one of them responds after the end, it counts like a tap on "Unloaded": message, reminders, repetitions and the Live Activity end. If you do not want any detection, switch it off there.
+- Sensors are chosen in a window of their own with search and filters by type and area, also for reminders and in routines. The settings only show what is chosen.
+
 ## [1.0.8] - 2026-12-27
 
 ### Added
@@ -382,6 +390,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
+[1.0.9]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.9
 [1.0.8]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.8
 [1.0.7]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.7
 [1.0.5]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.5

@@ -344,7 +344,7 @@ class Notifier:
             "tag": self.live_tag(machine.id), "live_update": True, "notification_icon": self.symbol(machine, options), "notification_icon_color": color, "color": color,
             "url": url, "clickAction": url, "alert_once": True, "sticky": True,
         }
-        if options["live_back"] == "color":
+        if options["live_back_done" if done else "live_back"] == "color":
             data |= {"background_color": mixed(color, DARK, 0.38), "notification_icon_color": mixed(color, "#ffffff", 0.75)}
         if update:
             data["silent"] = True

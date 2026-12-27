@@ -14,7 +14,7 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 
 from .calls import problems
 from .const import DATA_MANAGER, DOMAIN, SERVICE_TIMEOUT
@@ -74,9 +74,17 @@ def ws_subscribe(hass: HomeAssistant, connection: Connection, msg: Msg) -> None:
 VISIT_CLASSES = (None, "door", "garage_door", "garage", "gate", "motion", "moving", "occupancy", "opening", "presence", "vibration", "window")
 
 
-def _visits(hass: HomeAssistant, domain: str) -> list[dict[str, str]]:
+def _area(hass: HomeAssistant, entity_id: str) -> str | None:
+    """Name des Bereichs einer Entität, sonst jenes ihres Geräts."""
+    entity = er.async_get(hass).async_get(entity_id)
+    device = dr.async_get(hass).async_get(entity.device_id) if entity and entity.device_id else None
+    area = ar.async_get(hass).async_get_area((entity and entity.area_id) or (device and device.area_id) or "")
+    return area.name if area else None
+
+
+def _visits(hass: HomeAssistant, domain: str) -> list[dict[str, str | None]]:
     return [
-        {"id": s.entity_id, "name": s.name, "kind": "motion" if is_motion(s) else "door"}
+        {"id": s.entity_id, "name": s.name, "kind": "motion" if is_motion(s) else "door", "area": _area(hass, s.entity_id)}
         for s in hass.states.async_all(domain)
         if domain == "cover" or s.attributes.get("device_class") in VISIT_CLASSES
     ]
