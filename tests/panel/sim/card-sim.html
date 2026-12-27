@@ -50,7 +50,7 @@
     const list = D.map((id) => { const { display: shown, ...rest } = machines[id]; const o = server.options[id]; return { ...rest, id, area: "Waschküche", area_id: "w", name: o.name || rest.name, options: server.admin ? o : { ...shown, color: o.color }, ...(server.admin ? { guess: rest.kind, ha_name: rest.name, model: "Beispiel" } : {}) }; });
     for (const send of server.subscribers) send(structuredClone({ devices: list, version: "9.8.7", admin: server.admin, ...(server.admin ? { routines: [], rev: 1 } : {}) }));
   };
-  const answers = { log: (m) => ({ entries: LOG[m.device_id] || [] }), choices: () => ({ notify: [], players: [], visits: [], persons: [], contacts: [], actions: {} }), save_device: (m) => { server.options[m.device_id] = m.options; window.__publish(); } };
+  const answers = { log: (m) => ({ entries: LOG[m.device_id] || [] }), choices: () => ({ notify: [], players: [], visits: [], sounds: ["bell"], actions: {} }), save_device: (m) => { server.options[m.device_id] = m.options; window.__publish(); } };
   const connection = { async subscribeMessage(send, msg) {
     server.ws.push(msg.type);
     if (server.fail.subscribe) throw { code: server.fail.subscribe };
