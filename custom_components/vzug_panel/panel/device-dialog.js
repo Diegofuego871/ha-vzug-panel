@@ -61,14 +61,29 @@ export function openDevice(ctx, deviceId) {
         label();
         send("set_value", { value: Number(input.value) });
       });
-      return control(id, h("span", { class: "vz-num" }, input, out), (s) => {
-        if (input === root.activeElement && !slider) return;
+      // Wer den Regler hält, bestimmt: eine Änderung im Haus stellte ihn sonst zurück, und beim Loslassen ginge nichts ans Gerät
+      let held = null; // Zeiger, der ihn hält
+      let timer;
+      const release = (e) => {
+        if (e.pointerId !== held) return;
+        for (const type of ["pointerup", "pointercancel"]) removeEventListener(type, release, true);
+        // "change" kommt erst nach dem Loslassen
+        timer = setTimeout(() => { held = null; if (input.isConnected) row.sync(); }, 300);
+      };
+      if (slider) input.addEventListener("pointerdown", (e) => {
+        clearTimeout(timer);
+        held = e.pointerId;
+        for (const type of ["pointerup", "pointercancel"]) addEventListener(type, release, true);
+      });
+      const row = control(id, h("span", { class: "vz-num" }, input, out), (s) => {
+        if (held !== null || (input === root.activeElement && !slider)) return;
         for (const name of ["min", "max", "step"]) input[name] = s.attributes[name];
         input.disabled = OFFLINE.includes(s.state);
         input.value = input.disabled ? s.attributes.min : s.state;
         label();
         if (input.disabled) out.textContent = "–";
       }, (fn) => { send = fn; });
+      return row;
     },
     select(id, name) {
       let send;

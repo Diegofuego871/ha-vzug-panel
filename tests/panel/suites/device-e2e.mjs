@@ -78,8 +78,8 @@ for (const mobile of devices) {
 }
 // Der Rest hängt nicht am Gerät: er läuft nur beim Desktop
 if (devices.includes(false)) {
-  const start = async () => {
-    const o = await open(browser, {});
+  const start = async (options = {}) => {
+    const o = await open(browser, options);
     await o.frame.locator('[aria-label="Tumbler: Gerät"]').click();
     const dlg = o.frame.locator(".vz-dlg").first();
     await dlg.waitFor();
@@ -136,6 +136,64 @@ if (devices.includes(false)) {
   await o.other();
   check("abgelehnte Zahl weicht dem Wert des Geräts", typed === "7" && (await field.inputValue()) === "0", `${typed}, ${await field.inputValue()}`);
   check("fremde Änderungen: keine Fehler in der Konsole", !o.errors.length, o.errors.join("; "));
+  await o.ctx.close();
+  // Regler halten, während sich im Haus etwas ändert: gesendet wird, was gewählt ist
+  for (const touch of [false, true]) {
+    o = await start(touch ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {});
+    const by = touch ? "Finger" : "Maus";
+    const slider = o.row("number.trockengrad").locator("input");
+    await slider.scrollIntoViewIfNeeded();
+    const box = await slider.boundingBox();
+    const [y, from, to] = [box.y + box.height / 2, box.x + box.width / 2, box.x + box.width - 6];
+    const cdp = await o.ctx.newCDPSession(o.page);
+    const finger = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y }] });
+    const down = () => (touch ? finger("touchStart", from) : o.page.mouse.move(from, y).then(() => o.page.mouse.down()));
+    const move = (x) => (touch ? finger("touchMove", x) : o.page.mouse.move(x, y));
+    const up = () => (touch ? finger("touchEnd") : o.page.mouse.up());
+    const before = await slider.inputValue();
+    await down();
+    await move((from + to) / 2);
+    await move(to);
+    const held = await slider.inputValue();
+    await o.other();
+    await o.page.evaluate(() => window.__state("number.helligkeit", "1"));
+    const kept = await slider.inputValue();
+    await up();
+    await o.page.waitForTimeout(80);
+    const sent = (await calls(o.page, "service")).map((c) => c.data.value).join();
+    check(`Regler, ${by}: behält beim Halten die Wahl und sendet sie`, held !== before && kept === held && sent === held, `${before}, ${held}, ${kept}, gesendet ${sent}`);
+    // Zurück an den Anfang gezogen: es gibt nichts zu senden, danach gilt wieder das Gerät
+    await o.page.evaluate((value) => window.__state("number.trockengrad", value), held);
+    await o.page.waitForTimeout(400);
+    const there = (await slider.boundingBox()).x + box.width - 6;
+    if (touch) await finger("touchStart", there); else { await o.page.mouse.move(there, y); await o.page.mouse.down(); }
+    await move(from);
+    await o.page.evaluate((value) => window.__state("number.trockengrad", value), before);
+    await move(there);
+    await up();
+    await o.page.waitForTimeout(500);
+    check(`Regler, ${by}: ohne neue Wahl gilt nach dem Loslassen das Gerät`, (await calls(o.page, "service")).length === 1 && (await slider.inputValue()) === before, `${await slider.inputValue()} statt ${before}, ${(await calls(o.page, "service")).length} gesendet`);
+    // Losgelassen und gleich wieder angefasst; am Telefon tippt dazu ein zweiter Finger
+    const again = (x) => (touch ? finger("touchStart", x) : o.page.mouse.move(x, y).then(() => o.page.mouse.down()));
+    await again(from);
+    await up();
+    await again(from);
+    await move(to);
+    if (touch) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: to, y, id: 0 }, { x: 40, y: 20, id: 1 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [{ x: to, y, id: 0 }] });
+    }
+    const second = await slider.inputValue();
+    await o.page.waitForTimeout(400);
+    await o.page.evaluate(() => window.__state("number.helligkeit", "2"));
+    const still = await slider.inputValue();
+    await up();
+    await o.page.waitForTimeout(80);
+    check(`Regler, ${by}: gleich nochmals angefasst`, second !== before && still === second && (await calls(o.page, "service")).at(-1).data.value === Number(second), `${second}, ${still}`);
+    check(`Regler, ${by}: keine Fehler in der Konsole`, !o.errors.length, o.errors.join("; "));
+    await o.ctx.close();
+  }
+  o = await start();
   await o.ctx.close();
 }
 await browser.close();
