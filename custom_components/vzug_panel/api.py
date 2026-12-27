@@ -31,6 +31,8 @@ TIMEOUT = 10.0
 WHOLE_TIMEOUT, WHOLE_BYTES = 30.0, 1024 * 1024
 # So viele Einstellungen oder Programme hat kein echtes Gerät, so lange Namen auch nicht
 MOST, LONGEST = 200, 100
+# Echte Geräte liefern rund zehn Meldungen; jede kostet bei jeder Abfrage Zeit und kann einen Eintrag im Protokoll ergeben
+NOTES = 50
 # So lange darf der Aufbau der ersten Verbindung dauern, während Home Assistant startet: es wartet auf jedes Gerät
 START_CONNECT = 3.0
 # Kennung der Waschmittel ab hh 1.12 und der Text, den "setdetergent…" erwartet
@@ -387,7 +389,7 @@ class Client:
             data = await self.command("ai", "getLastPUSHNotifications", kind=list)
         except NotSupported:
             return []  # etwa CombairSteamer V6000 nach einem Update
-        return [item for item in data if isinstance(item, dict) and isinstance(item.get("date"), str) and isinstance(item.get("message"), str)]
+        return [item for item in data if isinstance(item, dict) and isinstance(item.get("date"), str) and isinstance(item.get("message"), str)][:NOTES]
 
     async def eco(self) -> dict[str, Any]:
         """Zählerstände. Nur Nullen heissen "gerade keine Daten" und ergeben ein leeres Ergebnis."""

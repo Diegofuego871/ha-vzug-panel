@@ -17,6 +17,7 @@ from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 
 from custom_components.vzug_panel import api
@@ -552,6 +553,18 @@ async def test_number_and_length_are_limited(hass: HomeAssistant, what: str) -> 
     assert what == "options" or len(device.appliance.programs) == api.MOST
     assert max(len(state.name) for state in states) <= 400 and max(len(json.dumps(dict(state.attributes), default=str)) for state in states) < 64 * 1024
     assert "B" * 255 in {state.state for state in states}
+
+
+async def test_only_the_newest_notes_are_read(hass: HomeAssistant, freezer, setup) -> None:
+    freezer.move_to("2026-12-23T08:00:00+00:00")
+    device = Appliance(hass)
+    stamps = [(dt_util.utcnow() - timedelta(minutes=30 * n)).strftime("%Y-%m-%dT%H:%M:%SZ") for n in range(300)]
+    notes = [{"date": stamp, "message": f"Programm P{n} beendet"} for n, stamp in enumerate(stamps)]
+    # Unbrauchbare Einträge verdrängen keine brauchbaren
+    device.answers["ai getLastPUSHNotifications"] = httpx2.Response(200, json=[{"date": 1}, "x", *notes])
+    await setup()
+    programs = {entry["program"] for entry in hass.data[DATA_MANAGER].log.entries(device.id)}
+    assert programs == {f"P{n}" for n in range(50)} and device.appliance.data.note == "Programm P0 beendet"
 
 
 def test_blacking_out_takes_no_time() -> None:
