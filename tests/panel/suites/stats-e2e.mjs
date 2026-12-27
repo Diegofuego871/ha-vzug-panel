@@ -141,4 +141,34 @@ for (const mobile of devices) {
   await en.ctx.close();
 }
 await browser.close();
+
+// Rollbalken, die Platz brauchen, wie am Computer mit Maus: die hohe Grafik braucht ihn, wird durch ihn zu schmal, damit niedrig, und er verschwindet wieder
+if (devices.includes(false)) {
+  const wide = await launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+  for (const [width, height, period, tall] of [[640, 790, 30], [701, 830, 30], [640, 700, 30, 250], [900, 900, 365, 330]]) {
+    const p = await open(wide);
+    await p.page.setViewportSize({ width, height });
+    await p.frame.locator(".vz-tile").first().locator('[title="Protokoll"]').click();
+    await p.frame.locator('.vz-sums [data-metric="energy"]').click();
+    const dlg = p.frame.locator(".vz-dlg").nth(1);
+    await dlg.waitFor();
+    await dlg.locator(`[data-tab="${period}"]`).click();
+    // In Bildern gezählt, nicht nach der Uhr: im Kreis zeichnete sie in jedem Bild neu
+    const seen = await dlg.locator(".vz-plot").evaluate(async (plot) => {
+      const win = plot.ownerDocument.defaultView;
+      const frames = async (count) => { for (let i = 0; i < count; i += 1) await new Promise((ok) => win.requestAnimationFrame(ok)); };
+      await frames(15);
+      let draws = 0;
+      const watch = new win.MutationObserver(() => { draws += 1; });
+      watch.observe(plot, { childList: true });
+      await frames(20);
+      watch.disconnect();
+      const [, , drawn, high] = plot.querySelector("svg").getAttribute("viewBox").split(" ").map(Number);
+      return { draws, drawn, high, width: plot.clientWidth };
+    });
+    check(`Desktop: ${width} x ${height} mit Rollbalken: Grafik kommt zur Ruhe`, seen.draws <= 2 && seen.drawn === seen.width && (!tall || seen.high === tall), JSON.stringify(seen));
+    await p.ctx.close();
+  }
+  await wide.close();
+}
 done();

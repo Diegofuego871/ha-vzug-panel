@@ -137,7 +137,9 @@ export function openStats(ctx, { title, look, entries, since, filtered, metric, 
     head(list, view.bins[index].name, runs(list.length), [...new Set(list.map((e) => e.program || t("unknownProgram")))].slice(0, 2).join(", "));
   };
 
-  function draw() {
+  // Grösse des Fensters, in dem die hohe Grafik einen Rollbalken brauchte und durch ihn zu schmal wurde
+  let low = null;
+  function draw(resized = false) {
     const now = wall(Date.now());
     const all = entries().map((e) => ({ ...e, wall: wall(e.at) }));
     const inside = (from, to) => all.filter((e) => e.wall >= from && e.wall < to);
@@ -155,7 +157,10 @@ export function openStats(ctx, { title, look, entries, since, filtered, metric, 
     rest();
 
     const width = plot.clientWidth || 340;
-    const height = width > 600 ? 330 : 250;
+    const size = `${dialog.content.offsetWidth}/${dialog.content.offsetHeight}`;
+    // Im gleich grossen Fenster bleibt sie dann niedrig: sonst verschwände der Rollbalken, sie würde wieder hoch, und so ohne Ende
+    if (!resized || low !== size) low = resized && width <= 600 && view.height > 250 && view.size === size ? size : null;
+    const height = width > 600 && !low ? 330 : 250;
     const [left, right, top, floor] = [4, 48, 14, height - 26];
     const slot = (width - left - right) / bins.length;
     const values = lists.map((items) => total(items) || 0);
@@ -187,7 +192,7 @@ export function openStats(ctx, { title, look, entries, since, filtered, metric, 
     const stage = same ? view.stage : { paint, go: glide((now) => stage.paint(now)) };
     stage.paint = paint;
     if (!same || view.metric !== metric) grid.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
-    view = { period, metric, bins, lists, bars, rest, stage, left, slot, width };
+    view = { period, metric, bins, lists, bars, rest, stage, left, slot, width, height, size };
     hit = null;
     stage.go(values.map((value) => (value / max) * (floor - top)));
     plot.replaceChildren(picture);
@@ -225,7 +230,7 @@ export function openStats(ctx, { title, look, entries, since, filtered, metric, 
     e.preventDefault();
     select(Math.max(0, Math.min(view.bins.length - 1, hit === null ? view.bins.length - 1 : hit + way)));
   });
-  const resized = new ResizeObserver(() => { if (view && plot.clientWidth && plot.clientWidth !== view.width) draw(); });
+  const resized = new ResizeObserver(() => { if (view && plot.clientWidth && plot.clientWidth !== view.width) draw(true); });
 
   const dialog = openDialog(root, t, {
     title, look, label: t("statsOf", { name: title }), onClose: () => { resized.disconnect(); onClose(); },

@@ -7,7 +7,7 @@ export const PORT = Number(process.env.PANEL_PORT || 8970);
 export const outDir = fileURLToPath(new URL("./output/", import.meta.url));
 mkdirSync(outDir, { recursive: true });
 // Eigener Chromium über CHROMIUM_PATH, sonst der von "npx playwright-core install chromium"
-export const launch = () => chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+export const launch = (options = {}) => chromium.launch(process.env.CHROMIUM_PATH ? { ...options, executablePath: process.env.CHROMIUM_PATH } : options);
 
 const DESKTOP = { viewport: { width: 1400, height: 950 }, deviceScaleFactor: Number(process.env.PANEL_SCALE || 1) };
 const MOBILE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
