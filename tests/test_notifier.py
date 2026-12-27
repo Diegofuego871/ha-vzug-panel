@@ -532,11 +532,11 @@ async def test_time_left_not_of_an_appliance_out_of_reach(hass: HomeAssistant, w
     assert shown(washer) == [f"{DONE_TEXT}\nGeschirrspüler: noch 45 Min. (10:35)"]
 
 
-@pytest.mark.parametrize(("event", "message", "first"), [("done", "", DONE_TEXT), ("start", "", "Gestartet.")])
-async def test_time_left_in_a_routine(hass: HomeAssistant, washer: Appliance, others, freezer, event: str, message: str, first: str) -> None:
+@pytest.mark.parametrize(("event", "first"), [("done", DONE_TEXT), ("start", "Gestartet.")])
+async def test_time_left_in_a_routine(hass: HomeAssistant, washer: Appliance, others, freezer, event: str, first: str) -> None:
     """Die Einstellung gilt für jede Fertig-Meldung des Geräts, auch aus Routinen; für andere Ereignisse nicht."""
     await options(hass, washer, others=True)
-    step = {"type": "push", "targets": [PHONE], "message": message}
+    step = {"type": "push", "targets": [PHONE]}
     await hass.data[DATA_MANAGER].settings.async_save_routine(ROUTINE({"name": "x", "device_id": washer.id, "event": event, "steps": [step]}), 0)
     await finish(hass, washer, freezer)
     lines = ["Tumbler: noch 25 Min. (09:35)", "Geschirrspüler: noch 1:25 Std. (10:35)"] if event == "done" else []
