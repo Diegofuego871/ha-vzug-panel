@@ -34,6 +34,12 @@ class Machine:
         return appliance.contact if appliance else None
 
     @property
+    def woken(self) -> datetime | None:
+        """Wann zuletzt jemand das schlafende Gerät geweckt hat."""
+        appliance: Appliance | None = getattr(self.entry, "runtime_data", None)
+        return appliance.woken if appliance else None
+
+    @property
     def readings(self) -> Readings | None:
         """Die letzten Werte; None, solange das Gerät nicht erreichbar ist."""
         # Nach dem Entladen bleibt `runtime_data` sonst mit alten Werten stehen

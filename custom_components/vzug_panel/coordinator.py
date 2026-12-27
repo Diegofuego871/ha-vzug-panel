@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 import logging
 import re
+import time
 from typing import Any
 
 import voluptuous as vol
@@ -30,6 +31,10 @@ _LOGGER = logging.getLogger(__name__)
 ACTIVE, IDLE, PROBE = timedelta(seconds=30), timedelta(seconds=60), timedelta(minutes=5)
 # So viele Fehlschläge hintereinander gelten noch als Aussetzer; die Geräte haben davon einige
 MAX_FAILURES = 3
+# So lange (Sekunden) kann ein Gerät nach unserer eigenen Anfrage wach sein; danach hat es jemand anders geweckt. Belegt sind rund 20
+ROUSED = 120
+# So oft muss es ruhig geschlafen haben, je Mal, das es wach angetroffen wurde. Eines, das von selbst aufwacht, sagt damit nichts
+CALM = 12
 # Einstellungen ändern sich selten von selbst: stündlich, dazu bei Beginn und Ende eines Programms und nach jeder Änderung
 OPTIONS, OPTIONS_RETRY = timedelta(hours=1), timedelta(minutes=5)
 UPDATE_IDLE, UPDATE_RUNNING, UPDATE_SETTLE = timedelta(hours=6), timedelta(seconds=10), timedelta(minutes=1)
@@ -163,6 +168,9 @@ class Appliance(DataUpdateCoordinator[Readings]):
         """Letzte Antwort des Geräts"""
         self.present = False
         """Seit dem Start oder dem letzten Ausfall schon nach seinen Angaben gefragt"""
+        self.woken: datetime | None = None
+        """Zuletzt wach angetroffen, obwohl es ruhig schlief und wir es nicht geweckt haben: jemand war am Gerät"""
+        self._naps = self._wakes = 0
         self._was_away = False
         self._strange = False
         self._serial: str | None = None
@@ -265,6 +273,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
             return replace(old, note=note, note_at=note_at, notes=told)
 
         asked, probes = self._probed is None, self._probes
+        undisturbed = old is not None and self._asleep and not self._was_away and not fresh and self.client.roused is not None and time.monotonic() - self.client.roused > ROUSED
         status = await self.client.status()
         if (serial := str(status.get("Serial") or "")) != self._serial:
             if self._serial is not None:
@@ -272,6 +281,12 @@ class Appliance(DataUpdateCoordinator[Readings]):
             self._serial = serial or self._serial or ""
         left = remaining(status)
         slept, self._asleep = self._asleep, status.get("Inactive") == "true"
+        if undisturbed and self._asleep:
+            self._naps += 1
+        elif undisturbed:
+            self._wakes += 1
+            if self._naps >= CALM * self._wakes:
+                self.woken = now
         if old and slept != self._asleep and not self._was_away:
             # Am Gerät kann jemand etwas verstellt haben, und mit dem Programm ändern sich die Zähler. Nach einem Ausfall liest `async_load_rest` ohnehin alles
             self.config_entry.async_create_background_task(self.hass, self.options.async_request_refresh(), f"{DOMAIN} options")

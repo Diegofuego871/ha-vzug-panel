@@ -71,16 +71,6 @@ async def test_next_programme(hass: HomeAssistant, machines, freezer) -> None:
     assert last(hass, washer) == (6, "next")
 
 
-async def test_next_programme_that_nobody_saw_start(hass: HomeAssistant, machines, freezer) -> None:
-    """War das Gerät weg, ist der Beginn nur der Moment, in dem wir es wieder sehen."""
-    washer, _ = machines
-    await wash(hass, washer, freezer)
-    await advance(hass, freezer, 360)
-    hass.data[DATA_MANAGER].tracker._away.add(washer.id)
-    await washer.run(60)
-    assert last(hass, washer) == (None, None)
-
-
 async def test_dryer_takes_the_laundry(hass: HomeAssistant, machines, freezer) -> None:
     washer, dryer = machines
     await wash(hass, washer, freezer)
@@ -229,3 +219,82 @@ async def test_runs_from_before_the_update(hass: HomeAssistant, machines, freeze
     type(manager.unloading)(manager.tracker, fresh, manager.notifier.kind).async_derive()
     found = [(entry["emptied"] and round((dt_util.parse_datetime(entry["emptied"]) - base).total_seconds() / 60), entry["emptied_by"]) for entry in fresh.entries(washer.id)]
     assert found == [(66, "next"), (130, None), (310, "dryer"), (None, None), (None, None)]
+
+
+async def test_someone_woke_the_appliance(hass: HomeAssistant, machines, freezer) -> None:
+    """Es schlief nach dem Ende und ist auf einmal wach, ohne dass wir es geweckt haben: Tür oder Taste."""
+    washer, _ = machines
+    await advance(hass, freezer, 2 * 3600)
+    await wash(hass, washer, freezer)
+    await advance(hass, freezer, 1200)
+    assert last(hass, washer) == (None, None)
+    washer.program = "active"
+    await advance(hass, freezer, 360)
+    minutes, sign = last(hass, washer)
+    assert sign == "awake" and 20 <= minutes <= 26
+    # Danach schläft es wieder und wacht nochmals auf: das erste Mal gilt. Ein Tipp ist genauer
+    washer.program = "standby"
+    await advance(hass, freezer, 900)
+    washer.program = "active"
+    await advance(hass, freezer, 360)
+    assert last(hass, washer) == (minutes, "awake")
+    hass.data[DATA_MANAGER].tracker.async_acknowledge(washer.id)
+    assert last(hass, washer)[1] == "tap"
+
+
+@pytest.mark.parametrize("why", ["just started", "restless", "we asked", "note"])
+async def test_awake_for_another_reason(hass: HomeAssistant, machines, freezer, why: str) -> None:
+    """Erst wer lange genug ruhig schlief, sagt mit dem Aufwachen etwas. Unsere eigenen Abfragen und Meldungen des Geräts wecken es auch."""
+    washer, _ = machines
+    if why != "just started":
+        await advance(hass, freezer, 2 * 3600)
+    if why == "restless":
+        for _ in range(8):
+            washer.program = "active"
+            await advance(hass, freezer, 360)
+            washer.program = "standby"
+            await advance(hass, freezer, 660)
+    await wash(hass, washer, freezer)
+    await advance(hass, freezer, 1200)
+    washer.program = "active"
+    if why == "we asked":
+        await washer.appliance.client.command("hh", "getZHMode")
+        await washer.poll()
+    elif why == "note":
+        await washer.note("Bitte Glanzmittel nachfüllen")
+    await advance(hass, freezer, 360)
+    assert last(hass, washer) == (None, None)
+
+
+async def test_next_programme_found_running(hass: HomeAssistant, machines, freezer) -> None:
+    """War das Gerät weg, folgt der Beginn aus dem angesagten Ende und der üblichen Dauer desselben Programms; ohne sie gilt der Moment, in dem wir es wieder sehen."""
+    washer, _ = machines
+    away = hass.data[DATA_MANAGER].tracker._away
+    await wash(hass, washer, freezer, 60)
+    await advance(hass, freezer, 1800)
+    away.add(washer.id)
+    await washer.run(50)  # seit 10 Minuten unterwegs
+    assert last(hass, washer) == (20, "next")
+    await advance(hass, freezer, 3000)
+    await washer.note()
+    await washer.standby()
+    await advance(hass, freezer, 600)
+    away.add(washer.id)
+    await washer.set(program_end=dt_util.utcnow() + timedelta(minutes=30), program="60°C")
+    assert last(hass, washer) == (10, "next")
+
+
+async def test_run_that_only_the_appliance_knows(hass: HomeAssistant, machines, freezer) -> None:
+    """Von einem Lauf, den nur die Maschine kennt, ist das Ende bekannt. Mit der üblichen Dauer grenzt auch er den vorigen ein."""
+    washer, _ = machines
+    await wash(hass, washer, freezer, 60)
+    washer.reachable = False
+    await advance(hass, freezer, 600)
+    freezer.tick(80 * 60)
+    washer.notes.insert(0, {"date": (dt_util.utcnow() - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ"), "message": "Programm 40°C Buntwäsche beendet"})
+    washer.reachable = True
+    await washer.poll()
+    entries = hass.data[DATA_MANAGER].log.entries(washer.id)
+    assert entries[-1]["start"] is None and entries[-2]["emptied_by"] == "next"
+    minutes = (dt_util.parse_datetime(entries[-2]["emptied"]) - dt_util.parse_datetime(entries[-2]["finished"])).total_seconds() / 60
+    assert 24 <= minutes <= 26

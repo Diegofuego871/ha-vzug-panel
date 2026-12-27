@@ -32,7 +32,9 @@ EMPTIED_WITHIN = timedelta(hours=12)
 
 TEXT = vol.Any(None, str)
 # Woran das Ausräumen erkannt wurde, siehe unloading.py
-SIGNS = ("tap", "crease", "off", "visit", "dryer", "next")
+SIGNS = ("tap", "crease", "off", "awake", "visit", "dryer", "next")
+# Eine Regung im Raum weicht einem späteren Zeichen vom Gerät: wer vorbeiging, hat nicht unbedingt ausgeräumt. Ein waches Gerät weicht den genauen
+SURER = {"visit": ("awake", "off", "crease", "tap"), "awake": ("off", "crease", "tap")}
 
 
 def _stamp(value: Any) -> str:
@@ -107,14 +109,11 @@ class Log:
 
     @callback
     def mark(self, entry: dict[str, Any], at: datetime, by: str) -> None:
-        """
-        Ausgeräumt, erkannt an `by`. Das früheste Zeichen gilt. Nur eine Regung im Raum weicht einem späteren Zeichen, das vom Gerät selbst kommt:
-        wer vorbeiging, hat nicht unbedingt ausgeräumt.
-        """
+        """Ausgeräumt, erkannt an `by`. Das früheste Zeichen gilt, ausser ein späteres ist sicherer."""
         finished, known = parse(entry["finished"]), parse(entry["emptied"])
         if entry["result"] != "done" or not finished <= at < finished + EMPTIED_WITHIN:
             return
-        if known is None or at < known or (entry["emptied_by"] == "visit" and by in ("tap", "crease", "off")):
+        if known is None or at < known or by in SURER.get(entry["emptied_by"], ()):
             entry.update(emptied=at.isoformat(), emptied_by=by)
             self._save()
 

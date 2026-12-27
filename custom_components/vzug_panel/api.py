@@ -246,6 +246,8 @@ class Client:
         self.zh_mode: int | None = None
         """V-ZUG-Home am Gerät: 0 aus, 1 nur anzeigen, 2 bedienen und anzeigen"""
         self._no_categories = False
+        self.roused: float | None = None
+        """Wann (time.monotonic) zuletzt eine Anfrage hinausging, die das Gerät weckt"""
 
     def _create(self) -> httpx2.AsyncClient:
         # Geräte mit https haben ein selbst ausgestelltes Zertifikat, darum ohne Prüfung
@@ -284,6 +286,8 @@ class Client:
         params["_"] = str(int(time.time() * 1000))
         # Reihenfolge und %20 statt + wie die Weboberfläche des Geräts: manche Geräte sind da streng
         url = f"{self._url / component}?{urllib.parse.urlencode(params, quote_via=urllib.parse.quote)}"
+        if component == "hh" or command == "getDeviceStatus":
+            self.roused = time.monotonic()
         error = ApiError(f"{command}: no attempt")
         for attempt in range(attempts):
             await asyncio.sleep(attempt * RETRY_DELAY)
