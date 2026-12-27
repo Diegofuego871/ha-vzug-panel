@@ -608,3 +608,51 @@ async def test_live_trial_run_pressed_twice_keeps_the_order(hass: HomeAssistant,
     released.set()
     assert await second
     assert [message == "clear_notification" for message in sent] == [False, True, False]
+
+
+# ----- Nach einem Neustart, nach dem Ausschalten -----
+
+
+async def test_live_activity_of_the_next_run_after_a_restart(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Auf dem Telefon steht noch "Fertig", als Home Assistant neu startet. Inzwischen läuft die nächste Wäsche."""
+    await options(hass, washer, live=True, live_recipients=[PHONE], live_keep="ack")
+    await finish(hass, washer, freezer)
+    assert washer.cycle["live"]["until"]
+    await hass.config_entries.async_unload(washer.entry.entry_id)
+    washer.sent.clear()
+    freezer.tick(300)
+    washer.program, washer.end = "60°C", dt_util.utcnow() + timedelta(minutes=90)
+    await washer.setup()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [call["message"] for call in washer.sent] == ["clear_notification", "60°C · Fertig um 10:45"]
+    assert washer.cycle["live"]["until"] is None
+    await advance(hass, freezer, 5 * 3600)
+    assert washer.cycle["phase"] == "running" and washer.cycle["live"]
+
+
+@pytest.mark.parametrize("again", [False, True])
+async def test_reminder_switched_off(hass: HomeAssistant, washer: Appliance, freezer, again: bool) -> None:
+    """Aus heisst sofort aus. Wer es vor der nächsten Erinnerung wieder einschaltet, bekommt sie."""
+    values = {"push": True, "recipients": [PHONE], "remind_minutes": 30, "remind_times": 3}
+    await options(hass, washer, **values, remind=True)
+    await finish(hass, washer, freezer)
+    await advance(hass, freezer, 31 * 60)
+    assert len(shown(washer)) == 2
+    await options(hass, washer, **values, remind=False)
+    if again:
+        await advance(hass, freezer, 5 * 60)
+        await options(hass, washer, **values, remind=True)
+    await advance(hass, freezer, 40 * 60)
+    assert len(shown(washer)) == (3 if again else 2)
+
+
+async def test_later_counts_without_reminders(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """"Später" ist ein eigener Wunsch: diese eine Erinnerung kommt, auch wenn sie jemand danach ausschaltet."""
+    values = {"push": True, "recipients": [PHONE], "remind_minutes": 30}
+    await options(hass, washer, **values, remind=True)
+    await finish(hass, washer, freezer)
+    hass.bus.async_fire("mobile_app_notification_action", {"action": f"VZUG_PANEL_LATER_{washer.id}"}, context=Context(user_id="ben"))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await options(hass, washer, **values, remind=False)
+    await advance(hass, freezer, 3 * 3600)
+    assert len(shown(washer)) == 2

@@ -293,8 +293,8 @@ class Notifier:
                 self._push(machine, options, self.with_others(machine, self.done_message(machine, cycle), options))
             remind = cycle["remind"]
             if remind and (at := parse(remind["at"])) and now >= at:
-                if set(options["remind_unless"]) & set(cycle["seen"]):
-                    cycle["remind"] = None  # jemand war seither da
+                if set(options["remind_unless"]) & set(cycle["seen"]) or not (options["remind"] or remind.get("asked")):
+                    cycle["remind"] = None  # jemand war seither da, oder die Erinnerungen sind inzwischen ausgeschaltet
                 elif until := self._quiet_until(options):
                     remind["at"] = until.isoformat()
                 else:
@@ -400,7 +400,8 @@ class Notifier:
             self._background(tag, live["targets"], {"message": "clear_notification", "data": {"tag": tag}})
 
         if event in ("start", "resume") or (event == "tick" and live is None and cycle["phase"] == RUNNING):
-            if live is not None and event != "resume":
+            # Steht noch "Fertig" vom vorigen Lauf da, ist auch nach einem Neustart Platz zu machen
+            if live is not None and (event != "resume" or live["until"]):
                 end()
                 live = None
             if wanted and live is None:
@@ -492,7 +493,7 @@ class Notifier:
             at = (dt_util.utcnow() + timedelta(minutes=options["remind_minutes"])).isoformat()
             general = phones & set(options["recipients"]) - self.decided_by_routine(key, "remind") if options["push"] else set()
             if general:
-                cycle["remind"] = {"at": at, "count": (cycle["remind"] or {}).get("count", 0)}
+                cycle["remind"] = {"at": at, "count": (cycle["remind"] or {}).get("count", 0), "asked": True}
             if others := phones - general:
                 # Dort schweigt die allgemeine Meldung, etwa weil die gedrückte von einer Routine kam
                 cycle["later"] = {"at": at, "targets": sorted({*others, *(cycle["later"] or {}).get("targets", ())})}

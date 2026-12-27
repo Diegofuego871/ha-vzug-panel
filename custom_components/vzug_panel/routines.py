@@ -133,8 +133,8 @@ class Routines:
     # ----- Stand merken und fortsetzen -----
 
     def _data(self) -> dict[str, Any]:
-        runs = {**self._waiting, **self._records}
-        return {"runs": runs, "visits": self.visits.kept() if runs else {}}
+        # Besuche auch ohne laufenden Ablauf: der nächste fragt vielleicht, ob in den letzten Minuten jemand da war
+        return {"runs": {**self._waiting, **self._records}, "visits": self.visits.kept()}
 
     @callback
     def _stopping(self, _event: Event) -> None:

@@ -460,3 +460,19 @@ async def test_reload_waits_for_nothing(hass: HomeAssistant, washer: Appliance, 
     await restart(hass, washer, freezer, clock)
     await begin(hass, washer, freezer, clock, [LAMP], conditions=[{"type": "time", "from": "00:00", "to": "23:59"}])
     assert len(washer.lamp) == 1
+
+
+async def test_visit_before_a_restart_counts_without_a_running_routine(hass: HomeAssistant, washer: Appliance, freezer, clock: Clock) -> None:
+    """Beim Neustart lief kein Ablauf. Trotzdem war vor zehn Minuten jemand da, als die Wäsche fertig wird."""
+    settings = hass.data[DATA_MANAGER].settings
+    await settings.async_save_routine(ROUTINE({"name": "Test", "device_id": washer.id, "event": "done", "conditions": [{**QUIET, "minutes": 30}], "steps": [LAMP]}), settings.rev)
+    await washer.run(8)
+    for state in ("on", "off"):
+        hass.states.async_set(MOTION, state, {"device_class": "motion"})
+    await clock.go(hass, freezer, 2)
+    await restart(hass, washer, freezer, clock)
+    await clock.go(hass, freezer, 5)
+    await washer.note()
+    await washer.standby()
+    await clock.go(hass, freezer, 2)
+    assert washer.cycle["phase"] == "done" and not washer.lamp
