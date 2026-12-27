@@ -4,7 +4,8 @@ Töne auf Medienplayern.
 Ein Lautsprecher kann sich nicht anmelden. Darum verlangt die Adresse eine Anmeldung, und er bekommt sie signiert für den Inhaltsbenutzer von
 Home Assistant, gültig bis kurz nach dem Ende des Tons. Ohne Signatur gibt es nichts zu holen.
 
-Lehnt ein Medienplayer die Adresse ab, bekommt er denselben Ton wie aus der Mediathek (media_source.py).
+Lehnt ein Medienplayer die Adresse ab, bekommt er denselben Ton wie aus der Mediathek (media_source.py). Jene Adresse signiert Home Assistant
+selbst, in der Regel für einen Tag: für hochgeladene Töne wäre das zu lang.
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 """
 Eigenes Seitenpanel (Vorbild: Alarmageddon ab 2.0.0).
 
-Die Rückfall-Variante als iframe-Panel fehlt absichtlich: sie ist nur vor Home Assistant 2026.9 nötig, V-ZUG Panel verlangt 2026.12.1.
+Die Rückfall-Variante als iframe-Panel fehlt absichtlich: sie ist nur für Home Assistant ohne `handle_safe_area` nötig (vor 2026.8.2), V-ZUG Panel verlangt 2026.12.1.
 """
 
 from __future__ import annotations
