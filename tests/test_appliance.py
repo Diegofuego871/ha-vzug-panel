@@ -15,7 +15,7 @@ from homeassistant.helpers.json import json_bytes
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.vzug_panel.api import ApiError, Client, NotSupported
+from custom_components.vzug_panel.api import ApiError, Client, NotSupported, clean
 from custom_components.vzug_panel.const import DATA_MANAGER, DOMAIN, PANEL_URL_PATH
 from custom_components.vzug_panel.coordinator import remaining
 from custom_components.vzug_panel.settings import DEVICE, ROUTINE
@@ -345,3 +345,38 @@ async def test_closed_connection_is_an_ordinary_error(hass: HomeAssistant) -> No
     with pytest.raises(ApiError) as caught:
         await client.status()
     assert str(caught.value) == "getDeviceStatus: closed"
+
+
+@pytest.mark.parametrize(
+    ("raw", "shown"),
+    [
+        ("Programmende (Türsieb reinigen)\nEcoManagement \ue301 0,8 kWh", "Programmende (Türsieb reinigen)\nEcoManagement 0,8 kWh"),
+        ("40°C · ½ Ladung 👨‍👩‍👧", "40°C · ½ Ladung 👨‍👩‍👧"),
+        ("Eins\r\n\r\n \ue301 \nZwei\x07drei vier\uffff", "Eins\nZwei drei vier"),
+        ("\ue301", None),
+    ],
+)
+async def test_symbols_only_the_appliance_can_show(hass: HomeAssistant, setup, raw: str, shown: str | None) -> None:
+    """Die Geräte haben eine eigene Symbolschrift. Anderswo erschiene dafür ein Viereck, in Kacheln wie in Meldungen."""
+    washer = Appliance(hass)
+    await setup()
+    await washer.set(program=raw if "\n" not in raw and shown else "Baumwolle", status=raw, last_notification=(raw, dt_util.utcnow()))
+    readings = washer.appliance.data
+    assert readings.status == shown and (readings.note or None) == shown and (readings.notes[0][1] or None) == shown
+    assert "\ue301" not in readings.program
+
+
+async def test_program_name_without_symbols(hass: HomeAssistant, setup) -> None:
+    washer = Appliance(hass)
+    await setup()
+    await washer.run(60, program="\ue301 Baumwolle  \ue30240°C")
+    assert washer.cycle["program"] == "Baumwolle 40°C"
+    assert clean("halbes\ud83dZeichen") == "halbes Zeichen"
+
+
+async def test_crease_guard_known_despite_a_symbol(hass: HomeAssistant, setup) -> None:
+    washer = Appliance(hass)
+    await setup()
+    await washer.run(60)
+    await washer.set(program_end=None, program="active", status="Knitterschutz\n\ue301 0,8 kWh")
+    assert washer.cycle["phase"] == "crease"

@@ -96,6 +96,7 @@ Alarmageddon 1 fragt nach weiteren Sprachen: Texte von Anfang an in einer Datei 
 | Entitäten fielen zeitweise auf `unknown`, Energiewerte auf 0 | `unknown` und `unavailable` sind "keine Daten" |
 | Schweizer Waschküche: Maschine am Wandschalter aus, stundenlang nicht im Netz. Start von Home Assistant 26 bis 55 s verzögert | "Ausgeschaltet" ist normal, kein Fehler. Entitäten können erst nach dem Start erscheinen. Beim Start nur ein kurzer Versuch (`START_CONNECT`), den nächsten macht Home Assistant gleich danach, weitere in wachsenden Abständen bis 10 Minuten. Ein Gerät, das die Verbindung annimmt, aber nie antwortet, hält den Start weiterhin bis 20 s auf |
 | Sensor "Errors" meldet interne Fehler, obwohl das Gerät keine anzeigt. Offen | Keine Fehler-Pushmeldung ab Werk, bis das behoben ist |
+| Status eines Tumblers (AdoraDry V4000) enthielt U+E301: ein Symbol, das vermutlich nur die Schrift des Geräts kennt, sonst ein Viereck | Jeder angezeigte Text eines Geräts läuft durch `clean` oder `clean_lines` (`api.py`) |
 | Programmwahl und Start werden vom Gerät abgelehnt. Offen | Knopf "Programm starten" ab Werk deaktiviert |
 
 ## Aus der eigenen Arbeit

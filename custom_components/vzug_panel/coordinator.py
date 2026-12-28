@@ -22,7 +22,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed, UpdateFailedUnreachable
 from homeassistant.util import dt as dt_util
 
-from .api import LONGEST, READS, START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, Stranger, Unreachable, finite, parse_version, same_mac
+from .api import LONGEST, READS, START_CONNECT, TIMEOUT, ApiError, AuthFailed, Client, Meta, NotSupported, Option, Stranger, Unreachable, clean, clean_lines, finite, parse_version, same_mac
 from .const import DOMAIN
 from .memory import Memory
 
@@ -100,7 +100,7 @@ def dated(notes: list[dict[str, Any]]) -> tuple[tuple[datetime, str], ...]:
         try:
             at = dt_util.parse_datetime(item["date"])
             if at is not None and at.tzinfo:
-                found.append((dt_util.as_utc(at), item["message"][:1000]))
+                found.append((dt_util.as_utc(at), clean_lines(item["message"])[:1000]))
         except ValueError, OverflowError:
             continue
     return tuple(found)
@@ -294,7 +294,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
             self._probed = now
         self.update_interval = IDLE if self._asleep else ACTIVE
         end = steady(now + left if left else None, old.end if old else None)
-        program = str(status.get("Program") or "").strip()[:255] or ("standby" if self._asleep else "active")
+        program = clean(status.get("Program"))[:255] or ("standby" if self._asleep else "active")
         eco = await self.client.eco()
         if old and not self.cleared:
             eco = counted(eco, old.eco)
@@ -302,7 +302,7 @@ class Appliance(DataUpdateCoordinator[Readings]):
             self.cleared = False
         state, selected, starts = await self._program(asked, old)
         return Readings(
-            program, end, str(status.get("Status") or "").strip()[:255] or None, state, note, note_at, eco,
+            program, end, clean_lines(status.get("Status"))[:255] or None, state, note, note_at, eco,
             selected, starts, await self.client.errors(), self.client.zh_mode, told,
         )
 

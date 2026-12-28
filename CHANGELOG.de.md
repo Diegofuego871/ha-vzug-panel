@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.10] - 2026-12-28
+
+### Behoben
+
+- In Hinweisen und Meldungen eines Geräts stand manchmal ein leeres Viereck, zum Beispiel "EcoManagement ▯ 0,8 kWh". Das sind Symbole, die nur die Anzeige des Geräts kennt. Sie fallen jetzt weg, auch in Programmnamen.
+
 ## [1.0.9] - 2026-12-27
 
 ### Neu
@@ -390,6 +396,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[1.0.10]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.10
 [1.0.9]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.9
 [1.0.8]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.8
 [1.0.7]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.7

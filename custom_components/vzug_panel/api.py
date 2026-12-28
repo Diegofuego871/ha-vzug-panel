@@ -126,8 +126,13 @@ def _whole_number(digits: str) -> int | float:
 
 
 def clean(text: Any) -> str:
-    """Ohne die Zeichen aus der eigenen Symbolschrift des Geräts und ohne doppelte Leerzeichen."""
-    return " ".join("".join(c for c in str(text or "") if unicodedata.category(c) != "Co").split())
+    """Eine Zeile ohne doppelte Leerzeichen und ohne Zeichen, die nur das Gerät zeigen kann: Symbole seiner eigenen Schrift (Co), Unbelegtes, Halbe und Steuerzeichen."""
+    return " ".join("".join(" " if unicodedata.category(c) in ("Co", "Cn", "Cs", "Cc") else c for c in str(text or "")).split())
+
+
+def clean_lines(text: Any) -> str:
+    """Wie `clean`, die Zeilen bleiben erhalten."""
+    return "\n".join(line for part in str(text or "").splitlines() if (line := clean(part)))
 
 
 def readable(command: str) -> str:
