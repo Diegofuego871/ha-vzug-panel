@@ -30,7 +30,7 @@ Zuerst lesen: [docs/CONCEPT.md](docs/CONCEPT.md) (Aufbau, Sicherheit, offene Ent
 ## Testversion (Entscheid des Nutzers 2026-12-29)
 
 - `Diegofuego871/ha-vzug-panel-dev` ist die Testversion, die der Nutzer selbst installiert, nicht bei HACS eingereicht. Neues geht vom Entwicklungszweig zuerst dorthin (`git merge` in dessen "main"). Erst wenn der Nutzer es dort ausprobiert hat, kommt es hier auf "main".
-- Nie von dort hierher übernehmen: dort steckt `live_tokens.py`, das HACS beanstandet hat. Hier hält es ein Test fern (`tests/test_security.py`).
+- **GRUNDREGEL des Nutzers (2026-12-29): Die Erkennung der weggewischten Live-Aktivität auf dem iPhone (`live_tokens.py`) ist immer in der Testversion und nie hier, in der Version für HACS.** Darum nie etwas von dort hierher übernehmen. `tests/test_security.py` wacht in beiden Repositories darüber: hier schlägt er fehl, wenn sie da ist, dort, wenn sie fehlt.
 
 ## Prüfen
 
