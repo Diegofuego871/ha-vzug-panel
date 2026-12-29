@@ -18,6 +18,8 @@ concurrency:
 jobs:
   hacs:
     name: HACS
+    # Nicht in ha-vzug-panel-dev
+    if: github.repository == 'Diegofuego871/ha-vzug-panel'
     runs-on: ubuntu-latest
     # Ein hängender Lauf soll nicht 6 Stunden verbrauchen (Review 2026-12-14); üblich sind unter 1 Minute
     timeout-minutes: 10
