@@ -20,7 +20,6 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 | `unloading.py` | Erkennt für das Protokoll, wann ausgeräumt wurde |
 | `notifier.py`, `texts.py` | Pushmeldung, Erinnerung, Ruhezeit, Live-Aktivität |
 | `content.py` | Inhalt einer Pushmeldung in Routinen aus Text und Bausteinen |
-| `live_tokens.py` | Wegwischen der Live-Aktivität auf dem iPhone erkennen, liest als einzige Stelle aus den internen Daten von `mobile_app` |
 | `routines.py`, `sounds.py`, `calls.py` | Schritte ausführen, Töne, Aufrufe mit Zeitlimit |
 | `media_source.py` | Dieselben Töne als Medienquelle, für Medienplayer, die eine blosse Adresse ablehnen |
 | `manager.py`, `websocket_api.py` | Stand für offene Panels, Befehle |
@@ -45,7 +44,7 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 
 - **Entscheid des Nutzers (2026-12-23):** jede Einstellung, jeder Wert und jede Aktion des Geräts ist eine Entität. Das Fenster "Gerät" liest `hass.states` und ruft die Dienste der Entitäten auf; es hat keine eigenen Befehle. Was dort geht, geht auch in Automationen.
 - Welche Einstellungen es gibt, sagt das Gerät. Unbekannte erscheinen von selbst mit dem Namen vom Gerät. Meldet es vorübergehend nichts, bleiben sie bestehen.
-- "Programm starten" ist ab Werk deaktiviert (Start aus der Ferne ohne Aufsicht) und fehlt darum auch im Fenster.
+- **Kein Start aus der Ferne (Prüfung bei HACS 2026-12-29):** "Programm starten" ist seit 1.0.11 weg. Zurück darf es erst, wenn es an einem echten Gerät bestätigt ist, mit Modell, Firmware und Ergebnis in `docs/LEARNINGS.md`.
 - **Bereiche:** Rahmen im Panel sind die Bereiche von Home Assistant, zuerst in der eigenen Reihenfolge (`areas` in `settings.py`, Wunsch des Nutzers 2026-12-27, gebaut wie im OpenPlantbook Panel), was darin fehlt, in jener von Home Assistant. Home Assistant selbst bleibt, wie es ist. Eigene Rahmen gibt es nicht. Ebenfalls gespeichert wird die Reihenfolge der Kacheln innerhalb eines Bereichs (`order`). Geordnet wird im Modus "Ordnen" mit dem Griff oder den Pfeiltasten; beim Ziehen eines Bereichs zeigt jeder nur seinen Namen, weil ganze Bereiche am Telefon höher als der Bildschirm sind. Ohne einen einzigen Bereich bleibt das Raster ohne Rahmen.
 
 ## Anmeldung und Sicherheit

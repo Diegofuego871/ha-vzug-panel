@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.11] - 2026-12-29
+
+### Entfernt
+
+- Knopf "Programm starten": ab Werk ausgeschaltet und nie an einem Gerät bestätigt. Er startete ein Gerät, ohne dass jemand davorsteht. "An Gerät senden" und "Programm stoppen" bleiben. Einen bereits aktivierten Knopf entfernt das Update, Automationen damit bitte anpassen.
+
+### Geändert
+
+- Eine weggewischte Live-Aktivität erkennt das Panel auf dem iPhone nicht mehr: Mit der nächsten Aktualisierung erscheint sie wieder. Home Assistant meldet das Wegwischen dort nicht, und die Integration liest dafür nicht mehr in den internen Daten der Mobile App. Auf Android bleibt sie weiterhin bis zum nächsten Programm weg.
+
 ## [1.0.10] - 2026-12-28
 
 ### Behoben
@@ -396,6 +406,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[1.0.11]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.11
 [1.0.10]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.10
 [1.0.9]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.9
 [1.0.8]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.8

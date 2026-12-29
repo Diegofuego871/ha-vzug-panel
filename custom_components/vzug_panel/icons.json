@@ -36,9 +36,6 @@
       "stop_program": {
         "default": "mdi:stop"
       },
-      "start_program": {
-        "default": "mdi:play"
-      },
       "unloaded": {
         "default": "mdi:check"
       }

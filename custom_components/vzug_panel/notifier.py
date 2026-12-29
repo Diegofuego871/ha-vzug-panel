@@ -20,7 +20,6 @@ from .calls import async_bounded_call
 from .const import DOMAIN, LIVE_INTERVAL, LIVE_TEST, LIVE_TEST_KEEP, LIVE_TEST_STEP, PANEL_URL_PATH
 from .content import ALL, Piece, compose
 from .devices import Machine
-from .live_tokens import live_tokens
 from .settings import Settings
 from .texts import decimal, text
 from .tracker import CREASING, DONE, RUNNING, Tracker, new_cycle, parse
@@ -30,7 +29,7 @@ _sleep = asyncio.sleep
 
 ACK, LATER = "VZUG_PANEL_ACK_", "VZUG_PANEL_LATER_"
 EVENT_ACTION = "mobile_app_notification_action"
-# Android meldet weggewischte Meldungen. Das Ereignis für iOS gibt es in Home Assistant 2026.12 noch nicht, siehe live_tokens.py
+# Android meldet weggewischte Meldungen. Das Ereignis für iOS gibt es in Home Assistant 2026.12 noch nicht: dort holt die nächste Aktualisierung die Anzeige zurück
 EVENTS_DISMISSED = ("mobile_app_notification_cleared", "mobile_app_live_activity_dismissed")
 # Grund der Karte auf dem iPhone, wenn sie die Farbe des Geräts trägt
 DARK = "#0b0d12"
@@ -92,8 +91,6 @@ class Notifier:
         # Reihenfolge der Meldungen je Kennung: ein Beenden darf den Start nie überholen
         self._locks: dict[str, asyncio.Lock] = {}
         self._live_tests: dict[str, asyncio.Task[None]] = {}
-        # Zuletzt gesehene Live-Aktivitäten auf iPhones je Kennung (live_tokens.py)
-        self._tokens: dict[str, dict[str, float]] = {}
 
     @callback
     def async_start(self) -> None:
@@ -383,17 +380,16 @@ class Notifier:
         if old := self._live_tests.get(machine.id):
             old.cancel()
             await asyncio.wait([old])
-        now, targets, gone = dt_util.utcnow(), options["live_recipients"], set()
+        now, targets = dt_util.utcnow(), options["live_recipients"]
         cycle = {**new_cycle(), "program": text(self.hass, "test_program"), "start": now.isoformat(), "end": (now + timedelta(seconds=LIVE_TEST)).isoformat()}
         tag = f"vzug_live_test_{machine.id}"[:64]
 
         async def send(**state: bool) -> int:
             payload = self.live_payload(machine, cycle, options, **state)
             payload["data"]["tag"] = tag
-            gone.update(self._swiped(tag, targets))
             # Gleiche Sperre wie beim Entfernen: das des abgelösten Probelaufs darf den neuen nicht überholen
             async with self._locks.setdefault(tag, asyncio.Lock()):
-                return await async_send(self.hass, [target for target in targets if target not in gone], payload)
+                return await async_send(self.hass, targets, payload)
 
         async def run() -> None:
             try:
@@ -406,7 +402,6 @@ class Notifier:
                 await _sleep(LIVE_TEST_KEEP)
             finally:
                 # Auch beim Abbruch: sonst bliebe die Probe auf dem Telefon stehen
-                self._tokens.pop(tag, None)
                 self._background(tag, targets, {"message": "clear_notification", "data": {"tag": tag}})
 
         if not await send(update=False):
@@ -422,7 +417,6 @@ class Notifier:
 
         def end() -> None:
             cycle["live"] = None
-            self._tokens.pop(tag, None)  # unser Entfernen löscht die Kennung ebenfalls
             self.tracker.async_save()
             self._background(tag, live["targets"], {"message": "clear_notification", "data": {"tag": tag}})
 
@@ -440,7 +434,6 @@ class Notifier:
         if live is None:
             return
         # Weggewischt gilt je Telefon für diesen Lauf; der Eintrag bleibt, sonst startete der Takt sie neu
-        self._rest(live, self._swiped(tag, live["targets"]))
         targets = [target for target in live["targets"] if target not in live["gone"]]
         if not wanted or event in ("acknowledged", "aborted"):
             end()
@@ -465,20 +458,6 @@ class Notifier:
                 live.update(at=now.isoformat(), end=cycle["end"])
                 self.tracker.async_save()
                 self._background(tag, targets, self.live_payload(machine, cycle, options, update=True))
-
-    def _swiped(self, tag: str, targets: list[str]) -> set[str]:
-        """
-        Auf welchen iPhones wurde seit dem letzten Mal weggewischt? Die Kennung war da, fehlt jetzt und wäre noch gültig.
-        Fehlt sie von Anfang an, hat das Telefon sie nur noch nicht gemeldet.
-        """
-        if (lock := self._locks.get(tag)) and lock.locked():
-            return set()  # wir senden gerade: ein Entfernen darin sähe wie Wegwischen aus
-        known, tokens = self._tokens.pop(tag, {}), live_tokens(self.hass, tag)
-        if tokens is None:
-            return set()
-        self._tokens[tag], now = tokens, dt_util.utcnow().timestamp()
-        gone = {phone for phone, expires in known.items() if phone not in tokens and expires > now}
-        return self._recipients(targets, gone) if gone else set()
 
     @staticmethod
     def _recipients(targets: list[str], phones: set[str]) -> set[str]:

@@ -10,6 +10,7 @@ from homeassistant.components.button import ButtonEntity, ButtonEntityDescriptio
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import finite
@@ -72,13 +73,6 @@ async def _stop(appliance: Appliance) -> None:
     await appliance.async_probe()
 
 
-async def _start(appliance: Appliance) -> None:
-    if not appliance.client.hh_supports(1, 5):
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="start_not_supported")
-    await appliance.client.set_program({"status": "active"})
-    await appliance.async_probe()
-
-
 async def _unloaded(appliance: Appliance) -> None:
     if manager := appliance.hass.data.get(DATA_MANAGER):
         manager.tracker.async_acknowledge(appliance.device_id)
@@ -90,17 +84,24 @@ CHECK_UPDATE = Description(key="check-update", translation_key="check_update", e
 PROGRAM = (
     Description(key="send-program", translation_key="send_program", press=_send),
     Description(key="stop-program", translation_key="stop_program", press=_stop),
-    # Startet ein Gerät, ohne dass jemand danebensteht; die App von V-ZUG bietet das nicht an. Darum ab Werk ausgeschaltet
-    Description(key="start-program", translation_key="start_program", entity_registry_enabled_default=False, press=_start),
 )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: VZugConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     appliance = entry.runtime_data
+    _forget_start(hass, appliance)
     async_add_entities([Button(appliance, REFRESH), Unloaded(appliance, UNLOADED)])
     async_add_when(entry, appliance.updates, lambda: bool(appliance.updates.data.status), lambda: async_add_entities([Button(appliance, CHECK_UPDATE)]))
     async_add_when(entry, appliance.options, lambda: bool(appliance.programs), lambda: async_add_entities(Button(appliance, item) for item in PROGRAM))
     async_add_options(entry, async_add_entities, lambda option: option.type == "action", OptionButton)
+
+
+def _forget_start(hass: HomeAssistant, appliance: Appliance) -> None:
+    """Bis 1.0.10 gab es "Programm starten": der Eintrag dieses Knopfs bliebe sonst als nicht verfügbar stehen."""
+    assert appliance.meta
+    registry = er.async_get(hass)
+    if old := registry.async_get_entity_id("button", DOMAIN, f"{dr.format_mac(appliance.meta.mac)}-start-program"):
+        registry.async_remove(old)
 
 
 class Button(VZugEntity[Appliance], ButtonEntity):

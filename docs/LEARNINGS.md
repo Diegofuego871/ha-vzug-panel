@@ -22,7 +22,9 @@ Was die Prüfer bei der Aufnahme unserer Integrationen beanstandet haben. Jeder 
 |---|---|---|
 | Alarmageddon 2.16.0 | Hochgeladene Töne liessen sich ohne Anmeldung herunterladen | Jeder Ton, auch die mitgelieferten, nur mit Anmeldung oder signierter, kurz gültiger Adresse; nur über die Mediathek signiert Home Assistant selbst, in der Regel für einen Tag |
 | Alarmageddon 2.16.0 | Suche nach Dateien und Programmen im Event-Loop | Dateien nur über `async_add_executor_job` |
-| Device Panel 2.112.1 | Zugriff auf Interna von HACS (`hass.data["hacs"]`), im Browser auf dessen Befehle | Andere Integrationen nur über Zustände, Dienste und Verzeichnisse. Einzige Ausnahme, Entscheid des Nutzers (2026-12-23): `live_tokens.py` liest von `mobile_app`, um das Wegwischen auf dem iPhone zu erkennen. Bei der Aufnahme in HACS kann das auffallen |
+| Device Panel 2.112.1 | Zugriff auf Interna von HACS (`hass.data["hacs"]`), im Browser auf dessen Befehle | Andere Integrationen nur über Zustände, Dienste und Verzeichnisse. Ohne Ausnahme |
+| V-ZUG Panel 1.0.10 (2026-12-29) | `live_tokens.py` las die Push-Kennungen aller Telefone aus `hass.data["mobile_app"]` | Entfernt. Auf dem iPhone bleibt das Wegwischen unbemerkt, bis Home Assistant dafür ein Ereignis sendet |
+| V-ZUG Panel 1.0.10 (2026-12-29) | "Programm starten" sandte einen Befehl, den die App von V-ZUG nicht kennt und den nie ein Gerät bestätigt hat | Entfernt. Was ein Gerät in Bewegung setzt, nur nach einem Versuch am echten Gerät |
 | UniFi Dynamic, Device Panel 2.100.0 | Entitäten einer anderen Integration aktiviert, deaktiviert und geschaltet | Von sich aus nie. Schalten nur in Routinen, was der Nutzer dort selbst auswählt |
 
 Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten von Anfang an eine Anmeldung. Hier gibt es keine eigenen Bilder. Kommen welche dazu, etwa in Pushmeldungen, gilt dieselbe Regel wie für Töne.
@@ -35,7 +37,7 @@ Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten 
 - iPhone (Quelltext der App, 2026-12-27): Zum Countdown gehört immer ein Balken, ohne `progress` ein eigener, der sich leert. `progress_bar_direction: decreasing` kehrt nur den Balken um, nicht die Prozentzahl. Ohne `background_color` ist die Karte durchsichtig, die Textfarbe folgt sonst von selbst der Helligkeit. Android kennt diese drei Felder nicht.
 - `clear_notification` wirkt auf iOS nicht zuverlässig: zuerst still ersetzen.
 - Farbe und Symbol: Die Apps zeichnen und färben nur Symbole aus Material Design Icons (`notification_icon`, `notification_icon_color`, `color`). Ein eigenes Bild ginge nur über eine Adresse ohne Anmeldung.
-- Wegwischen: Android sendet `mobile_app_notification_cleared` mit `tag`, gemerkt wird es je Telefon und Lauf. Vom iPhone erfährt Home Assistant 2026.12.1 es zwar (Webhook `live_activity_dismissed`), löscht aber nur still den Token und sendet kein Ereignis; jede weitere Aktualisierung startet die Aktivität neu. Ablesbar ist es nur an `hass.data["mobile_app"]` (`live_tokens.py`): Der Token war da, fehlt und wäre noch gültig. Geprüft alle 10 s und vor jedem Senden, nicht während wir selbst senden (unser Entfernen löscht ihn auch). Ist die Ablage nicht lesbar, gilt nichts als weggewischt. Auf `mobile_app_live_activity_dismissed` hören wir schon; kommt es in Home Assistant, kann `live_tokens.py` weg.
+- Wegwischen: Android sendet `mobile_app_notification_cleared` mit `tag`, gemerkt wird es je Telefon und Lauf. Vom iPhone erfährt Home Assistant 2026.12.1 es zwar (Webhook `live_activity_dismissed`), löscht aber nur still den Token und sendet kein Ereignis; jede weitere Aktualisierung startet die Aktivität neu. Bis 1.0.10 lasen wir das aus den internen Daten von `mobile_app`, HACS hat es beanstandet. Auf `mobile_app_live_activity_dismissed` hören wir schon: sendet Home Assistant das eines Tages, wirkt es ohne Änderung hier.
 - Notify-Gruppen: die Mitglieder sind nicht auslesbar. Wischt jemand daraus, ruht die ganze Gruppe; Knöpfe in Pushmeldungen wirken nur für einzeln gewählte Telefone.
 - Auf dem iPhone des Nutzers läuft die Live-Aktivität mit Countdown und Balken (Bildschirmfoto 2026-12-26). Nie auf echten Telefonen geprüft: Android und Gruppen.
 
@@ -97,7 +99,7 @@ Alarmageddon 1 fragt nach weiteren Sprachen: Texte von Anfang an in einer Datei 
 | Schweizer Waschküche: Maschine am Wandschalter aus, stundenlang nicht im Netz. Start von Home Assistant 26 bis 55 s verzögert | "Ausgeschaltet" ist normal, kein Fehler. Entitäten können erst nach dem Start erscheinen. Beim Start nur ein kurzer Versuch (`START_CONNECT`), den nächsten macht Home Assistant gleich danach, weitere in wachsenden Abständen bis 10 Minuten. Ein Gerät, das die Verbindung annimmt, aber nie antwortet, hält den Start weiterhin bis 20 s auf |
 | Sensor "Errors" meldet interne Fehler, obwohl das Gerät keine anzeigt. Offen | Keine Fehler-Pushmeldung ab Werk, bis das behoben ist |
 | Status eines Tumblers (AdoraDry V4000) enthielt U+E301: ein Symbol, das vermutlich nur die Schrift des Geräts kennt, sonst ein Viereck | Jeder angezeigte Text eines Geräts läuft durch `clean` oder `clean_lines` (`api.py`) |
-| Programmwahl und Start werden vom Gerät abgelehnt. Offen | Knopf "Programm starten" ab Werk deaktiviert |
+| Programmwahl und Start werden vom Gerät abgelehnt. Offen | Kein Knopf "Programm starten" (seit 1.0.11) |
 
 ## Aus der eigenen Arbeit
 

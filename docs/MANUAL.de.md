@@ -39,7 +39,7 @@ Was ein Gerät kann, hängt von seiner Art ab:
 
 - **Pushmeldung:** wenn die Maschine fertig ist, mit den Knöpfen "Ausgeräumt" und "Später erinnern", in der Farbe und mit dem Symbol des Geräts. Programm, Dauer, Uhrzeit des Endes, Strom und Wasser sind einzeln wählbar, auch ihre Reihenfolge. Auf Wunsch mit Ruhezeit und der Restlaufzeit anderer Geräte
 - **Erinnerung:** so oft und in dem Abstand, den du eingibst. Türkontakte und Bewegungsmelder beenden sie, sobald jemand da war
-- **Live-Aktivität:** Restzeit und voraussichtliches Ende auf dem Sperrbildschirm von iPhone (für das Ende Companion App ab 2026.8) und Android. Was wo steht, wählst du in der Vorschau: Stelle antippen, dann Endzeit, Prozent, Programm, Balken oder Hintergrund bestimmen. Weggewischt bleibt sie bis zum nächsten Programm weg. Ab Werk aus, mit einem Test von 30 Sekunden
+- **Live-Aktivität:** Restzeit und voraussichtliches Ende auf dem Sperrbildschirm von iPhone (für das Ende Companion App ab 2026.8) und Android. Was wo steht, wählst du in der Vorschau: Stelle antippen, dann Endzeit, Prozent, Programm, Balken oder Hintergrund bestimmen. Auf Android bleibt sie nach dem Wegwischen bis zum nächsten Programm weg. Ab Werk aus, mit einem Test von 30 Sekunden
 
 ### Routinen
 
@@ -113,8 +113,6 @@ Welche es gibt, bestimmt das Gerät. Sie erscheinen von selbst, ihre Namen komme
 
 Ist das Gerät ausgeschaltet, behalten Verbrauch und Meldung ihren letzten Wert. "Verbindung" zeigt dann "Getrennt" und nennt die letzte Antwort. Alles andere ist nicht verfügbar, bis das Gerät wieder da ist; das dauert nach dem Einschalten höchstens rund eine Minute.
 
-Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet, ohne dass jemand davorsteht. In den Einstellungen der Entität lässt er sich aktivieren.
-
 ## Grenzen
 
 - **Einstellungen ändern:** V-ZUG-Home muss am Gerät auf "Bedienen und anzeigen" stehen. Sonst lehnt es Änderungen ab.
@@ -134,7 +132,7 @@ Der Knopf "Programm starten" ist ab Werk deaktiviert, weil er das Gerät startet
 - **Ausräumen erkennen:** Einstellungen des Geräts, Reiter "Meldungen". Dort gewählte Türkontakte und Bewegungsmelder zählen nach dem Ende wie der Tipp auf "Ausgeräumt", einer genügt. Am genausten ist ein Kontakt an der Gerätetür. Ein Bewegungsmelder löst auch aus, wenn jemand nur vorbeigeht: dann kommt keine Erinnerung mehr. An einem Geschirrspüler, der seine Tür am Ende selbst öffnet, passt ein Kontakt nicht.
 - **Ausgeräumt nach:** Genau ist nur der Tipp auf "Ausgeräumt". Sonst schliesst das Panel aus Hinweisen: Knitterschutz vorzeitig beendet, Gerät ausgeschaltet oder geweckt, ein bei den Erinnerungen oder in Routinen gewählter Melder, Tumbler im selben Bereich gestartet, nächstes Programm gestartet. "ca." heisst ungefähr, "max." heisst: spätestens dann war das Gerät leer. Nach 12 Stunden bleibt die Angabe leer. Erinnerungen und Routinen richten sich nicht nach diesen Hinweisen, nur nach den dafür gewählten Sensoren.
 - **Live-Aktivität gestalten:** Auf dem iPhone gehört zum Countdown immer ein Balken, und Prozent und Balken rücken in Schritten von rund 5 % vor. Hintergrund und "Leert sich" gibt es nur auf dem iPhone. Der Hintergrund lässt sich für "Läuft" und "Fertig" getrennt wählen: oben umschalten, dann wählen.
-- **Weggewischte Live-Aktivität:** Auf dem iPhone wird das Wegwischen erkannt, sobald sie etwa 20 Sekunden zu sehen war. Wer schneller ist, sieht sie nochmals. Bei einer Gruppe von Telefonen ruht nach dem Wegwischen die ganze Gruppe. Die Meldung "Fertig" kommt trotzdem.
+- **Weggewischte Live-Aktivität:** Auf dem iPhone kommt sie mit der nächsten Aktualisierung zurück, weil Home Assistant das Wegwischen dort nicht meldet. Seltener geschieht das ohne Balken und mit dem Ende statt den Prozenten oben rechts: dann aktualisiert das Panel nur, wenn sich das Ende ändert, und beim Programmende. Ganz weg bleibt sie nur, wenn du die Live-Aktivität in den Einstellungen des Geräts ausschaltest. Auf Android bleibt sie bis zum nächsten Programm weg, bei einer Gruppe von Telefonen ruht dann die ganze Gruppe. Die Meldung "Fertig" kommt trotzdem.
 
 ## Sicherheit
 

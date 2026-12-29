@@ -21,7 +21,6 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 
 from custom_components.vzug_panel import api
-from custom_components.vzug_panel.button import _start
 from custom_components.vzug_panel.calls import _ADDRESS
 from custom_components.vzug_panel.const import DATA_MANAGER
 from custom_components.vzug_panel.discovery import PONG, _Answers
@@ -368,13 +367,10 @@ async def press(hass: HomeAssistant, device: Appliance, key: str) -> None:
     await entity.async_press()
 
 
-async def test_old_appliance_does_not_swallow_the_start(hass: HomeAssistant, dishwasher: Appliance) -> None:
-    """Vor hh 1.5 nimmt "setProgram" nur Kennung und Dauer: Startbefehl und Aufschub gingen still verloren."""
+async def test_old_appliance_does_not_swallow_the_delay(hass: HomeAssistant, dishwasher: Appliance) -> None:
+    """Vor hh 1.5 nimmt "setProgram" nur Kennung und Dauer: ein Aufschub ginge still verloren."""
     appliance = dishwasher.appliance
     appliance.client.hh = (1, 4, 0)
-    with pytest.raises(HomeAssistantError) as error:
-        await _start(appliance)
-    assert error.value.translation_key == "start_not_supported"
     appliance.start_delay = 2.0
     with pytest.raises(HomeAssistantError) as error:
         await press(hass, dishwasher, "send_program")
@@ -413,7 +409,7 @@ def test_panel_knows_every_error_of_a_button() -> None:
     folder = Path(api.__file__).parent
     keys = set(re.findall(r'translation_key="(\w+)"\)', (folder / "button.py").read_text()))
     texts = (folder / "panel/strings.js").read_text()
-    assert len(keys) >= 3 and [key for key in keys if texts.count(f"err_{key}:") != 2] == []
+    assert len(keys) >= 2 and [key for key in keys if texts.count(f"err_{key}:") != 2] == []
 
 
 # ----- Töne -----

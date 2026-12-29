@@ -39,7 +39,7 @@ What an appliance can do depends on its type:
 
 - **Push message:** when the machine is finished, with the buttons "Unloaded" and "Remind me later", in the colour and with the symbol of the appliance. Programme, duration, time of the end, electricity and water can be chosen one by one, and so can their order. If you like, with quiet hours and the remaining time of other appliances
 - **Reminder:** as often and at the interval you enter. Door contacts and motion sensors end it as soon as somebody was there
-- **Live Activity:** remaining time and expected end on the lock screen of iPhone (Companion App 2026.8 or later for the end) and Android. You choose what goes where in the preview: tap a place, then set end time, percent, programme, bar or background. Swiped away, it stays away until the next programme. Off by default, with a test of 30 seconds
+- **Live Activity:** remaining time and expected end on the lock screen of iPhone (Companion App 2026.8 or later for the end) and Android. You choose what goes where in the preview: tap a place, then set end time, percent, programme, bar or background. On Android it stays away until the next programme once swiped away. Off by default, with a test of 30 seconds
 
 ### Routines
 
@@ -113,8 +113,6 @@ Which ones exist is decided by the appliance. They appear by themselves, their n
 
 While the appliance is switched off, consumption and message keep their last value. "Connection" then shows "Disconnected" and names the last contact. Everything else is unavailable until the appliance is back, which takes about a minute at most after switching it on.
 
-The button "Start programme" is disabled by default, because it starts the appliance without anyone standing in front of it. You can enable it in the entity settings.
-
 ## Limits
 
 - **Changing settings:** V-ZUG-Home on the appliance must be set to "Operate and display". Otherwise it refuses changes.
@@ -134,7 +132,7 @@ The button "Start programme" is disabled by default, because it starts the appli
 - **Detect unloading:** settings of the appliance, "Messages" tab. Door contacts and motion sensors chosen there count like a tap on "Unloaded" after the end, one is enough. A contact on the door of the appliance is the most exact. A motion sensor also responds if someone merely walks past: then no further reminder comes. A contact does not suit a dishwasher that opens its door by itself at the end.
 - **Unloaded after:** Only a tap on "Unloaded" is exact. Otherwise the panel infers it from signs: crease protection ended early, appliance switched off or woken, a sensor chosen for the reminders or in routines, tumble dryer in the same area started, next programme started. "~" means approximately, "max." means the appliance was empty by then at the latest. After 12 hours the value stays empty. Reminders and routines do not follow these signs, only the sensors chosen for that.
 - **Designing the Live Activity:** On the iPhone the countdown always comes with a bar, and percent and bar advance in steps of about 5 %. Background and "Empties" exist on the iPhone only. The background can be chosen separately for "Running" and "Finished": switch at the top, then choose.
-- **Live Activity swiped away:** On the iPhone this is recognised once it has been visible for about 20 seconds. If you are faster, you see it again. With a group of phones, the whole group rests after swiping. The message "finished" still arrives.
+- **Live Activity swiped away:** On the iPhone it comes back with the next update, because Home Assistant does not report the swipe there. This happens less often without a bar and with the end instead of percent at the top right: the panel then only updates when the end changes and when the programme finishes. It only stays away completely if you switch the Live Activity off in the settings of the appliance. On Android it stays away until the next programme; with a group of phones, the whole group then rests. The message "finished" still arrives.
 
 ## Security
 

@@ -118,9 +118,6 @@
       "stop_program": {
         "name": "Programm stoppen"
       },
-      "start_program": {
-        "name": "Programm starten"
-      },
       "unloaded": {
         "name": "Ausgeräumt"
       }
@@ -248,9 +245,6 @@
     },
     "select_program_first": {
       "message": "Am Gerät ist kein Programm gewählt."
-    },
-    "start_not_supported": {
-      "message": "Dieses Gerät lässt sich nur direkt am Gerät starten."
     },
     "delay_not_supported": {
       "message": "Für dieses Gerät oder Programm ist kein Startaufschub möglich. Stelle \"Startaufschub\" auf 0 und wähle ihn am Gerät."

@@ -237,9 +237,21 @@ async def dish(hass: HomeAssistant) -> Appliance:
     return device
 
 
+async def test_nothing_starts_an_appliance_from_afar(hass: HomeAssistant, dish: Appliance) -> None:
+    """Der Startknopf bis 1.0.10 ist weg, auch sein Eintrag in der Registry. Ein fremder mit derselben Kennung bleibt."""
+    registry = er.async_get(hass)
+    unique = registry.async_get("button.spuler_stop_programme").unique_id.replace("stop-program", "start-program")
+    assert registry.async_get_entity_id("button", "vzug_panel", unique) is None
+    registry.async_get_or_create("button", "vzug_panel", unique, config_entry=dish.entry)
+    other = registry.async_get_or_create("button", "andere", unique).entity_id
+    assert await hass.config_entries.async_reload(dish.entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert registry.async_get_entity_id("button", "vzug_panel", unique) is None and registry.async_get(other)
+
+
 async def test_program(hass: HomeAssistant, dish: Appliance) -> None:
     assert hass.states.get("select.spuler_select_programme").attributes["options"] == ["Eco", "Automatik"]
-    assert value(hass, "sensor.spuler_programme_state") == "idle" and value(hass, "button.spuler_start_programme") is None
+    assert value(hass, "sensor.spuler_programme_state") == "idle"
     with pytest.raises(HomeAssistantError) as caught:
         await call(hass, "button.spuler_send_to_appliance", "press")
     assert caught.value.translation_key == "select_program_first" and not dish.writes

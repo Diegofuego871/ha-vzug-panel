@@ -2,6 +2,16 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.11] - 2026-12-29
+
+### Removed
+
+- Button "Start programme": disabled by default and never confirmed on an appliance. It started an appliance without anyone standing in front of it. "Send to appliance" and "Stop programme" stay. The update removes a button you had enabled, please adjust automations that use it.
+
+### Changed
+
+- On the iPhone the panel no longer notices when a Live Activity is swiped away: it comes back with the next update. Home Assistant does not report the swipe there, and the integration no longer reads the internal data of the Mobile App for it. On Android it still stays away until the next programme.
+
 ## [1.0.10] - 2026-12-28
 
 ### Fixed
@@ -396,6 +406,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
+[1.0.11]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.11
 [1.0.10]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.10
 [1.0.9]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.9
 [1.0.8]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.8
