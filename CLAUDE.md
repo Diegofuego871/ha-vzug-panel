@@ -24,8 +24,13 @@ Zuerst lesen: [docs/CONCEPT.md](docs/CONCEPT.md) (Aufbau, Sicherheit, offene Ent
 - Fehler zuerst mit einem roten Test nachstellen, dann beheben.
 - Änderung am Panel: `PANEL_VERSION` erhöhen. Neue Datei unter `panel/`: in `MODULES` in `frame.js` eintragen, Import nur dynamisch mit `?v=`.
 - Version im Manifest und beide CHANGELOG gemeinsam. Tags und Releases legt der Nutzer an.
-- Auf "main" pushen ohne Rückfrage (Entscheid des Nutzers 2026-12-23), sobald ein Stand fertig ist und die Prüfungen auf dem Entwicklungszweig grün sind. Nie mit Force.
+- Auf "main" pushen ohne Rückfrage (Entscheid des Nutzers 2026-12-23), sobald ein Stand fertig und vom Nutzer in der Testversion ausprobiert ist und die Prüfungen auf dem Entwicklungszweig grün sind. Nie mit Force.
 - Sobald ein Stand bereit für den Tag ist (auf "main", CI grün), dem Nutzer unaufgefordert die Release Notes geben: Tag und Titel `vX.Y.Z`, Text auf Englisch wie in Alarmageddon (`## X.Y.Z (Datum)`, Added/Changed/Fixed), dazu die Empfehlung Pre-release ja oder nein.
+
+## Testversion (Entscheid des Nutzers 2026-12-29)
+
+- `Diegofuego871/ha-vzug-panel-dev` ist die Testversion, die der Nutzer selbst installiert, nicht bei HACS eingereicht. Neues geht vom Entwicklungszweig zuerst dorthin (`git merge` in dessen "main"). Erst wenn der Nutzer es dort ausprobiert hat, kommt es hier auf "main".
+- Nie von dort hierher übernehmen: dort steckt `live_tokens.py`, das HACS beanstandet hat. Hier hält es ein Test fern (`tests/test_security.py`).
 
 ## Prüfen
 

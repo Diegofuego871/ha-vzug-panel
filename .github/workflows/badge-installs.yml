@@ -18,6 +18,8 @@ permissions:
 jobs:
   installs:
     name: Update installs badge
+    # Nicht in ha-vzug-panel-dev
+    if: github.repository == 'Diegofuego871/ha-vzug-panel'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

@@ -12,6 +12,8 @@
 
 **HACS-Marketplace:** Aufgenommen am 2026-12-29 ([hacs/default#17128](https://github.com/hacs/default/pull/17128)) mit 1.0.11, nach zwei verlangten Änderungen. Was die Prüfung beanstandet hat (`docs/LEARNINGS.md`, "Prüfung bei HACS"), gilt weiter: nichts davon wieder einbauen. Auf "main" nur fertige, grüne Stände.
 
+**Testversion:** `ha-vzug-panel-dev` (seit 2026-12-29), Ablauf in `CLAUDE.md`. Sie unterscheidet sich nur durch `live_tokens.py`, den Namen und Hinweise.
+
 **Nächste Schritte**
 
 1. Test der Live-Aktivität und "Test senden" auf einem Telefon: Farbe und Symbol
