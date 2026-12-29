@@ -65,8 +65,8 @@ The content of a push message or reminder is built from your own text and blocks
 
 ## Installation
 
-1. In HACS, add `https://github.com/Diegofuego871/ha-vzug-panel` as a custom repository of type "Integration".
-2. Install "V-ZUG Panel" and restart Home Assistant.
+1. Search for "V-ZUG Panel" in HACS and download it.
+2. Restart Home Assistant.
 3. Under Settings > Devices & services, add "V-ZUG Panel", see below.
 
 ## Connecting appliances

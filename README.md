@@ -4,18 +4,18 @@
 
 <p align="center">For an hour now, actually. It beeps in the basement, nobody hears it, and by tomorrow the laundry smells like wet dog. <b>V-ZUG Panel brings your V-ZUG appliances into Home Assistant</b>: live in the panel, on your lock screen and, if you ignore that too, out loud in the kitchen. No cloud, no YAML.</p>
 
-<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Diegofuego871&repository=ha-vzug-panel&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open the repository in HACS"></a></p>
+<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Diegofuego871&repository=ha-vzug-panel&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Marketplace."></a></p>
 
 <p align="center"><a href="https://github.com/Diegofuego871/ha-vzug-panel/blob/main/docs/MANUAL.md"><img src="https://img.shields.io/badge/%F0%9F%93%96%20Manual-2E8B57?style=for-the-badge" alt="Manual" height="36"></a></p>
 
 <p align="center">
-<a href="#up-and-running-in-three-steps"><img src="https://img.shields.io/badge/Integration-Custom-41BDF5.svg" alt="Custom integration"></a>
+<a href="https://hacs.xyz/"><img src="https://img.shields.io/badge/Marketplace-Default-41BDF5.svg" alt="Marketplace Default"></a>
 <a href="https://github.com/Diegofuego871/ha-vzug-panel/releases"><img src="https://img.shields.io/github/v/release/Diegofuego871/ha-vzug-panel?label=release" alt="Latest release"></a>
 <img src="https://img.shields.io/badge/Home%20Assistant-2026.12.1%2B-41BDF5.svg" alt="Home Assistant 2026.12.1+">
 <a href="https://analytics.home-assistant.io/custom_integrations.json"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FDiegofuego871%2Fha-vzug-panel%2Fmain%2Fbadges%2Finstalls.json" alt="Active installs (Home Assistant analytics)"></a>
-<a href="https://github.com/Diegofuego871/ha-vzug-panel/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Diegofuego871/ha-vzug-panel?label=licence" alt="licence: MIT"></a>
+<a href="https://github.com/Diegofuego871/ha-vzug-panel/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Diegofuego871/ha-vzug-panel?label=licence" alt="Licence: MIT"></a>
 <a href="https://github.com/Diegofuego871/ha-vzug-panel/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Diegofuego871/ha-vzug-panel/tests.yml?branch=main&label=tests" alt="Tests"></a>
-<a href="https://github.com/Diegofuego871/ha-vzug-panel/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/Diegofuego871/ha-vzug-panel/validate.yml?branch=main&label=HACS%20%2F%20hassfest" alt="HACS / hassfest"></a>
+<a href="https://github.com/Diegofuego871/ha-vzug-panel/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/Diegofuego871/ha-vzug-panel/validate.yml?branch=main&label=Marketplace%20%2F%20hassfest" alt="Marketplace / hassfest"></a>
 </p>
 
 <p align="center"><a href="https://www.buymeacoffee.com/Diego871" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60"></a></p>
@@ -56,7 +56,7 @@ What is running, what happens when, and what it all costs in electricity. Everyo
 
 ## Up and running in three steps
 
-1. **Install.** V-ZUG Panel is a custom integration: the first button adds it to HACS. Download it and restart Home Assistant. By hand: HACS → three dots → "Custom repositories" → `https://github.com/Diegofuego871/ha-vzug-panel`, type "Integration".
+1. **Install from the Marketplace.** V-ZUG Panel is in the default Marketplace (HACS): search for "V-ZUG Panel" or use the button below, download it and restart Home Assistant. Fallback, if the search does not find it: HACS → three dots → "Custom repositories" → `https://github.com/Diegofuego871/ha-vzug-panel`, type "Integration".
 2. **Add an appliance** with the second button. It has to be in your home network with V-ZUG-Home switched on. Most are found by themselves.
 3. **Open "V-ZUG" in the sidebar.** Put in the laundry. That part is still up to you.
 

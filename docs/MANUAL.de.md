@@ -65,8 +65,8 @@ Der Inhalt einer Pushmeldung oder Erinnerung entsteht aus eigenem Text und Baust
 
 ## Installation
 
-1. In HACS `https://github.com/Diegofuego871/ha-vzug-panel` als benutzerdefiniertes Repository vom Typ "Integration" hinzufügen.
-2. "V-ZUG Panel" installieren und Home Assistant neu starten.
+1. In HACS nach "V-ZUG Panel" suchen und herunterladen.
+2. Home Assistant neu starten.
 3. Unter Einstellungen > Geräte & Dienste "V-ZUG Panel" hinzufügen, siehe unten.
 
 ## Geräte verbinden

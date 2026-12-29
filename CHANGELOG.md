@@ -2,6 +2,12 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.12] - 2026-12-29
+
+### Changed
+
+- V-ZUG Panel is in the default Marketplace (HACS). README and manual describe the installation from there. The integration itself is unchanged.
+
 ## [1.0.11] - 2026-12-29
 
 ### Removed
@@ -406,6 +412,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Foundation: setup dialog, own sidebar panel in English and German, list of the appliances of the V-ZUG integration.
 
+[1.0.12]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.12
 [1.0.11]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.11
 [1.0.10]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.10
 [1.0.9]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.9

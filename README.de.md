@@ -4,18 +4,18 @@
 
 <p align="center">Seit einer Stunde, um genau zu sein. Sie piepst im Keller, niemand hört es, und morgen riecht die Wäsche nach nassem Hund. <b>V-ZUG Panel holt deine V-ZUG-Geräte nach Home Assistant</b>: live im Panel, auf dem Sperrbildschirm und, wenn du auch das ignorierst, laut in der Küche. Ohne Cloud, ohne YAML.</p>
 
-<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Diegofuego871&repository=ha-vzug-panel&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Das Repository in HACS öffnen"></a></p>
+<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Diegofuego871&repository=ha-vzug-panel&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Home Assistant öffnen und das Repository im Marketplace zeigen"></a></p>
 
 <p align="center"><a href="https://github.com/Diegofuego871/ha-vzug-panel/blob/main/docs/MANUAL.de.md"><img src="https://img.shields.io/badge/%F0%9F%93%96%20Handbuch-2E8B57?style=for-the-badge" alt="Handbuch" height="36"></a></p>
 
 <p align="center">
-<a href="#in-drei-schritten-startklar"><img src="https://img.shields.io/badge/Integration-Custom-41BDF5.svg" alt="Custom integration"></a>
+<a href="https://hacs.xyz/"><img src="https://img.shields.io/badge/Marketplace-Default-41BDF5.svg" alt="Marketplace Default"></a>
 <a href="https://github.com/Diegofuego871/ha-vzug-panel/releases"><img src="https://img.shields.io/github/v/release/Diegofuego871/ha-vzug-panel?label=Release" alt="Neuste Version"></a>
 <img src="https://img.shields.io/badge/Home%20Assistant-2026.12.1%2B-41BDF5.svg" alt="Home Assistant 2026.12.1+">
 <a href="https://analytics.home-assistant.io/custom_integrations.json"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FDiegofuego871%2Fha-vzug-panel%2Fmain%2Fbadges%2Finstalls.json&amp;label=aktive%20Installationen" alt="Aktive Installationen (Home-Assistant-Statistik)"></a>
 <a href="https://github.com/Diegofuego871/ha-vzug-panel/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Diegofuego871/ha-vzug-panel?label=Lizenz" alt="Lizenz: MIT"></a>
 <a href="https://github.com/Diegofuego871/ha-vzug-panel/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Diegofuego871/ha-vzug-panel/tests.yml?branch=main&label=Tests" alt="Tests"></a>
-<a href="https://github.com/Diegofuego871/ha-vzug-panel/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/Diegofuego871/ha-vzug-panel/validate.yml?branch=main&label=HACS%20%2F%20hassfest" alt="HACS / hassfest"></a>
+<a href="https://github.com/Diegofuego871/ha-vzug-panel/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/Diegofuego871/ha-vzug-panel/validate.yml?branch=main&label=Marketplace%20%2F%20hassfest" alt="Marketplace / hassfest"></a>
 </p>
 
 <p align="center"><a href="https://www.buymeacoffee.com/Diego871" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60"></a></p>
@@ -56,7 +56,7 @@ Was läuft, was wann passiert und was das alles an Strom braucht. Schauen dürfe
 
 ## In drei Schritten startklar
 
-1. **Installieren.** V-ZUG Panel ist eine Custom Integration: Der erste Knopf fügt sie in HACS hinzu. Herunterladen und Home Assistant neu starten. Von Hand: HACS → drei Punkte → "Benutzerdefinierte Repositories" → `https://github.com/Diegofuego871/ha-vzug-panel`, Typ "Integration".
+1. **Aus dem Marketplace installieren.** V-ZUG Panel steht im Standard-Marketplace (HACS): nach "V-ZUG Panel" suchen oder den Knopf unten nutzen, herunterladen und Home Assistant neu starten. Rückfall, wenn die Suche es nicht findet: HACS → drei Punkte → "Benutzerdefinierte Repositories" → `https://github.com/Diegofuego871/ha-vzug-panel`, Typ "Integration".
 2. **Gerät hinzufügen** mit dem zweiten Knopf. Es muss im Heimnetz sein, mit eingeschaltetem V-ZUG-Home. Die meisten werden von selbst gefunden.
 3. **"V-ZUG" in der Seitenleiste öffnen.** Wäsche einfüllen. Das bleibt leider an dir hängen.
 

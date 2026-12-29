@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.12] - 2026-12-29
+
+### Geändert
+
+- V-ZUG Panel steht im Standard-Marketplace (HACS). README und Handbuch beschreiben die Installation von dort. An der Integration selbst ändert sich nichts.
+
 ## [1.0.11] - 2026-12-29
 
 ### Entfernt
@@ -406,6 +412,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Grundgerüst: Einrichtungsdialog, eigenes Seitenpanel auf Deutsch und Englisch, Liste der Geräte der Integration V-ZUG.
 
+[1.0.12]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.12
 [1.0.11]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.11
 [1.0.10]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.10
 [1.0.9]: https://github.com/Diegofuego871/ha-vzug-panel/releases/tag/v1.0.9
