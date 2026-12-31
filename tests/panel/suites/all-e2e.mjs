@@ -39,6 +39,8 @@ for (const mobile of devices) {
   await p.set([END, REMINDER, routine("d", "Alt", { enabled: false, steps: [LAMP] })], MESSAGES, { name: "Waschmaschine" });
   await p.frame.locator('.vz-tile [title="Einstellungen"]').first().click();
   await settings.waitFor();
+  // Erst messen, wenn das Fenster ganz offen ist: beim Aufgehen ist es noch leicht verkleinert
+  await settings.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   for (const tab of ["look", "routines", "push", "live"]) {
     await settings.locator(`[data-tab="${tab}"]`).click();
     const [a, b] = [await eyes.boundingBox(), await settings.locator('.vz-dh [aria-label="Schliessen"]').boundingBox()];
