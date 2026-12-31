@@ -35,8 +35,8 @@ export function livePreview(ctx, draft, { kind, name, set }) {
     const { live_side: side, live_line: line, live_bar: fill } = draft;
     const running = phase === "run", ios = phone === "ios";
     const percent = running ? SHOWN.percent : 100;
-    const right = running ? { end: t("about", { time: SHOWN.end }), percent: `${percent}%`, both: `${percent}% · ${SHOWN.end}` }[side] : t("finished");
-    const text = [t("demoProgram"), running && side !== "end" && line === "count" && `${percent}%`, !running ? t("finished") : line === "left" ? t("liveLeft") : line !== "program" && t("doneAt", { time: SHOWN.end })].filter(Boolean).join(" · ");
+    const right = running ? { end: t("about", { time: SHOWN.end }), percent: `${percent}%`, both: `${percent}% · ${SHOWN.end}` }[side] : "";
+    const text = !running ? t("liveReady") : [t("demoProgram"), side !== "end" && line === "count" && `${percent}%`, line === "left" ? t("liveLeft") : line !== "program" && t("doneAt", { time: SHOWN.end })].filter(Boolean).join(" · ");
     // Zum Countdown zeichnet das iPhone immer einen Balken, ohne Wahl einen, der sich leert. Android füllt ihn immer
     const forced = ios && running && fill === "none" && line === "count";
     const shown = fill === "none" && !forced ? null : ios && (forced || fill === "drain") ? 100 - percent : percent;

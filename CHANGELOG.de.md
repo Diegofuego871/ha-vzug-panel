@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.14] - 2026-12-31
+
+### Geändert
+
+- Live-Aktivität nach dem Ende: "Fertig" stand zweimal da und sah oben rechts wie eine Taste aus. Jetzt steht unter dem Namen "Bereit zum Ausräumen" und oben rechts nichts mehr.
+
 ## [1.0.13] - 2026-12-31
 
 ### Neu

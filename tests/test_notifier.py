@@ -221,7 +221,7 @@ async def test_live_activity(hass: HomeAssistant, washer: Appliance, freezer) ->
     washer.sent.clear()
     await washer.note()
     await advance(hass, freezer, 1)
-    assert washer.sent[0]["message"] == "40°C Buntwäsche · Fertig" and "chronometer" not in washer.sent[0]["data"]
+    assert washer.sent[0]["message"] == "Bereit zum Ausräumen" and "chronometer" not in washer.sent[0]["data"]
     await advance(hass, freezer, 11 * 60)
     assert [call["message"] for call in washer.sent[1:]] == ["clear_notification"]
     assert washer.cycle["live"] is None
@@ -271,7 +271,8 @@ async def test_live_as_chosen(hass: HomeAssistant, washer: Appliance, freezer, c
     # Prozente brauchen Aktualisierungen, auch ohne Balken
     assert len(washer.sent) > 3
     done = notifier.live_payload(machine, washer.cycle, chosen, update=True, done=True)
-    assert done["data"]["critical_text"] == "Fertig" and ("progress" in done["data"]) is (bar is not None)
+    # Ausdrücklich leer: ohne die Angabe schriebe das iPhone "100%" hin
+    assert (done["message"], done["data"]["critical_text"]) == ("Bereit zum Ausräumen", "") and ("progress" in done["data"]) is (bar is not None)
 
 
 async def test_live_time_left_stays_close(hass: HomeAssistant, washer: Appliance, freezer) -> None:
@@ -532,7 +533,7 @@ async def test_live_trial_run(hass: HomeAssistant, washer: Appliance, freezer, m
     *run, done, clear = washer.sent
     assert [call["data"]["progress"] for call in run] == [0, 17, 33, 50, 67, 83]
     assert {(call["data"]["color"], call["data"]["notification_icon"]) for call in run} == {("#db2777", "mdi:hanger")} and len({call["data"]["when"] for call in run}) == 1
-    assert done["message"] == "Test · Fertig" and done["data"]["progress"] == 100 and clear["message"] == "clear_notification"
+    assert done["message"] == "Bereit zum Ausräumen" and done["data"]["progress"] == 100 and clear["message"] == "clear_notification"
     assert {call["data"]["tag"] for call in washer.sent} == {f"vzug_live_test_{washer.id}"} and washer.cycle == before
     assert not await notifier.async_test_live(machine, DEVICE({"live_recipients": ["notify.weg"]}))
 

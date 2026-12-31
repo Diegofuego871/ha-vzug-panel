@@ -2,6 +2,12 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.14] - 2026-12-31
+
+### Changed
+
+- Live Activity after the end: "Finished" was shown twice, and at the top right it looked like a button. Now it says "Ready to unload" below the name and nothing at the top right.
+
 ## [1.0.13] - 2026-12-31
 
 ### Added

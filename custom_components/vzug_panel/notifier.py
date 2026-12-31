@@ -353,7 +353,8 @@ class Notifier:
         if done:
             if options["live_bar"] != "none":
                 data |= {"progress": 100, **bar}
-            data["critical_text"] = message
+            # Ausdrücklich leer: fehlt die Angabe, schreibt das iPhone zum vollen Balken "100%" hin
+            data["critical_text"] = ""
         elif end is not None and end > now:
             clock = dt_util.as_local(end).strftime("%H:%M")
             message, side = text(self.hass, "live_run", time=clock), text(self.hass, "live_end", time=clock)
@@ -370,12 +371,14 @@ class Notifier:
             data["critical_text"] = side
             if options["live_line"] == "count":
                 data |= {"chronometer": True, "when": int(end.timestamp())}
-        if program := cycle["program"]:
-            if options["live_line"] == "left" and not done and len(program) > LIVE_PROGRAM:
+        if done:
+            pass  # was lief, ist jetzt nicht mehr wichtig
+        elif program := cycle["program"]:
+            if options["live_line"] == "left" and len(program) > LIVE_PROGRAM:
                 # Das iPhone zeigt höchstens zwei Zeilen, die Restzeit muss Platz haben
                 program = f"{program[:LIVE_PROGRAM].rstrip()}…"
-            message = program if options["live_line"] == "program" and not done else f"{program} · {message}"
-        elif options["live_line"] == "program" and not done:
+            message = program if options["live_line"] == "program" else f"{program} · {message}"
+        elif options["live_line"] == "program":
             message = text(self.hass, "live_run_plain")
         return {"title": self.name(machine, options), "message": message, "data": data}
 

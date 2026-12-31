@@ -294,6 +294,7 @@ for (const mobile of devices) {
   await pick("done");
   await pick("color");
   check(`${where}: Hintergrund nur nach dem Ende`, (await tinted()) === 1 && (await back()) === "Hintergrund nach dem Ende: Farbe des Geräts", await back());
+  check(`${where}: nach dem Ende steht oben rechts nichts`, (await drawn()).startsWith("Spüler oben Bereit zum Ausräumen|"), await drawn());
   await layout("live-fertig");
   await dlg.locator('[data-id="0"]').click();
   check(`${where}: nach dem Ende gleich weg: nichts zu wählen`, !(await dlg.getByText(/^Hintergrund/).isVisible()));
@@ -305,14 +306,14 @@ for (const mobile of devices) {
   check(`${where}: Android zeigt die Prozente im Text und keinen Balken`, (await drawn()) === "Spüler oben · 42:14 40 °C Buntwäsche · 64% · Fertig um 14:00|-" && !(await dlg.getByText(/^Hintergrund/).isVisible()), await drawn());
   await layout("live-android");
   await pick("done");
-  check(`${where}: nach dem Ende`, (await drawn()) === "Spüler oben 40 °C Buntwäsche · Fertig|-" && !(await face.locator("button").count()), await drawn());
+  check(`${where}: nach dem Ende`, (await drawn()) === "Spüler oben Bereit zum Ausräumen|-" && !(await face.locator("button").count()), await drawn());
   await pick("run");
   await pick("ios");
   // Jede Dauer lässt sich eintippen; unter 10 gehen die Knöpfe in Einerschritten
-  const keep = dlg.getByLabel('Eine Weile "Fertig"', { exact: true });
+  const keep = dlg.getByLabel("Eine Weile stehen lassen", { exact: true });
   await keep.fill("3");
   await keep.press("Tab");
-  await dlg.getByLabel('Eine Weile "Fertig": weniger').click();
+  await dlg.getByLabel("Eine Weile stehen lassen: weniger").click();
   check(`${where}: Dauer nach dem Ende frei wählbar`, (await keep.inputValue()) === "2");
   await dlg.locator('[data-id="ack"]').click();
   check(`${where}: ohne Dauer kein Zahlenfeld`, !(await keep.isVisible()));

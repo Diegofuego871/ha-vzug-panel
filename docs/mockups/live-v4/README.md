@@ -1,5 +1,7 @@
 # Live-Aktivität nach dem Ende (live-v4)
 
+**Entscheid des Nutzers 2026-12-31: Text von Variante A, oben rechts nichts.** Die Stelle geht als leerer Text mit: Fehlt sie, schreibt das iPhone zum vollen Balken "100%" hin. Die Dynamic Island zeigt dann nur das Symbol.
+
 Anlass, Nutzer 2026-12-31: "Fertig" steht unter dem Namen und oben rechts, und das Wort wirkt wie eine Taste.
 Zeichnen: `node docs/mockups/live-v4/src/build.mjs`. Alle Werte sind erfunden.
 
