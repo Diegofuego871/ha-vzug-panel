@@ -1,5 +1,7 @@
 # Live-Aktivität: Countdown und Programm (live-v3)
 
+**Entscheid des Nutzers 2026-12-31: Variante C.** Gebaut als "Programm und Restzeit", erneuert alle vier Minuten statt in Schritten von 5 %.
+
 Wunsch des Nutzers 2026-12-31: unter dem Namen auch "Countdown und Programm" und "nur Programm".
 Zeichnen: `node docs/mockups/live-v3/src/build.mjs`. Alle Werte sind erfunden.
 

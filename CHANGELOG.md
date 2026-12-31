@@ -2,6 +2,12 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.13] - 2026-12-31
+
+### Added
+
+- Live Activity: two more displays below the name, "Programme and time left" and "Programme". The iPhone shows either the countdown or text there, so this time left is text: it is updated about every four minutes and does not count down in between.
+
 ## [1.0.12] - 2026-12-29
 
 ### Changed

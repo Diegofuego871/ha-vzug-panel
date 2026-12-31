@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import timedelta
 from typing import Any
 
@@ -249,6 +250,9 @@ async def test_live_time_only_needs_no_updates(hass: HomeAssistant, washer: Appl
         ({"live_side": "percent"}, "50%", "40°C Buntwäsche · 50% · Fertig um 10:00", True, (50, None)),
         ({"live_side": "both", "live_bar": "drain"}, "50% · 10:00", "40°C Buntwäsche · 50% · Fertig um 10:00", True, (50, "decreasing")),
         ({"live_side": "percent", "live_line": "text", "live_bar": "none"}, "50%", "40°C Buntwäsche · Fertig um 10:00", False, None),
+        ({"live_line": "left"}, "ca. 10:00", "40°C Buntwäsche · noch 30 Min.", False, (50, None)),
+        ({"live_line": "left", "live_bar": "none"}, "ca. 10:00", "40°C Buntwäsche · noch 30 Min.", False, None),
+        ({"live_line": "program", "live_side": "percent"}, "50%", "40°C Buntwäsche", False, (50, None)),
     ],
 )
 async def test_live_as_chosen(hass: HomeAssistant, washer: Appliance, freezer, chosen, critical, message, countdown, bar) -> None:
@@ -268,6 +272,36 @@ async def test_live_as_chosen(hass: HomeAssistant, washer: Appliance, freezer, c
     assert len(washer.sent) > 3
     done = notifier.live_payload(machine, washer.cycle, chosen, update=True, done=True)
     assert done["data"]["critical_text"] == "Fertig" and ("progress" in done["data"]) is (bar is not None)
+
+
+async def test_live_time_left_stays_close(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Als Text läuft die Restzeit nicht von selbst: sie kommt alle paar Minuten neu, auch bei langen Programmen und ohne Balken."""
+    await options(hass, washer, live=True, live_recipients=[PHONE], live_line="left", live_bar="none")
+    await washer.run(180)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert washer.sent[0]["message"] == "40°C Buntwäsche · noch 3:00 Std."
+    worst = 0
+    for minute in range(1, 175):
+        await advance(hass, freezer, 60)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        hours, minutes = re.search(r"noch (?:(\d+):)?(\d+) ", washer.sent[-1]["message"]).groups()
+        worst = max(worst, int(hours or 0) * 60 + int(minutes) - (180 - minute))
+    assert worst <= 5 and len(washer.sent) <= 180 / 4 + 1
+
+
+async def test_live_without_known_program(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    await options(hass, washer, live=True, live_recipients=[PHONE], live_line="program")
+    await washer.run(60)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    manager = hass.data[DATA_MANAGER]
+    cycle, chosen, machine = {**washer.cycle, "program": None}, manager.settings.device(washer.id), manager.tracker.machines[washer.id]
+    assert manager.notifier.live_payload(machine, cycle, chosen, update=True)["message"] == "Läuft"
+    assert manager.notifier.live_payload(machine, cycle, {**chosen, "live_line": "left"}, update=True)["message"] == "noch 1:00 Std."
+    # Das iPhone zeigt höchstens zwei Zeilen: ein langer Name darf die Restzeit nicht verdrängen
+    long = {**washer.cycle, "program": "Baumwolle Eco 40-60 mit Vorwäsche und Dampf"}
+    assert manager.notifier.live_payload(machine, long, {**chosen, "live_line": "left"}, update=True)["message"] == "Baumwolle Eco 40-60 mit… · noch 1:00 Std."
+    assert manager.notifier.live_payload(machine, long, chosen, update=True)["message"] == long["program"]
+    assert manager.notifier.live_payload(machine, {**washer.cycle, "end": None}, chosen, update=True)["message"] == "40°C Buntwäsche"
 
 
 async def test_live_background(hass: HomeAssistant, washer: Appliance, freezer) -> None:

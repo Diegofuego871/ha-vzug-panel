@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.13] - 2026-12-31
+
+### Neu
+
+- Live-Aktivität: zwei weitere Anzeigen unter dem Namen, "Programm und Restzeit" und "Programm". Das iPhone zeigt dort entweder den Countdown oder einen Text, darum ist diese Restzeit ein Text: Sie wird etwa alle vier Minuten erneuert und läuft dazwischen nicht weiter.
+
 ## [1.0.12] - 2026-12-29
 
 ### Geändert

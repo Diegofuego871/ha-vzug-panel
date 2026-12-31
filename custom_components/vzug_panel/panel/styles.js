@@ -267,7 +267,7 @@ b { font-weight: 600; }
 .vz-ioslines { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 4px; font-size: 18px; line-height: 24px; font-variant-numeric: tabular-nums; }
 .vz-ioslines b { max-width: 100%; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vz-ioslines span { max-width: 100%; color: rgba(255, 255, 255, .72); }
-.vz-ioslines .vz-long { font-size: 16px; line-height: 21px; }
+.vz-ioslines .vz-long { font-size: 16px; line-height: 21px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .vz-iosside { flex: none; min-width: 44px; min-height: 44px; font-size: 17px; line-height: 24px; font-weight: 600; text-align: right; display: flex; justify-content: flex-end; align-items: flex-start; }
 /* Der Balken ist 10 px hoch, seine Taste ohne sichtbaren Platz 44 px */
 .vz-railspot { display: block; width: 100%; }

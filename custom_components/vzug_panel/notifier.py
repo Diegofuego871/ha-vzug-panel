@@ -17,7 +17,7 @@ from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.util import dt as dt_util, slugify
 
 from .calls import async_bounded_call
-from .const import DOMAIN, LIVE_INTERVAL, LIVE_TEST, LIVE_TEST_KEEP, LIVE_TEST_STEP, PANEL_URL_PATH
+from .const import DOMAIN, LIVE_INTERVAL, LIVE_PROGRAM, LIVE_TEST, LIVE_TEST_KEEP, LIVE_TEST_STEP, PANEL_URL_PATH
 from .content import ALL, Piece, compose
 from .devices import Machine
 from .settings import Settings
@@ -185,6 +185,9 @@ class Notifier:
             return message
         return "\n".join([message, *self.others_left(machine, [ALL] if options["others_all"] else options["others_devices"])])
 
+    def _left(self, end: datetime, now: datetime) -> str:
+        return self._span(max(1, round((end - now).total_seconds() / 60)))
+
     def others_left(self, machine: Machine, devices: list[str]) -> list[str]:
         """Je Gerät, das noch läuft, eine Zeile, das nächste Ende zuerst. Gerechnet wird beim Senden, nicht beim Ende des Programms."""
         now, found = dt_util.utcnow(), []
@@ -198,7 +201,7 @@ class Notifier:
                     continue  # ob es noch läuft, weiss niemand
                 found.append((dt_util.utc_from_timestamp(2**33), text(self.hass, "left_plain", name=self.name(other))))
                 continue
-            duration = self._span(max(1, round((end - now).total_seconds() / 60)))
+            duration = self._left(end, now)
             found.append((end, text(self.hass, "left", name=self.name(other), duration=duration, time=dt_util.as_local(end).strftime("%H:%M"))))
         return [line for _, line in sorted(found)]
 
@@ -326,12 +329,12 @@ class Notifier:
     @staticmethod
     def _live_moves(options: dict[str, Any]) -> bool:
         """Zeigt sie etwas, das unterwegs nachgeführt werden muss? Der Countdown läuft auf dem Telefon."""
-        return options["live_bar"] != "none" or options["live_side"] != "end"
+        return options["live_bar"] != "none" or options["live_side"] != "end" or options["live_line"] == "left"
 
     def live_payload(self, machine: Machine, cycle: dict[str, Any], options: dict[str, Any], *, update: bool, done: bool = False) -> dict[str, Any]:
         """
         iPhone: Name, darunter der Countdown oder der Text, rechts `critical_text`, unten der Balken. Android: Name und Countdown, Balken, Text; dort
-        gibt es keine Stelle rechts, darum stehen die Prozente auch im Text. Ohne `progress` zeichnet das iPhone zum Countdown trotzdem einen Balken.
+        gibt es keine Stelle rechts, darum stehen die Prozente zum Countdown auch im Text. Die Restzeit als Text ("left") läuft nicht von selbst. Ohne `progress` zeichnet das iPhone zum Countdown trotzdem einen Balken.
         live.js zeichnet dasselbe als Vorschau.
         """
         now = dt_util.utcnow()
@@ -354,6 +357,8 @@ class Notifier:
         elif end is not None and end > now:
             clock = dt_util.as_local(end).strftime("%H:%M")
             message, side = text(self.hass, "live_run", time=clock), text(self.hass, "live_end", time=clock)
+            if options["live_line"] == "left":
+                message = text(self.hass, "live_left", duration=self._left(end, now))
             if start is not None and start <= now:
                 percent = min(99, round((now - start) / (end - start) * 100))
                 if options["live_bar"] != "none":
@@ -365,8 +370,13 @@ class Notifier:
             data["critical_text"] = side
             if options["live_line"] == "count":
                 data |= {"chronometer": True, "when": int(end.timestamp())}
-        if cycle["program"]:
-            message = f"{cycle['program']} · {message}"
+        if program := cycle["program"]:
+            if options["live_line"] == "left" and not done and len(program) > LIVE_PROGRAM:
+                # Das iPhone zeigt höchstens zwei Zeilen, die Restzeit muss Platz haben
+                program = f"{program[:LIVE_PROGRAM].rstrip()}…"
+            message = program if options["live_line"] == "program" and not done else f"{program} · {message}"
+        elif options["live_line"] == "program" and not done:
+            message = text(self.hass, "live_run_plain")
         return {"title": self.name(machine, options), "message": message, "data": data}
 
     def live_tag(self, device_id: str) -> str:
@@ -454,7 +464,7 @@ class Notifier:
                 end()
                 return
             due = now - parse(live["at"]) >= timedelta(seconds=LIVE_INTERVAL)
-            if live["end"] != cycle["end"] or (event == "tick" and due and self._live_moves(options) and cycle["end"] and self._moved(cycle, live, now)):
+            if live["end"] != cycle["end"] or (event == "tick" and due and self._live_moves(options) and cycle["end"] and (options["live_line"] == "left" or self._moved(cycle, live, now))):
                 live.update(at=now.isoformat(), end=cycle["end"])
                 self.tracker.async_save()
                 self._background(tag, targets, self.live_payload(machine, cycle, options, update=True))

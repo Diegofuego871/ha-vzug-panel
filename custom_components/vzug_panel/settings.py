@@ -112,7 +112,7 @@ DEVICE = vol.All(_from_earlier, vol.Schema(
         vol.Optional("live_recipients", default=list): NOTIFIES,
         # Was die Live-Aktivität an welcher Stelle zeigt, siehe `live_payload`. Dieselben Werte in live.js
         vol.Optional("live_side", default="end"): vol.In(("end", "percent", "both")),
-        vol.Optional("live_line", default="count"): vol.In(("count", "text")),
+        vol.Optional("live_line", default="count"): vol.In(("count", "left", "program", "text")),
         vol.Optional("live_bar", default="fill"): vol.In(("fill", "drain", "none")),
         vol.Optional("live_back", default="plain"): vol.In(("plain", "color")),
         vol.Optional("live_back_done", default="plain"): vol.In(("plain", "color")),

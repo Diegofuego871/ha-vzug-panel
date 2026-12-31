@@ -4,7 +4,7 @@ const V = new URL(import.meta.url).search;
 const [{ h, icon, chips, section }, { symbolOf }] = await Promise.all(["ui", "tiles"].map((name) => import(`./${name}.js${V}`)));
 
 // Dieselben Werte wie in settings.py (Test)
-export const PLACES = { side: ["end", "percent", "both"], line: ["count", "text"], bar: ["fill", "drain", "none"], back: ["plain", "color"], back_done: ["plain", "color"] };
+export const PLACES = { side: ["end", "percent", "both"], line: ["count", "left", "program", "text"], bar: ["fill", "drain", "none"], back: ["plain", "color"], back_done: ["plain", "color"] };
 // Ein erfundener Lauf, Ende zur vollen Stunde
 const SHOWN = { end: "14:00", left: "42:14", percent: 64 };
 
@@ -36,7 +36,7 @@ export function livePreview(ctx, draft, { kind, name, set }) {
     const running = phase === "run", ios = phone === "ios";
     const percent = running ? SHOWN.percent : 100;
     const right = running ? { end: t("about", { time: SHOWN.end }), percent: `${percent}%`, both: `${percent}% · ${SHOWN.end}` }[side] : t("finished");
-    const text = [t("demoProgram"), running && side !== "end" && line === "count" && `${percent}%`, running ? t("doneAt", { time: SHOWN.end }) : t("finished")].filter(Boolean).join(" · ");
+    const text = [t("demoProgram"), running && side !== "end" && line === "count" && `${percent}%`, !running ? t("finished") : line === "left" ? t("liveLeft") : line !== "program" && t("doneAt", { time: SHOWN.end })].filter(Boolean).join(" · ");
     // Zum Countdown zeichnet das iPhone immer einen Balken, ohne Wahl einen, der sich leert. Android füllt ihn immer
     const forced = ios && running && fill === "none" && line === "count";
     const shown = fill === "none" && !forced ? null : ios && (forced || fill === "drain") ? 100 - percent : percent;
@@ -56,7 +56,7 @@ export function livePreview(ctx, draft, { kind, name, set }) {
     // Nur das iPhone kennt ihn, und was gleich verschwindet, braucht keinen
     back.hidden = !ios || (!running && draft.live_keep === "0");
     hint.textContent = t(running ? "liveTap" : "liveTapDone");
-    const said = !running ? draft.live_keep === "0" && "liveNoteGone" : forced ? "liveNoteBar" : !ios && fill === "drain" ? "liveNoteDrain" : !ios && line === "text" && side !== "end" && "liveNoteChip";
+    const said = !running ? draft.live_keep === "0" && "liveNoteGone" : forced ? "liveNoteBar" : line === "left" && ios ? "liveNoteLeft" : !ios && fill === "drain" ? "liveNoteDrain" : !ios && line !== "count" && !(line === "text" && side === "end") && "liveNoteChip";
     note.hidden = !said;
     note.textContent = said ? t(said) : "";
   }

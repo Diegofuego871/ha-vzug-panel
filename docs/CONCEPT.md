@@ -128,7 +128,7 @@ Regeln:
 ## Panel
 
 - **Zwei Fenster (Entscheid des Nutzers 2026-12-24):** `save_device` bekommt mit `base` den Stand, von dem das Fenster ausging. Gilt inzwischen ein anderer, kommt "conflict"; nochmals speichern überschreibt bewusst.
-- **Live-Aktivität gestalten (Entscheid des Nutzers 2026-12-27, `live-v2`, Variante B):** `live_side`, `live_line`, `live_bar`, `live_back` (solange es läuft) und `live_back_done` (nach dem Ende) je Gerät. `panel/live.js` zeichnet als Vorschau, was die Apps aus `live_payload` machen, auch wo sie sich nicht an die Wahl halten: Wer dort etwas ändert, ändert beides.
+- **Live-Aktivität gestalten (Entscheid des Nutzers 2026-12-27, `live-v2`, Variante B):** `live_side`, `live_line`, `live_bar`, `live_back` (solange es läuft) und `live_back_done` (nach dem Ende) je Gerät. `panel/live.js` zeichnet als Vorschau, was die Apps aus `live_payload` machen, auch wo sie sich nicht an die Wahl halten: Wer dort etwas ändert, ändert beides. "Programm und Restzeit" (`left`) und "Programm" (`program`) seit 1.0.13 (Entscheid 2026-12-31, `live-v3`, Variante C).
 - **Anzeigename:** eigene Einstellung (`name`), nur für Panel, Meldungen und Protokoll. Das Panel bekommt dazu `ha_name`; Home Assistant wird nie umbenannt.
 - **Einstellungen (Wunsch des Nutzers, 2026-12-23):** Vorschau nur unter "Anzeige", zuunterst. Die Leiste der Reiter steht fest über dem Inhalt, links, höchstens 540 px breit.
 

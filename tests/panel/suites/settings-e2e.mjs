@@ -279,6 +279,15 @@ for (const mobile of devices) {
   await pick("text");
   check(`${where}: Text statt Countdown, ohne Balken`, (await drawn()) === "Spüler oben 40 °C Buntwäsche · Fertig um 14:00 64% · 14:00|-" && !(await dlg.locator(".vz-livenote").isVisible()), await drawn());
   check(`${where}: Stelle des Balkens bleibt antippbar`, (await spot("bar").boundingBox()).height >= 43.5);
+  await pick("left");
+  check(`${where}: Programm und Restzeit, ohne Balken`, (await drawn()) === "Spüler oben 40 °C Buntwäsche · noch 42 Min. 64% · 14:00|-", await drawn());
+  check(`${where}: Restzeit als Text läuft nicht von selbst, und das steht da`, (await dlg.locator(".vz-livenote").textContent()).startsWith("Die Restzeit ist hier ein Text"), await dlg.locator(".vz-livenote").textContent());
+  await layout("live-restzeit");
+  await pick("program");
+  check(`${where}: nur Programm`, (await drawn()) === "Spüler oben 40 °C Buntwäsche 64% · 14:00|-" && !(await dlg.locator(".vz-livenote").isVisible()), await drawn());
+  await pick("android");
+  check(`${where}: Android ohne Countdown: was fehlt, steht darunter`, (await drawn()) === "Spüler oben 40 °C Buntwäsche|-" && (await dlg.locator(".vz-livenote").textContent()).startsWith("Ohne Countdown zeigt Android"), await drawn());
+  await pick("ios");
   await pick("count");
   // Hintergrund: läuft und fertig je für sich
   const tinted = () => face.locator(".vz-tinted").count(), back = () => dlg.locator('.vz-live [role="radiogroup"][aria-label^="Hintergrund"]').evaluate((el) => `${el.getAttribute("aria-label")}: ${el.querySelector('[aria-checked="true"]').textContent}`);
