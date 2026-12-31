@@ -1,0 +1,33 @@
+<!doctype html><html lang="de-CH"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>
+* { box-sizing: border-box; } body { margin: 0; padding: 24px; background: #f4f6fa; color: #1b2230; font: 15px/21px Inter, sans-serif; }
+h1 { font-size: 22px; line-height: 28px; margin: 0 0 4px; } h2 { font-size: 18px; line-height: 24px; margin: 0 0 2px; } p { margin: 0 0 12px; color: #566072; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(374px, 1fr)); gap: 16px; margin-top: 18px; }
+section { background: #fff; border: 1px solid #dfe4ec; border-radius: 18px; padding: 16px; } section.best { border: 2px solid #0f8f80; }
+.tag { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 99px; background: #0f8f80; color: #fff; font-size: 12px; font-weight: 600; vertical-align: 2px; }
+.wall { padding: 12px 0; justify-content: center; border-radius: 22px; background: linear-gradient(140deg, #3b4a57, #5b4a55 55%, #2f3a33); display: grid; gap: 10px; }
+.ios { width: 374px; padding: 16px; border-radius: 26px; background: rgba(0,0,0,.72); color: #fff; display: grid; gap: 12px; } .row { display: flex; gap: 12px; align-items: flex-start; }
+.sym { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 25%, transparent); color: var(--c); }
+.sym svg { width: 28px; height: 28px; fill: currentColor; }
+.lines { flex: 1; min-width: 0; display: grid; gap: 4px; } .lines b { font-size: 20px; line-height: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.count { font-size: 20px; line-height: 24px; font-weight: 500; color: rgba(255,255,255,.72); font-variant-numeric: tabular-nums; } .text { font-size: 17px; line-height: 22px; color: rgba(255,255,255,.72); }
+.side { flex: none; font-size: 17px; line-height: 24px; font-weight: 600; } .bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.14); overflow: hidden; } .bar i { display: block; height: 100%; border-radius: 5px; background: var(--c); }
+ul { margin: 12px 0 0; padding-left: 18px; } .lbl { font-size: 13px; font-weight: 600; margin: 14px 0 6px; } .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 8px 13px; border: 1px solid #d5dbe5; border-radius: 99px; font-size: 14px; font-weight: 500; } .on { border: 2px solid #0f8f80; color: #0b7267; background: #e8f4f2; font-weight: 600; padding: 7px 12px; } .new::after { content: "neu"; margin-left: 6px; font-size: 11px; color: #0b7267; }
+.tag { white-space: nowrap; }
+@media (max-width: 500px) { body { padding: 8px; } h1, h1 + p { padding: 0 8px; } .wall { margin: 0 -17px !important; border-radius: 0; } section.best .wall { margin: 0 -18px; } }
+</style>
+<h1>Live-Aktivität (live-v4): nach dem Ende</h1>
+<p>"Fertig" steht heute zweimal da. Werte erfunden, Breite wie auf dem iPhone, Schrift ähnlich.</p>
+<div class="grid" id="grid"></div>
+<script>
+const W = "M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8M8.11,10.5H10C9.76,11.88 10,12.67 10.58,13.29C11.68,14.36 12.16,15.71 11.89,17.5H10C10.24,16.12 10,15.33 9.42,14.71C8.32,13.64 7.85,12.29 8.11,10.5M12.11,10.5H14C13.76,11.88 14,12.67 14.58,13.29C15.68,14.36 16.16,15.71 15.89,17.5H14C14.24,16.12 14,15.33 13.42,14.71C12.32,13.64 11.85,12.29 12.11,10.5Z";
+const card = (line, side) => `<div class="ios" style="--c:#6f8ff0;background:#0b1a4a"><div class="row"><div class="sym"><svg viewBox="0 0 24 24"><path d="${W}"/></svg></div><div class="lines"><b>Tumbler</b><span class="text">${line}</span></div><div class="side">${side}</div></div><div class="bar"><i style="width:100%"></i></div></div>`;
+const all = [
+ ["Heute", card("Stark trocken · Fertig", "Fertig"), ["Doppelt, das Wort wirkt wie eine Taste"]],
+ ["Variante A: Bereit zum Ausräumen", card("Bereit zum Ausräumen", "Fertig"), ["Sagt, was als Nächstes zu tun ist", "Auf iPhone und Android verständlich", "Das Programm steht nicht mehr da"], true],
+ ["Variante B: Seit wann", card("Stark trocken · seit 14:12", "Fertig"), ["Neu: seit wann die Wäsche wartet", "Auf Android fehlt \"Fertig\" im Text, es steht dort nur in der Statusleiste"]],
+ ["Variante C: Haken statt Wort", card("Stark trocken · fertig seit 14:12", "✓"), ["Alles steht da, nichts doppelt", "Auf iPhone und Android verständlich", "Text oft auf zwei Zeilen, in der Dynamic Island nur ein Haken"]],
+];
+document.getElementById("grid").innerHTML = all.map(([name, cards, points, best]) => `<section class="${best ? "best" : ""}"><h2>${name}${best ? '<span class="tag">Empfehlung</span>' : ""}</h2><div class="wall" style="margin-top:10px">${cards}</div><ul>${points.map((p) => `<li>${p}</li>`).join("")}</ul></section>`).join("");
+</script></html>
