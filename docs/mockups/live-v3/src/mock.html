@@ -1,0 +1,34 @@
+<!doctype html><html lang="de-CH"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>
+* { box-sizing: border-box; } body { margin: 0; padding: 24px; background: #f4f6fa; color: #1b2230; font: 15px/21px Inter, sans-serif; }
+h1 { font-size: 22px; line-height: 28px; margin: 0 0 4px; } h2 { font-size: 18px; line-height: 24px; margin: 0 0 2px; } p { margin: 0 0 12px; color: #566072; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(374px, 1fr)); gap: 16px; margin-top: 18px; }
+section { background: #fff; border: 1px solid #dfe4ec; border-radius: 18px; padding: 16px; } section.best { border: 2px solid #0f8f80; }
+.tag { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 99px; background: #0f8f80; color: #fff; font-size: 12px; font-weight: 600; vertical-align: 2px; }
+.wall { padding: 12px 0; justify-content: center; border-radius: 22px; background: linear-gradient(140deg, #3b4a57, #5b4a55 55%, #2f3a33); display: grid; gap: 10px; }
+.ios { width: 374px; padding: 16px; border-radius: 26px; background: rgba(0,0,0,.72); color: #fff; display: grid; gap: 12px; } .row { display: flex; gap: 12px; align-items: flex-start; }
+.sym { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 25%, transparent); color: var(--c); }
+.sym svg { width: 28px; height: 28px; fill: currentColor; }
+.lines { flex: 1; min-width: 0; display: grid; gap: 4px; } .lines b { font-size: 20px; line-height: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.count { font-size: 20px; line-height: 24px; font-weight: 500; color: rgba(255,255,255,.72); font-variant-numeric: tabular-nums; } .text { font-size: 17px; line-height: 22px; color: rgba(255,255,255,.72); }
+.side { flex: none; font-size: 17px; line-height: 24px; font-weight: 600; } .bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.14); overflow: hidden; } .bar i { display: block; height: 100%; border-radius: 5px; background: var(--c); }
+ul { margin: 12px 0 0; padding-left: 18px; } .lbl { font-size: 13px; font-weight: 600; margin: 14px 0 6px; } .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 8px 13px; border: 1px solid #d5dbe5; border-radius: 99px; font-size: 14px; font-weight: 500; } .on { border: 2px solid #0f8f80; color: #0b7267; background: #e8f4f2; font-weight: 600; padding: 7px 12px; } .new::after { content: "neu"; margin-left: 6px; font-size: 11px; color: #0b7267; }
+.tag { white-space: nowrap; }
+@media (max-width: 500px) { body { padding: 8px; } h1, h1 + p { padding: 0 8px; } .wall { margin: 0 -17px; border-radius: 0; } section.best .wall { margin: 0 -18px; } }
+</style>
+<h1>Live-Aktivität (live-v3): Countdown und Programm auf dem iPhone</h1>
+<p>Die App zeigt unter dem Namen entweder den Countdown oder einen Text, nie beides. Drei Wege darum herum. Werte erfunden, Breite wie auf dem iPhone, Schrift ähnlich.</p>
+<section><h2>Die Auswahl "Unter dem Namen"</h2><div class="chips" style="margin-top:10px"><span class="chip">Countdown</span><span class="chip on new">Countdown und Programm</span><span class="chip new">Programm</span><span class="chip">Programm und Endzeit</span></div></section>
+<div class="grid" id="grid"></div>
+<script>
+const W = "M14.92,17.93C13.95,18.9 12.7,19.4 11.44,19.4 10.17,19.4 8.91,18.92 7.94,17.96L14.92,10.96C16.87,12.9 16.87,16 14.92,17.93M18,2.03L6,2C4.89,2 4,2.89 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V4C20,2.89 19.11,2.03 18,2.03M8,4A1,1 0 0,1 9,5 1,1 0 0,1 8,6 1,1 0 0,1 7,5 1,1 0 0,1 8,4M12,20A6,6 0 0,1 6,14 6,6 0 0,1 12,8 6,6 0 0,1 18,14 6,6 0 0,1 12,20";
+const card = (color, title, cls, line, end, pct) => `<div class="ios" style="--c:${color}"><div class="row"><div class="sym"><svg viewBox="0 0 24 24"><path d="${W}"/></svg></div><div class="lines"><b>${title}</b><span class="${cls}">${line}</span></div><div class="side">ca. ${end}</div></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+const G = "#14a08f", B = "#3b82f6";
+const all = [
+ ["A", "Programm statt Name", "Oben das Programm, darunter der Countdown", card(G, "40 °C Buntwäsche", "count", "42:14", "14:00", 64) + card(B, "Stark trocken", "count", "1:12:05", "14:30", 30), ["Countdown läuft sekundengenau", "Programm meist ganz lesbar", "Welches Gerät es ist, sieht man an Symbol und Farbe"], true],
+ ["B", "Name und Programm in einer Zeile", "Oben beides, darunter der Countdown", card(G, "Waschmaschine · 40 °C Buntwäsche", "count", "42:14", "14:00", 64) + card(B, "Tumbler · Stark trocken", "count", "1:12:05", "14:30", 30), ["Countdown läuft sekundengenau", "Name bleibt stehen", "Zu wenig Platz: das Programm wird abgeschnitten, bei langem Namen ganz"]],
+ ["C", "Programm und Restzeit als Text", "Unter dem Namen, wie im Panel markiert", card(G, "Waschmaschine", "text", "40 °C Buntwäsche · noch 42 Min.", "14:00", 64) + card(B, "Tumbler", "text", "Stark trocken · noch 1:12 Std.", "14:30", 30), ["Name und Programm ganz lesbar", "Kein echter Countdown: die Zeit springt nur bei jeder Aktualisierung und geht dazwischen nach, bei zwei Stunden um rund 6 Minuten"]],
+];
+document.getElementById("grid").innerHTML = all.map(([id, name, sub, cards, points, best]) => `<section class="${best ? "best" : ""}"><h2>Variante ${id}: ${name}${best ? '<span class="tag">Empfehlung</span>' : ""}</h2><p>${sub}</p><div class="wall">${cards}</div><ul>${points.map((p) => `<li>${p}</li>`).join("")}</ul></section>`).join("");
+</script></html>
