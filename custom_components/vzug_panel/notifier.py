@@ -500,7 +500,11 @@ class Notifier:
             return
         options = self.settings.device(key)
         targets = {*options["recipients"], *self.routine_targets(key)}
-        phones = {service for service, user in phone_owners(self.hass).items() if service in targets and user == event.context.user_id}
+        user = event.context.user_id
+        phones = {service for service, owner in phone_owners(self.hass).items() if service in targets and owner == user}
+        if not phones and user and any(entry.data.get("user_id") == user for entry in self.hass.config_entries.async_entries("mobile_app")):
+            # Wer zu einer Gruppe gehört, ist nicht bekannt: aus ihr zählt jeder Benutzer mit einem angemeldeten Telefon
+            phones = {target for target in targets if not target.startswith(PHONE)}
         if not phones:
             _LOGGER.warning("A notification button was ignored: its user is not one of the recipients")
             return

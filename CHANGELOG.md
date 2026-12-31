@@ -8,6 +8,10 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 - Live Activity after the end: "Finished" was shown twice, and at the top right it looked like a button. Now it says "Ready to unload" below the name and nothing at the top right.
 
+### Fixed
+
+- "Unloaded" and "Remind me later" in a push message had no effect if the message went to a group: the reminders kept coming. Now the buttons work there too.
+
 ## [1.0.13] - 2026-12-31
 
 ### Added

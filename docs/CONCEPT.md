@@ -55,7 +55,7 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 | WebSocket-Befehle | nur Administratoren, je Befehl getestet. Ausnahmen: `subscribe` (für andere gekürzt durch `Manager.view()`) und `log` |
 | Dateien des Panels | ohne Anmeldung, weil der Browser Module ohne Token lädt. Feste Namensliste, nur `*.js`, keine Daten |
 | Töne | nur mit Anmeldung oder signierter Adresse, gültig bis 2 Minuten nach dem Ton; über die Mediathek signiert Home Assistant sie selbst, in der Regel für einen Tag. Feste Namensliste |
-| Knöpfe in Pushmeldungen | nur vom Telefon eines Empfängers (`event.context.user_id`) |
+| Knöpfe in Pushmeldungen | nur vom Telefon eines Empfängers (`event.context.user_id`), bei einer Gruppe von jedem Benutzer mit angemeldetem Telefon |
 | Aktionen in Routinen | feste Liste `ACTIONS` in `settings.py`, ohne Schlösser, Alarm und freie Dienste |
 | Zugangsdaten der Geräte | nur im Konfigurationseintrag von Home Assistant (dort im Klartext, wie bei jeder Integration), nur für die Verbindung zum Gerät. Nie im Panel, in Zuständen, Fehlern oder im Log |
 | Gerät ↔ Home Assistant | HTTP mit Digest-Anmeldung, falls gesetzt; unverschlüsselt, Schutz bietet nur das Heimnetz; bei https ohne Prüfung des Zertifikats. Weiterleitungen werden nicht befolgt, eine Antwort hat höchstens 1 MB und dauert höchstens 30 s |
@@ -63,7 +63,7 @@ V-ZUG Panel spricht selbst mit den Geräten, ohne andere Integration. Ein Konfig
 Regeln:
 
 - **Eigene Töne:** Vorhören mit Anmeldung. Ein Lautsprecher kann sich nicht anmelden und bekommt eine signierte Adresse (`async_sign_path`), die kurz nach dem Ende des Tons abläuft. Alarmageddon musste das nach der HACS-Prüfung nachrüsten (2.16.0). Lehnt er sie ab, spielt er denselben Ton aus der Mediathek (`media_source.py`): Diese Adresse signiert Home Assistant selbst, in der Regel für einen Tag. Für die mitgelieferten Töne genügt das, hochgeladene dürften diesen Weg nicht nehmen, sie verlangen eine kurz gültige Adresse.
-- **Knöpfe in Pushmeldungen:** der Inhalt des Ereignisses ist fälschbar. Nur `event.context.user_id` zählt, und dieser Benutzer muss Empfänger sein.
+- **Knöpfe in Pushmeldungen:** der Inhalt des Ereignisses ist fälschbar. Nur `event.context.user_id` zählt, und dieser Benutzer muss Empfänger sein. Ist eine Gruppe Empfänger, genügt ein Benutzer mit `mobile_app` (seit 1.0.14): ihre Mitglieder sind nicht auslesbar, und die Entität "Ausgeräumt" darf ohnehin jeder drücken.
 - **Routinen:** sie führen beliebige Aktionen aus. Darum speichern und testen nur Administratoren.
 - **Sperrbildschirm:** Push und Live-Aktivität zeigen dort Gerät und Programm. Live-Aktivität ist ab Werk aus.
 - **Diagnose:** falls es sie gibt, mit Positivliste statt Schwärzen.

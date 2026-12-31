@@ -8,6 +8,10 @@ Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https:/
 
 - Live-Aktivität nach dem Ende: "Fertig" stand zweimal da und sah oben rechts wie eine Taste aus. Jetzt steht unter dem Namen "Bereit zum Ausräumen" und oben rechts nichts mehr.
 
+### Behoben
+
+- "Ausgeräumt" und "Später erinnern" in einer Pushmeldung bewirkten nichts, wenn die Meldung an eine Gruppe ging: Die Erinnerungen kamen weiter. Jetzt wirken die Knöpfe auch dort.
+
 ## [1.0.13] - 2026-12-31
 
 ### Neu

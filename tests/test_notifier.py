@@ -184,6 +184,39 @@ async def test_ambiguous_phone_name_counts_for_nobody(hass: HomeAssistant, washe
     assert washer.cycle["phase"] == "done"
 
 
+@pytest.mark.parametrize("by_routine", [False, True])
+async def test_buttons_in_a_group(hass: HomeAssistant, washer: Appliance, freezer, by_routine: bool) -> None:
+    """Wer zu einer Gruppe gehört, sagt Home Assistant nicht: aus ihr zählt jeder Benutzer mit einem angemeldeten Telefon."""
+    got: list[dict[str, Any]] = []
+    hass.services.async_register("notify", "familie", lambda call: got.append(dict(call.data)))
+
+    async def press(action: str, user: str | None) -> None:
+        hass.bus.async_fire("mobile_app_notification_action", {"action": f"VZUG_PANEL_{action}_{washer.id}"}, context=Context(user_id=user))
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    def said() -> list[str]:
+        return [call["message"] for call in got if call["message"] != "clear_notification"]
+
+    await options(hass, washer, push=not by_routine, recipients=[] if by_routine else ["notify.familie"], remind_minutes=15)
+    if by_routine:
+        settings = hass.data[DATA_MANAGER].settings
+        await settings.async_save_routine(ROUTINE({"name": "Fertig", "device_id": washer.id, "event": "done", "steps": [{"type": "push", "targets": ["notify.familie"]}]}), settings.rev)
+    await finish(hass, washer, freezer)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(said()) == 1
+    for user in ("fremd", None):  # ohne Telefon in Home Assistant
+        await press("ACK", user)
+        assert washer.cycle["phase"] == "done"
+    await press("LATER", "ben")
+    await advance(hass, freezer, 16 * 60)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(said()) == 2
+    await press("ACK", "ben")
+    assert washer.cycle["phase"] == "idle" and got[-1]["message"] == "clear_notification"
+    await advance(hass, freezer, 3600)
+    assert len(said()) == 2
+
+
 async def test_quiet_time_delivers_later(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     # Ortszeit 9 Uhr (UTC+1)
     await options(hass, washer, push=True, recipients=[PHONE], quiet=True, quiet_from="09:00", quiet_to="10:00", remind=True, remind_minutes=30)

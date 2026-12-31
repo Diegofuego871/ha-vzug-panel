@@ -38,7 +38,7 @@ Bilder waren kein Punkt der Prüfung: die Grundrisse in Alarmageddon verlangten 
 - `clear_notification` wirkt auf iOS nicht zuverlässig: zuerst still ersetzen.
 - Farbe und Symbol: Die Apps zeichnen und färben nur Symbole aus Material Design Icons (`notification_icon`, `notification_icon_color`, `color`). Ein eigenes Bild ginge nur über eine Adresse ohne Anmeldung.
 - Wegwischen: Android sendet `mobile_app_notification_cleared` mit `tag`, gemerkt wird es je Telefon und Lauf. Vom iPhone erfährt Home Assistant 2026.12.1 es zwar (Webhook `live_activity_dismissed`), löscht aber nur still den Token und sendet kein Ereignis; jede weitere Aktualisierung startet die Aktivität neu. Bis 1.0.10 lasen wir das aus den internen Daten von `mobile_app`, HACS hat es beanstandet. Auf `mobile_app_live_activity_dismissed` hören wir schon: der offene PR [home-assistant/core#183255](https://github.com/home-assistant/core/pull/183255) sendet es mit `tag`, `device_id` und dem Benutzer im Kontext, das passt ohne Änderung hier (Quelltext verglichen am 2026-12-29).
-- Notify-Gruppen: die Mitglieder sind nicht auslesbar. Wischt jemand daraus, ruht die ganze Gruppe; Knöpfe in Pushmeldungen wirken nur für einzeln gewählte Telefone.
+- Notify-Gruppen: die Mitglieder sind nicht auslesbar. Wischt jemand daraus, ruht die ganze Gruppe; Knöpfe in Pushmeldungen wirkten bis 1.0.13 nur für einzeln gewählte Telefone. Der Nutzer meldete, dass "Ausgeräumt" nichts bewirkt (2026-12-31), mit einer Gruppe nachgestellt: eine Grenze, die nur im Handbuch steht, wirkt wie ein Fehler.
 - Auf dem iPhone des Nutzers läuft die Live-Aktivität mit Countdown und Balken (Bildschirmfoto 2026-12-26). Nie auf echten Telefonen geprüft: Android und Gruppen.
 
 ## Panel
