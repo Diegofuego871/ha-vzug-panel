@@ -2,6 +2,12 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.16] - 2027-01-01
+
+### Fixed
+
+- Live Activity sent to a group: if someone in the group swiped it away, it stayed on the other phones after the end, with an old bar and "0:00". Now it is removed there when the programme ends.
+
 ## [1.0.15] - 2027-01-01
 
 ### Changed

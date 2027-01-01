@@ -459,6 +459,9 @@ class Notifier:
             minutes = options["live_minutes"] if options["live_keep"] == "for" else 240
             live.update(at=now.isoformat(), until=(now + timedelta(minutes=minutes)).isoformat())
             self.tracker.async_save()
+            if live["gone"]:
+                # Wer in einer ruhenden Gruppe nicht gewischt hat, sähe sonst stundenlang den letzten Stand. Entfernen startet nirgends etwas neu
+                self._background(tag, live["gone"], {"message": "clear_notification", "data": {"tag": tag}})
             self._background(tag, targets, self.live_payload(machine, cycle, options, update=True, done=True))
         elif event in ("tick", "update"):
             if live["until"]:

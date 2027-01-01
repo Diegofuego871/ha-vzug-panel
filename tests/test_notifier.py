@@ -422,6 +422,23 @@ async def test_live_swiped_away_in_a_group(hass: HomeAssistant, washer: Applianc
     assert family[-1]["data"]["live_update"] is True
 
 
+async def test_live_of_a_resting_group_does_not_outlive_the_run(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Jemand aus der Gruppe hat weggewischt. Bei den anderen steht die Anzeige noch: nach dem Ende bliebe sie sonst stundenlang mit altem Balken und "0:00" stehen."""
+    family = record(hass, "notify", "familie")
+    await options(hass, washer, live=True, live_recipients=["notify.familie", PHONE], live_keep="ack")
+    await washer.run(30)
+    await advance(hass, freezer, 300)
+    hass.bus.async_fire("mobile_app_notification_cleared", {"tag": family[0]["data"]["tag"]}, context=Context(user_id="anna"))
+    await advance(hass, freezer, 900)
+    before = len(family)
+    await washer.note()
+    await washer.standby()
+    await advance(hass, freezer, 1)
+    assert [call["message"] for call in family[before:]] == ["clear_notification"]
+    # Das einzeln gewählte Telefon zeigt wie gewohnt das Ende
+    assert washer.sent[-1]["message"] == "Bereit zum Ausräumen"
+
+
 async def test_live_ends_with_abort(hass: HomeAssistant, washer: Appliance, freezer) -> None:
     await options(hass, washer, live=True, live_recipients=[PHONE])
     await washer.run(60)
