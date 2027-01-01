@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
-## [1.0.14] - 2026-12-31
+## [1.0.14] - 2027-01-01
 
 ### Geändert
 
