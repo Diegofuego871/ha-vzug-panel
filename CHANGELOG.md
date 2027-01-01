@@ -2,6 +2,12 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/). [Deutsch](CHANGELOG.de.md)
 
+## [1.0.15] - 2027-01-01
+
+### Changed
+
+- Android: push messages and Live Activities now have their own notification channels, "V-ZUG Panel" and "V-ZUG Panel Live", instead of "General". Sound, display and Do Not Disturb can be set separately from other Home Assistant notifications ([#1](https://github.com/Diegofuego871/ha-vzug-panel/issues/1)). Settings made for "General" do not carry over. Nothing changes on the iPhone.
+
 ## [1.0.14] - 2027-01-01
 
 ### Changed

@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen an diesem Projekt. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen: [SemVer](https://semver.org/lang/de/). [English](CHANGELOG.md)
 
+## [1.0.15] - 2027-01-01
+
+### Geändert
+
+- Android: Pushmeldungen und Live-Aktivitäten haben jetzt eigene Benachrichtigungskanäle, "V-ZUG Panel" und "V-ZUG Panel Live", statt "Allgemein". Ton, Anzeige und "Bitte nicht stören" lassen sich so getrennt von anderen Meldungen aus Home Assistant einstellen ([#1](https://github.com/Diegofuego871/ha-vzug-panel/issues/1)). Was für "Allgemein" eingestellt war, gilt für sie nicht mehr. Auf dem iPhone ändert sich nichts.
+
 ## [1.0.14] - 2027-01-01
 
 ### Geändert

@@ -184,6 +184,15 @@ async def test_ambiguous_phone_name_counts_for_nobody(hass: HomeAssistant, washe
     assert washer.cycle["phase"] == "done"
 
 
+async def test_android_channels(hass: HomeAssistant, washer: Appliance, freezer) -> None:
+    """Android regelt Ton und Anzeige je Kanal. Ohne Angabe landet alles bei "Allgemein", zusammen mit den übrigen Meldungen von Home Assistant."""
+    await options(hass, washer, push=True, recipients=[PHONE], live=True, live_recipients=[PHONE])
+    await finish(hass, washer, freezer)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    found = {(call["data"]["tag"].startswith("vzug_live_"), call["data"]["channel"]) for call in washer.sent if call["message"] != "clear_notification"}
+    assert found == {(True, "V-ZUG Panel Live"), (False, "V-ZUG Panel")}
+
+
 @pytest.mark.parametrize("by_routine", [False, True])
 async def test_buttons_in_a_group(hass: HomeAssistant, washer: Appliance, freezer, by_routine: bool) -> None:
     """Wer zu einer Gruppe gehört, sagt Home Assistant nicht: aus ihr zählt jeder Benutzer mit einem angemeldeten Telefon."""

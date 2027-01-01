@@ -34,6 +34,8 @@ EVENTS_DISMISSED = ("mobile_app_notification_cleared", "mobile_app_live_activity
 # Grund der Karte auf dem iPhone, wenn sie die Farbe des Geräts trägt
 DARK = "#0b0d12"
 PHONE = "notify.mobile_app_"
+# Android: eigene Kanäle mit eigenem Ton, so heissen sie in den Einstellungen des Telefons. Ein anderer Name wäre ein neuer Kanal: was der Nutzer eingestellt hat, ginge verloren
+CHANNEL, CHANNEL_LIVE = "V-ZUG Panel", "V-ZUG Panel Live"
 # Schreibt eine Routine so kurz vor "Später erinnern", genügt ihre Meldung
 SAME_REMINDER = timedelta(minutes=5)
 NOT_A_TARGET = ("notify", "send_message", "persistent_notification")
@@ -121,7 +123,7 @@ class Notifier:
     def push_payload(self, machine: Machine, message: str, *, buttons: bool = True, options: dict[str, Any] | None = None) -> dict[str, Any]:
         url, options = f"/{PANEL_URL_PATH}", options or self.settings.device(machine.id)
         data: dict[str, Any] = {
-            "tag": self.push_tag(machine.id), "group": DOMAIN, "url": url, "clickAction": url,
+            "tag": self.push_tag(machine.id), "group": DOMAIN, "channel": CHANNEL, "url": url, "clickAction": url,
             # iOS: weisses Symbol auf einem Kreis in `color`. Android färbt mit `color` das kleine Symbol
             "notification_icon": self.symbol(machine, options), "notification_icon_color": "#ffffff", "color": options["color"],
         }
@@ -341,7 +343,7 @@ class Notifier:
         url, color = f"/{PANEL_URL_PATH}", options["color"]
         bar = {"progress_max": 100, **({"progress_bar_direction": "decreasing"} if options["live_bar"] == "drain" else {})}
         data: dict[str, Any] = {
-            "tag": self.live_tag(machine.id), "live_update": True, "notification_icon": self.symbol(machine, options), "notification_icon_color": color, "color": color,
+            "tag": self.live_tag(machine.id), "channel": CHANNEL_LIVE, "live_update": True, "notification_icon": self.symbol(machine, options), "notification_icon_color": color, "color": color,
             "url": url, "clickAction": url, "alert_once": True, "sticky": True,
         }
         if options["live_back_done" if done else "live_back"] == "color":
