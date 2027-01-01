@@ -31,6 +31,7 @@ Zuerst lesen: [docs/CONCEPT.md](docs/CONCEPT.md) (Aufbau, Sicherheit, offene Ent
 
 - `Diegofuego871/ha-vzug-panel-dev` ist die Testversion, die der Nutzer selbst installiert, nicht bei HACS eingereicht. Neues geht vom Entwicklungszweig zuerst dorthin (`git merge` in dessen "main"). Erst wenn der Nutzer es dort ausprobiert hat, kommt es hier auf "main".
 - **GRUNDREGEL des Nutzers (2026-12-29): Die Erkennung der weggewischten Live-Aktivität auf dem iPhone (`live_tokens.py`) ist immer in der Testversion und nie hier, in der Version für HACS.** Darum nie etwas von dort hierher übernehmen. `tests/test_security.py` wacht in beiden Repositories darüber: hier schlägt er fehl, wenn sie da ist, dort, wenn sie fehlt.
+- **Bestätigung bei jedem Push auf "main" und bei jedem Release, in beiden Repositories (Wunsch des Nutzers 2027-01-01):** dem Nutzer jedes einzelne Mal ausdrücklich beides schreiben: in der Testversion ist die Erkennung drin (weggewischt kommt nicht wieder), in der offiziellen ist sie nicht drin. Vorher nach `git fetch` prüfen: `bash tests/check_release.sh origin/main ohne` hier, `bash tests/check_release.sh origin/main mit` in der Testversion, nach dem Tag dasselbe mit dem Tag. Scheitert eine Kontrolle, nicht freigeben.
 
 ## Prüfen
 
